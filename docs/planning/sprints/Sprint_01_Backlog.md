@@ -14,8 +14,8 @@
 - [ ] **S01-T02** — Xây dựng Product Backlog và GitHub Projects.
 - [x] **S01-T03** — Xây dựng Use Case Diagram tổng quan.
 - [x] **S01-T04** — Thiết kế Modular Monolith: tách module tài khoản, hộ gia đình/nhân khẩu, khoản thu, thanh toán và thống kê; xác định ranh giới và phụ thuộc giữa các module.
-- [ ] **S01-T05** — Thiết kế ERD v1.0, định danh ổn định và khóa ngoại; không tạo trước các bảng nghiệp vụ v2.0. Đã có bản khái niệm, cần hoàn thiện các thuộc tính và ràng buộc chi tiết.
-- [x] **S01-T06** — Khởi tạo GitHub Repository. Đã liên kết repository do chủ dự án cung cấp; xác minh quyền ghi và đồng bộ còn đang thực hiện.
+- [x] **S01-T05** — Thiết kế ERD v1.0, định danh ổn định và khóa ngoại; không tạo trước các bảng nghiệp vụ v2.0. Đã có thiết kế logic; các quyết định chi tiết còn mở được chốt khi triển khai từng user story.
+- [x] **S01-T06** — Khởi tạo GitHub Repository. Đã liên kết repository do chủ dự án cung cấp và đẩy commit đầu tiên lên `main`.
 - [x] **S01-T07** — Khởi tạo Spring Boot, Maven, dependencies và cấu trúc module; tách Controller, Service, Repository, DTO khi triển khai chức năng.
 - [x] **S01-T08** — Khởi tạo React, TypeScript, Vite và layout quản trị.
 - [ ] **S01-T09** — Cấu hình MySQL, Flyway và biến môi trường.
