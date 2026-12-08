@@ -12,7 +12,7 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 - Trong `frontend`, chạy `npm ci` rồi `npm run dev`; kiểm tra bằng `npm run lint` và `npm run build`.
 - Swagger UI dự kiến tại `http://localhost:8080/swagger-ui/index.html` sau khi backend khởi động. Đây là cấu hình ban đầu, chưa có các API nghiệp vụ.
 
-Backend đã được kiểm thử khởi động và OpenAPI với H2; kết nối MySQL, khởi động backend với MySQL và workflow CI cần được xác minh trên môi trường có Docker Engine và GitHub. Xem [trạng thái](docs/STATE.md).
+Backend đã được kiểm thử khởi động và OpenAPI với H2 và MySQL trên GitHub Actions. Chưa xác minh khởi động backend với MySQL trên máy cục bộ. Xem [trạng thái](docs/STATE.md).
 
 ## Tài liệu
 

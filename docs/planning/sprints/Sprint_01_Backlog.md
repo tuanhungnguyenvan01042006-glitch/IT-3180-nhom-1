@@ -18,8 +18,8 @@
 - [x] **S01-T06** — Khởi tạo GitHub Repository. Đã liên kết repository do chủ dự án cung cấp và đẩy commit đầu tiên lên `main`.
 - [x] **S01-T07** — Khởi tạo Spring Boot, Maven, dependencies và cấu trúc module; tách Controller, Service, Repository, DTO khi triển khai chức năng.
 - [x] **S01-T08** — Khởi tạo React, TypeScript, Vite và layout quản trị.
-- [ ] **S01-T09** — Cấu hình MySQL, Flyway và biến môi trường.
-- [ ] **S01-T10** — Thiết lập Swagger và CI cơ bản.
+- [x] **S01-T09** — Cấu hình MySQL, Flyway và biến môi trường; migration baseline đã được kiểm thử với MySQL trong CI.
+- [x] **S01-T10** — Thiết lập Swagger và CI cơ bản; OpenAPI và workflow đã qua kiểm thử.
 
 ## EP02 — Tài khoản và phân quyền
 
