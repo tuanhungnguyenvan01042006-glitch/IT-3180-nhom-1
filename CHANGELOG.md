@@ -1,0 +1,12 @@
+# Nhật ký thay đổi
+
+Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi phát hành. Khi phát hành, chuyển các mục liên quan sang phiên bản và ngày phát hành đã xác nhận.
+
+## Unreleased
+
+### Bổ sung
+
+- Kế hoạch phát hành v1.0 và hướng dẫn agent cho dự án BlueMoon.
+- Tài liệu giới thiệu, trạng thái, quy trình đóng góp và các quyết định dự án để hỗ trợ phối hợp nhóm.
+- Backlog riêng cho Sprint 01 dựa trên kế hoạch phát hành v1.0.
+- Tài liệu yêu cầu, use case, kiến trúc module và ERD khái niệm v1.0; khung backend, frontend, MySQL/Flyway và CI ban đầu.
