@@ -4,6 +4,10 @@
 .sidebar p { color: #b9cde0; font-size: .9rem; }
 main { background: #f5f7fa; }
 header { background: white; padding: 1.25rem 2rem; border-bottom: 1px solid #e2e8f0; color: #52677e; }
+.section-nav { display: flex; gap: .5rem; padding: .75rem 2rem 0; background: white; border-bottom: 1px solid #e2e8f0; }
+.section-nav button { border: 0; border-bottom: 3px solid transparent; background: transparent; padding: .7rem 1rem; color: #52677e; font: inherit; cursor: pointer; }
+.section-nav button[aria-pressed=true] { border-bottom-color: #195d7c; color: #142c49; font-weight: 700; }
+.section-nav button:focus-visible { outline: 3px solid #367fa6; outline-offset: 2px; }
 .content { padding: 4rem 2rem; max-width: 900px; }
 .eyebrow { color: #317b9b; font-weight: 700; font-size: .8rem; letter-spacing: .1em; }
 h1 { color: #142c49; margin: .75rem 0; }

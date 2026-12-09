@@ -18,6 +18,8 @@ public class ApartmentWebConfiguration implements WebMvcConfigurer {
                 if (request.getMethod().equals("GET") || request.getMethod().equals("HEAD")) access.requireRead(); else access.requireWrite();
                 return true;
             }
-        }).addPathPatterns("/api/apartments", "/api/apartments/**");
+        }).addPathPatterns("/api/apartments", "/api/apartments/**",
+                "/api/households", "/api/households/**",
+                "/api/residents", "/api/residents/**");
     }
 }

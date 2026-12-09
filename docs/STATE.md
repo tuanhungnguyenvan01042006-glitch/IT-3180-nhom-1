@@ -16,8 +16,9 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Đang thực hiện
 
-- **US05 — Quản lý căn hộ:** T01 → T02 → T04 → T03 đã DONE trong phạm vi cô lập người dùng duyệt; chờ review. Xem [báo cáo US05](planning/sprints/Sprint_02_US05_Report.md), manifest file, API/database và hướng dẫn kiểm thử local. Backend H2 41/41 và MySQL 8.4.13 41/41 test PASS, không skipped; frontend 8/8, lint/build PASS trên snapshot TEMP; Edge kiểm CRUD, lỗi, keyboard và 320px. Quyền/CSRF/schema S01 dùng fixture test-only, chưa nghiệm thu auth thật.
-- Tiến độ Sprint 2: **4/23 task gốc**, P00 bổ sung đã xong; 19 task còn lại và I01 chưa triển khai. V4 ở `db/apartments`, không chạy mặc định hoặc trên DB dev; API default không đăng ký, bật thiếu adapter thật sẽ fail startup. Không commit/push/merge/tạo PR. Dừng giai đoạn căn hộ để người dùng review.
+- **US05 — Quản lý căn hộ:** T01 → T02 → T04 → T03 đã DONE trong phạm vi cô lập người dùng duyệt; xem [báo cáo US05](planning/sprints/Sprint_02_US05_Report.md). Backend H2/MySQL 41/41 mỗi bộ; frontend 8/8, lint/build và browser smoke PASS. Quyền/CSRF/schema S01 dùng fixture test-only, chưa nghiệm thu auth thật.
+- **US06/US08 — Hộ và nhân khẩu:** T05, T06, T11, T12, T13, T07 DONE trong phạm vi cô lập; migration V5–V7, CRUD hộ/nhân khẩu, quan hệ HEAD và activation transaction đã có. Verify backend cuối H2/MySQL 8.4.13: 61 tests, 0 failure/error, 1 manual browser test skipped mỗi bộ; frontend 12/12, lint/build PASS. UI T08 đã có tạo hộ nháp, thêm cư dân ban đầu, chọn chủ hộ/kích hoạt và cập nhật hộ; giữ PARTIAL vì chưa kiểm thử route/auth và browser CRUD với Sprint 1 thật. Xem trạng thái chi tiết trong `task/sprint-02/STATE.md` (bị ignore, chỉ lưu cục bộ).
+- Tiến độ Sprint 2: **10/23 task gốc DONE, T08 PARTIAL**, 12 task còn lại TODO; P00 bổ sung đã xong, I01 chưa tích hợp. V4 ở `db/apartments`, V5–V7 ở `db/apartments`; API mặc định fail-closed khi thiếu adapter thật. Không commit/push/merge/tạo PR; dừng sau giai đoạn hộ/nhân khẩu để review.
 - Sprint 2 đã hoàn tất **P00 ở phạm vi audit và tài liệu** trên `feature/sprint-02`, baseline `e85c38f`. Xem [báo cáo preflight](planning/sprints/Sprint_02_Preflight.md) và [đặc tả](planning/sprints/Sprint_02_Technical_Spec.md): năm bảng, mapping đủ 23 task, API/UI/quyền, transaction, Flyway và test matrix. Phần US05 đã được người dùng duyệt và triển khai sau P00 như trên; quyết định ngoài phạm vi US05 vẫn chờ nhóm xác nhận.
 - Baseline P00 local: Maven verify bằng JDK 25 PASS 2/2 test với H2 và 2/2 với MySQL 8.4.13 trong container test riêng đã dọn. Frontend ci/lint/build PASS trên snapshot nguồn sạch trong TEMP; cài tại repository bị EPERM do native binding đang khóa. Không coi auth/nghiệp vụ hoặc nâng cấp schema S01/S02 đã PASS.
 - Đã kiểm tra remote: [PR #27](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/pull/27) của Sprint 1 có users/security và V2/V3 nhưng chưa merge vào main/sprint-02 tại thời điểm P00. Contract actor/quyền/API client giữa Sprint 1–2 vẫn chờ xác nhận; không dùng V2/V3 cho migration Sprint 2.
@@ -32,6 +33,6 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Bước tiếp theo
 
-- Người dùng review US05; người 1 xác nhận adapter/quyền/client và đồng bộ migration S01 đã được review trước khi bật runtime. Phần US05 của D01/D02/D07/D08/D09 đã được người dùng duyệt trong chat; phần còn lại D01–D10 vẫn chờ nhóm xác nhận theo đặc tả. Chưa bắt đầu task hộ/nhân khẩu.
+- Người dùng review giai đoạn hộ/nhân khẩu; sau khi I01 tích hợp adapter/quyền/client và migration S01 đã review, chạy lại browser CRUD của T08 để chuyển PARTIAL khi có bằng chứng. Không bắt đầu T09 trở đi trước khi nghiệm thu giai đoạn này. D01/D05/D06/D10 vẫn mở; auth thật qua I01.
 - Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; giữ kết quả baseline cục bộ ở báo cáo P00 và xác minh lại khi S01 đã được review/đồng bộ.
 - Xem [backlog Sprint 01](planning/sprints/Sprint_01_Backlog.md) để triển khai EP02 và kiểm thử chung.
