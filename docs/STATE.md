@@ -16,6 +16,7 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Đang thực hiện
 
+- US01 đang phát triển trên nhánh `feature/s01-us01-registration` cho các issue [#11](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/11), [#12](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/12), [#13](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/13) và [#14](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/14). Đã có giao diện và API đăng ký; cần review và kiểm thử giao diện trên trình duyệt. Migration tài khoản dùng V2, cần phối hợp khi tích hợp các nhánh khác.
 - EP01 đã hoàn tất các task theo backlog. Frontend đã qua lint và build; backend đã qua `verify` với hai kiểm thử khởi động và OpenAPI trên H2. [GitHub Actions](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/actions/runs/48130196303) đã chạy thành công frontend và backend với MySQL, gồm migration baseline. Cấu hình Compose đã qua kiểm tra cú pháp.
 - [GitHub Project BlueMoon](https://github.com/users/tuanhungnguyenvan01042006-glitch/projects/2) đã liên kết repository và có 26 issue Sprint 01: 10 Done, 16 Todo tại thời điểm cập nhật. Backlog Sprint 02–06 đã có trong tài liệu; chưa tạo issue tương ứng trong lượt cập nhật này.
 
@@ -26,5 +27,6 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Bước tiếp theo
 
+- Review, kiểm thử giao diện đăng ký trên trình duyệt và migration V2 với MySQL từ schema sạch và baseline; tiếp tục đăng nhập, kích hoạt và phân quyền theo backlog.
 - Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; xác minh khởi động cục bộ với MySQL khi môi trường sẵn sàng.
 - Xem [backlog Sprint 01](planning/sprints/Sprint_01_Backlog.md) để triển khai EP02 và kiểm thử chung.

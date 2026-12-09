@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 
 ### Bổ sung
 
+- Giao diện đăng ký kết nối API, kiểm tra thông tin và hiển thị trạng thái chờ Admin phê duyệt.
+- Backend đăng ký tài khoản chờ kích hoạt, kiểm tra đầu vào và tên trùng, băm mật khẩu BCrypt; migration tạo bảng tài khoản và vai trò.
 - Kế hoạch phát hành v1.0 và hướng dẫn agent cho dự án BlueMoon.
 - Tài liệu giới thiệu, trạng thái, quy trình đóng góp và các quyết định dự án để hỗ trợ phối hợp nhóm.
 - Backlog riêng cho Sprint 01 dựa trên kế hoạch phát hành v1.0.

@@ -10,9 +10,14 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 - Sao chép `.env.example` thành `.env`, đặt mật khẩu riêng và không commit file này. Chạy `docker compose up -d` tại thư mục gốc để khởi động MySQL; dữ liệu được giữ trong volume `mysql_data`.
 - Spring không tự đọc `.env`: đặt `DB_URL`, `DB_USERNAME` và `DB_PASSWORD` trong môi trường chạy, khớp với cấu hình MySQL. Từ thư mục `backend`, chạy `.\mvnw.cmd spring-boot:run` trên Windows hoặc `bash ./mvnw spring-boot:run` trên hệ Unix.
 - Trong `frontend`, chạy `npm ci` rồi `npm run dev`; kiểm tra bằng `npm run lint` và `npm run build`.
-- Swagger UI dự kiến tại `http://localhost:8080/swagger-ui/index.html` sau khi backend khởi động. Đây là cấu hình ban đầu, chưa có các API nghiệp vụ.
+- Khi phát triển, mở địa chỉ Vite hiển thị trong terminal để dùng màn hình đăng ký; Vite chuyển các yêu cầu `/api` đến backend tại `http://localhost:8080`. Với bản build triển khai, máy chủ web cần chuyển tiếp `/api` đến backend cùng origin; cấu hình proxy Vite chỉ áp dụng khi chạy dev.
+- Swagger UI dự kiến tại `http://localhost:8080/swagger-ui/index.html` sau khi backend khởi động. Hiện có API đăng ký tài khoản; các API nghiệp vụ khác tiếp tục được phát triển.
 
 Backend đã được kiểm thử khởi động và OpenAPI với H2 và MySQL trên GitHub Actions. Chưa xác minh khởi động backend với MySQL trên máy cục bộ. Xem [trạng thái](docs/STATE.md).
+
+## API đăng ký tài khoản
+
+Gửi `POST /api/accounts/register` với JSON gồm `username`, `fullName`, `password`. Tên đăng nhập dài 3–50 ký tự ASCII chữ, số, dấu chấm hoặc gạch dưới và được lưu chữ thường; họ tên không rỗng, tối đa 100 ký tự; mật khẩu từ 8 ký tự, tối đa 72 byte UTF-8. Thành công trả `201` với `id` và `status: PENDING`; dữ liệu không hợp lệ trả `400`, tên đăng nhập đã tồn tại trả `409`. Tài khoản mới không có vai trò và cần Admin kích hoạt, cấp quyền khi chức năng đó được triển khai. Chưa có API đăng nhập hay quản trị tài khoản trong US01.
 
 ## Tài liệu
 

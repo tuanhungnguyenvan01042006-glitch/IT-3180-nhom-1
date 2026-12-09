@@ -2,6 +2,14 @@
 
 Ghi các quyết định kiến trúc hoặc nghiệp vụ có ảnh hưởng lâu dài. Với mỗi quyết định mới, nêu ngày, trạng thái, bối cảnh, lựa chọn và hệ quả; dẫn Issue/PR hoặc tài liệu liên quan nếu có. Khi thay thế một quyết định, giữ lại lịch sử và liên kết đến quyết định mới.
 
+## Định danh và bảo vệ mật khẩu đăng ký
+
+- **Ngày ghi nhận:** 2026-12-09
+- **Trạng thái:** Đề xuất trong nhánh US01, chờ review.
+- **Bối cảnh:** Tên đăng nhập phải duy nhất và tài khoản đăng ký chưa được cấp quyền.
+- **Quyết định:** Chuẩn hóa tên đăng nhập ASCII thành chữ thường trước khi lưu, dùng ràng buộc duy nhất trong database; lưu mật khẩu bằng BCrypt, giới hạn đầu vào 72 byte UTF-8; tài khoản mới ở trạng thái `PENDING` và không có vai trò.
+- **Hệ quả:** Đăng nhập và quản trị tài khoản ở các task sau cần dùng cùng quy tắc chuẩn hóa, kiểm tra trạng thái và vai trò. Xem [#11](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/11), [#12](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/12) và [#14](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/14).
+
 ## Phạm vi v1.0 và hướng mở rộng
 
 - **Ngày ghi nhận:** 2026-12-09
