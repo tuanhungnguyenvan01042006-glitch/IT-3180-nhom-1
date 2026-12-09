@@ -17,6 +17,8 @@ Backend đã được kiểm thử khởi động và OpenAPI với H2 và MySQL
 ## Tài liệu
 
 - [Kế hoạch phát hành v1.0](docs/planning/Release_Plan_v1.0.md): sprint, user story và task.
+- Backlog: [Sprint 01](docs/planning/sprints/Sprint_01_Backlog.md), [Sprint 02](docs/planning/sprints/Sprint_02_Backlog.md), [Sprint 03](docs/planning/sprints/Sprint_03_Backlog.md), [Sprint 04](docs/planning/sprints/Sprint_04_Backlog.md), [Sprint 05](docs/planning/sprints/Sprint_05_Backlog.md), [Sprint 06](docs/planning/sprints/Sprint_06_Backlog.md).
+- [Kế hoạch công việc cho bốn người](docs/planning/Ke_Hoach_Cong_Viec_4_Nguoi.md): phân công đề xuất và cách phối hợp các module.
 - [Trạng thái dự án](docs/STATE.md): tóm tắt hiện trạng, trở ngại và bước tiếp theo.
 - [GitHub Project BlueMoon](https://github.com/users/tuanhungnguyenvan01042006-glitch/projects/2): theo dõi và phân công công việc; quyền truy cập được cấp riêng.
 - [Hướng dẫn đóng góp](CONTRIBUTING.md): quy trình phối hợp và bàn giao.
