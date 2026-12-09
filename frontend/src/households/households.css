@@ -39,6 +39,16 @@
 .household-edit { border-top: 1px solid #e7edf3; margin-top: 1.25rem; padding-top: 1.25rem; }
 .member-list { list-style: none; margin: .5rem 0 1rem; padding: 0; }
 .member-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid #e7edf3; }
+.member-list li { flex-wrap: wrap; overflow-wrap: anywhere; }
+.member-list li > div, .member-list li > span { min-width: 0; }
+.search-filters { margin-bottom: 1.25rem; }
+.change-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.change-fields fieldset { min-width: 0; }
+.change-timeline { padding-left: 1.2rem; overflow-wrap: anywhere; }
+.change-timeline li { border-bottom: 1px solid #e7edf3; padding: 1rem 0; }
+.change-timeline p, .change-timeline details { font-size: .875rem; line-height: 1.5; }
+.households fieldset .role-option { display: flex; gap: .5rem; margin: .7rem 0; }
+.households input[type=checkbox] { width: auto; margin: 0; }
 .member-list li span:last-child { color: #52677e; font-size: .875rem; }
 @media (max-width: 900px) { .household-grid { grid-template-columns: minmax(0, 1fr); } .household-detail { grid-column: auto; } }
 @media (max-width: 600px) { .households { padding: 1rem; } .household-heading { align-items: flex-start; flex-direction: column; } .household-card { padding: 1rem; } .households .pagination { gap: .5rem; } }

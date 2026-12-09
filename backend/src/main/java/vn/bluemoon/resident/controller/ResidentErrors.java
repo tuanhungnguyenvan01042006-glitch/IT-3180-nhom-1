@@ -11,7 +11,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.*;
 import vn.bluemoon.resident.service.ApartmentException;
 
-@RestControllerAdvice(assignableTypes = {HouseholdController.class, ResidentController.class})
+@RestControllerAdvice(assignableTypes = {HouseholdController.class, ResidentController.class, ResidenceController.class, ResidentChangeController.class})
 public class ResidentErrors {
     public record Error(String code, String message, List<ApartmentException.FieldError> fieldErrors, String traceId) {}
 

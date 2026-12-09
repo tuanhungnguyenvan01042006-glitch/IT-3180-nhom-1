@@ -76,10 +76,10 @@ public class ResidentService {
 
     public ResidentView update(long id, ResidentRequests.Update input) {
         access.requireWrite();
-        Resident snapshot = residents.findById(id).orElseThrow(this::notFound);
-        Household household = households.findLockedById(snapshot.getHouseholdId()).orElseThrow(this::notFound);
+        long householdId = residents.findHouseholdIdById(id).orElseThrow(this::notFound);
+        Household household = households.findLockedById(householdId).orElseThrow(this::notFound);
         Resident resident = residents.findLockedById(id).orElseThrow(this::notFound);
-        if (resident.getHouseholdId().longValue() != snapshot.getHouseholdId().longValue())
+        if (resident.getHouseholdId() != householdId)
             throw conflict("STALE_VERSION", "Hộ của nhân khẩu đã thay đổi. Vui lòng tải lại.");
         checkVersion(resident, input.version());
         if (household.getStatus() == Household.Status.INACTIVE)
@@ -87,8 +87,9 @@ public class ResidentService {
         if (input.relationshipProvided() && household.getStatus() == Household.Status.ACTIVE
                 && input.relationship() != resident.getRelationship())
             throw conflict("INVALID_STATE", "Quan hệ của hộ đang hoạt động chỉ được đổi qua luồng biến động phù hợp.");
-        checkIdentity(input.identityNumber(), id);
-        resident.updatePersonal(input.fullName(), input.dateOfBirth(), input.gender(), input.identityNumber(),
+        String identity = input.identityProvided() ? input.identityNumber() : resident.getIdentityNumber();
+        checkIdentity(identity, id);
+        resident.updatePersonal(input.fullName(), input.dateOfBirth(), input.gender(), identity,
                 input.relationshipProvided() ? input.relationship() : null);
         residents.flush();
         return ResidentView.from(resident);
@@ -96,9 +97,11 @@ public class ResidentService {
 
     public void deactivate(long id, long expectedVersion) {
         access.requireWrite();
-        Resident snapshot = residents.findById(id).orElseThrow(this::notFound);
-        Household household = households.findLockedById(snapshot.getHouseholdId()).orElseThrow(this::notFound);
+        long householdId = residents.findHouseholdIdById(id).orElseThrow(this::notFound);
+        Household household = households.findLockedById(householdId).orElseThrow(this::notFound);
         Resident resident = residents.findLockedById(id).orElseThrow(this::notFound);
+        if (resident.getHouseholdId() != householdId)
+            throw conflict("STALE_VERSION", "Hộ của nhân khẩu đã thay đổi. Vui lòng tải lại.");
         checkVersion(resident, expectedVersion);
         if (household.getStatus() != Household.Status.DRAFT
                 || id == (household.getHeadResidentId() == null ? -1 : household.getHeadResidentId())

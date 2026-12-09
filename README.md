@@ -2,17 +2,63 @@
 
 BlueMoon là dự án phần mềm hỗ trợ Ban quản trị chung cư quản lý dân cư và thu phí. Phiên bản v1.0 bao gồm tài khoản, căn hộ và hộ gia đình, nhân khẩu và cư trú, khoản thu, thanh toán, tra cứu và thống kê. Phí gửi xe, điện, nước và Internet dự kiến thuộc v2.0.
 
-Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vite cho frontend, MySQL và Flyway cho dữ liệu. Hiện có nền tảng khởi tạo; các chức năng nghiệp vụ và xác thực thuộc các sprint tiếp theo, chưa dùng cho vận hành thực tế.
+Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vite cho frontend, MySQL và Flyway cho dữ liệu. Chức năng tài khoản đang được phát triển và review; chưa dùng cho vận hành thực tế.
 
 ## Môi trường phát triển
 
 - Java 25, Node.js 24 và npm; backend có Maven Wrapper. Để dùng MySQL qua Compose cần Docker Engine đang chạy.
 - Sao chép `.env.example` thành `.env`, đặt mật khẩu riêng và không commit file này. Chạy `docker compose up -d` tại thư mục gốc để khởi động MySQL; dữ liệu được giữ trong volume `mysql_data`.
-- Spring không tự đọc `.env`: đặt `DB_URL`, `DB_USERNAME` và `DB_PASSWORD` trong môi trường chạy, khớp với cấu hình MySQL. Từ thư mục `backend`, chạy `.\mvnw.cmd spring-boot:run` trên Windows hoặc `bash ./mvnw spring-boot:run` trên hệ Unix.
+- Trên Windows, tại root chạy `.\scripts\Start-BackendLocal.ps1`: script đọc `MYSQL_USER`/`MYSQL_PASSWORD` dạng giá trị literal trong `.env` (có thể bao quanh bằng nháy), dùng database `bluemoon` tại `127.0.0.1:3306` và bật profile `apartments`. Các biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` đã đặt được ưu tiên. Script không in mật khẩu.
+- Nếu chạy trực tiếp, Spring không tự đọc `.env`: đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` khớp MySQL; từ `backend` chạy `.\mvnw.cmd '-Dspring-boot.run.profiles=apartments' spring-boot:run` hoặc `bash ./mvnw -Dspring-boot.run.profiles=apartments spring-boot:run` trên Unix. Backend dùng port 8080.
 - Trong `frontend`, chạy `npm ci` rồi `npm run dev`; kiểm tra bằng `npm run lint` và `npm run build`.
-- Swagger UI dự kiến tại `http://localhost:8080/swagger-ui/index.html` sau khi backend khởi động. Đây là cấu hình ban đầu, chưa có các API nghiệp vụ.
+- Mở `http://localhost:5173`, đăng ký và đăng nhập sau khi Admin kích hoạt/cấp quyền. `ADMIN`/`MANAGER` có các màn hình Căn hộ, Hộ gia đình và nhân khẩu; `ACCOUNTANT` không được truy cập module cư dân. Vite chuyển `/api` đến `http://localhost:8080`; cookie phiên và CSRF đi qua cùng origin. Với bản build triển khai, máy chủ web cần chuyển tiếp `/api` cùng origin.
+- Swagger UI tại `http://localhost:8080/swagger-ui/index.html`. Profile `apartments` bật cả `bluemoon.apartments.data-enabled` và `bluemoon.apartments.api-enabled`, chạy migration thật V1–V9 và đăng ký API căn hộ, hộ, nhân khẩu, cư trú và biến động. Không bật profile thì module cư dân vẫn đóng; request chưa xác thực trả 401 ngay cả khi mapping tắt. Không chỉ bật riêng cờ API: cần cờ dữ liệu và cả hai Flyway locations của profile.
 
-Backend đã được kiểm thử khởi động và OpenAPI với H2 và MySQL trên GitHub Actions. Chưa xác minh khởi động backend với MySQL trên máy cục bộ. Xem [trạng thái](docs/STATE.md).
+Các thao tác ngừng sử dụng giữ dữ liệu lịch sử. Giao diện hỗ trợ tra cứu hộ theo mã/chủ hộ/căn hộ, quản lý nhân khẩu theo hộ, đăng ký/kết thúc/hủy tạm trú và tạm vắng, thêm/chuyển đến/chuyển đi/chuyển hộ, đổi chủ hộ/tách hộ và xem lịch sử. Chỉ hộ nháp được thêm/ngừng nhân khẩu qua CRUD; hộ ACTIVE dùng màn hình Biến động nhân khẩu. Xem [báo cáo 11 task còn lại và hướng dẫn manual](docs/planning/sprints/Sprint_02_Remaining_Report.md), [API cư dân](docs/api/Sprint_02_Resident_API.md) và [trạng thái](docs/STATE.md).
+
+Migration V8/V9 được kiểm tra trên database test riêng; khi khởi động lại backend với profile `apartments`, Flyway tự nâng schema trước đó. Không dùng `clean`, `repair`, `outOfOrder` hoặc sửa migration cũ. Các phiên đang chạy trước thay đổi cần khởi động lại để dùng mã mới; không có triển khai production trong lượt này.
+
+### Kiểm thử tích hợp local
+
+Frontend: `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run build` trong `frontend`. Backend H2: `.\mvnw.cmd --batch-mode verify` trong `backend` (browser test chỉ chạy khi có biến bên dưới).
+
+Tại root, sau khi build frontend, chạy regression với MySQL 8.4 riêng và Edge headless:
+
+```powershell
+$env:APARTMENTS_UI_DIST = (Resolve-Path .\frontend\dist).Path
+.\scripts\Test-ApartmentsMySql.ps1
+```
+
+Runner tạo container test dùng tmpfs, cổng ngẫu nhiên và credential tạm; dừng container riêng khi kết thúc. Không dùng database/volume Compose local, không chạy `clean`, `repair` hay `outOfOrder`. Có thể chọn test bằng `-Tests 'ResidentSecurityIntegrationTests,ApartmentApiTests'`. `BROWSER_PATH` cho phép chọn Chromium/Edge khác; mặc định dùng Microsoft Edge trên Windows. Test browser tạo tài khoản tổng hợp trong DB test và đăng nhập bằng form thật; proxy test không thêm quyền hoặc header giả.
+
+Nếu PowerShell 5 chạy Maven Wrapper gặp lỗi `.Target[0]` null, có thể truyền đường dẫn Maven **3.10.2** đã được wrapper tải vào `-MavenExecutable`; xem lệnh cụ thể trong báo cáo Sprint 02. Không đổi phiên bản dependency hoặc sửa wrapper để vượt lỗi môi trường.
+
+## API đăng ký tài khoản
+
+Gửi `POST /api/accounts/register` với JSON gồm `username`, `fullName`, `password`. Tên đăng nhập dài 3–50 ký tự ASCII chữ, số, dấu chấm hoặc gạch dưới và được lưu chữ thường; họ tên không rỗng, tối đa 100 ký tự; mật khẩu từ 8 ký tự, tối đa 72 byte UTF-8. Thành công trả `201` với `id` và `status: PENDING`; dữ liệu không hợp lệ trả `400`, tên đăng nhập đã tồn tại trả `409`. Tài khoản mới không có vai trò và cần Admin kích hoạt, cấp quyền.
+
+## Xác thực và quản lý tài khoản
+
+Các API dùng phiên cookie cùng origin. Lấy `GET /api/auth/csrf`, gửi giá trị `token` qua header được chỉ định (`X-CSRF-TOKEN`) cùng cookie phiên cho mỗi yêu cầu thay đổi dữ liệu, kể cả đăng ký và đăng nhập. `POST /api/auth/login` nhận `username`, `password`; `POST /api/auth/logout` kết thúc phiên. `GET`/`PUT /api/account/me` xem hoặc cập nhật `fullName`; `POST /api/account/password` nhận `currentPassword`, `newPassword` và yêu cầu đăng nhập lại sau khi đổi. Chỉ `ADMIN` có quyền `GET /api/admin/users` và `PUT /api/admin/users/{id}` với `status` và danh sách `roles`. Trạng thái là `PENDING`, `ACTIVE`, `LOCKED`; tài khoản `ACTIVE` phải có ít nhất một vai trò. Admin không tự sửa trạng thái hay vai trò của chính mình.
+
+Các vai trò hiện có là `ADMIN`, `ACCOUNTANT`, `MANAGER`. Quản trị tài khoản chỉ dành cho `ADMIN`; quản lý căn hộ/hộ/nhân khẩu dành cho `ADMIN` và `MANAGER`, `ACCOUNTANT` bị từ chối đọc/ghi. Thay đổi trạng thái hoặc vai trò, và đổi mật khẩu, làm vô hiệu phiên hiện có. Khi triển khai HTTPS, đặt `SESSION_COOKIE_SECURE=true` và cấu hình proxy cùng origin.
+
+### Thiết lập Admin đầu tiên
+
+Không có mật khẩu mặc định hoặc tài khoản Admin tự tạo. Trên cơ sở dữ liệu phát triển riêng, đăng ký tài khoản trước; người quản trị database có thẩm quyền xác nhận đúng tài khoản, rồi trong một transaction gán vai trò `ADMIN` và chuyển trạng thái thành `ACTIVE` trực tiếp trong `users` và `user_roles`. Không đưa mật khẩu hoặc dữ liệu cư dân vào mã nguồn. Sau đó đăng nhập và quản lý các tài khoản khác qua giao diện; quy trình bootstrap cho môi trường vận hành cần được nhóm phê duyệt trước khi sử dụng thực tế.
+
+Ví dụ trên MySQL phát triển, thay `ten_dang_nhap_da_xac_minh` bằng tài khoản đã đăng ký và kiểm tra kết quả truy vấn trước khi chạy phần còn lại:
+
+```sql
+SELECT id, username, status FROM users WHERE username = 'ten_dang_nhap_da_xac_minh';
+START TRANSACTION;
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'ADMIN'
+WHERE u.username = 'ten_dang_nhap_da_xac_minh' AND u.status = 'PENDING';
+UPDATE users SET status = 'ACTIVE', auth_version = auth_version + 1
+WHERE username = 'ten_dang_nhap_da_xac_minh' AND status = 'PENDING';
+COMMIT;
+```
 
 ## Tài liệu
 

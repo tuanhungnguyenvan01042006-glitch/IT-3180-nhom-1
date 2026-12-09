@@ -29,13 +29,14 @@ public class HouseholdController {
     @Operation(summary = "Danh sách hộ gia đình, phân trang từ 0")
     public HouseholdView.Page list(@RequestParam MultiValueMap<String, String> query) {
         for (String key : query.keySet()) {
-            if (!Set.of("page", "size", "sort").contains(key) || query.get(key).size() != 1)
+            if (!Set.of("page", "size", "sort", "code", "headName", "apartmentCode", "status").contains(key) || query.get(key).size() != 1)
                 throw ApartmentException.invalid("query", "Tham số không hợp lệ hoặc bị lặp.");
         }
         try {
-            return service.list(Integer.parseInt(query.getOrDefault("page", List.of("0")).getFirst()),
+            return service.search(Integer.parseInt(query.getOrDefault("page", List.of("0")).getFirst()),
                     Integer.parseInt(query.getOrDefault("size", List.of("20")).getFirst()),
-                    query.getOrDefault("sort", List.of("id,asc")).getFirst());
+                    query.getOrDefault("sort", List.of("id,asc")).getFirst(),
+                    query.getFirst("code"), query.getFirst("headName"), query.getFirst("apartmentCode"), query.getFirst("status"));
         } catch (NumberFormatException ex) {
             throw ApartmentException.invalid("page", "Trang và số dòng phải là số nguyên.");
         }

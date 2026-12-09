@@ -10,6 +10,10 @@ import jakarta.persistence.LockModeType;
 import vn.bluemoon.resident.entity.Resident;
 
 public interface ResidentRepository extends JpaRepository<Resident, Long> {
+    @Query("select r.householdId from Resident r where r.id = :id")
+    Optional<Long> findHouseholdIdById(long id);
+    @Query("select r.id from Resident r where r.householdId in :householdIds order by r.id")
+    java.util.List<Long> findIdsByHouseholdIds(java.util.Collection<Long> householdIds);
     long countByHouseholdId(long householdId);
     boolean existsByIdentityNumber(String identityNumber);
     boolean existsByIdentityNumberAndIdNot(String identityNumber, long id);

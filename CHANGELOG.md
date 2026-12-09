@@ -4,11 +4,28 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 
 ## Unreleased
 
+### Sửa lỗi
+
+- Giữ nguyên CCCD khi sửa thông tin nhân khẩu mà không gửi trường giấy tờ; chặn cache cũ khi nhân khẩu chuyển hộ đồng thời và tắt thông báo SQL constraint có thể chứa CCCD.
+- Dùng READ_COMMITTED cho đăng ký cư trú và biến động để kiểm tra sau khóa nhìn thấy dữ liệu mới trên MySQL; giữ transaction và phản hồi 409 khi cạnh tranh. Sửa tràn ngang 320px do min-width tính cả scrollbar.
+
+- API tài khoản trả thông báo cụ thể khi từ chối đổi mật khẩu, gồm mật khẩu hiện tại không đúng và mật khẩu mới không hợp lệ; không đưa giá trị mật khẩu vào response. Frontend giữ phiên khi request bị từ chối và hiển thị thông báo từ backend.
+
+### Tích hợp
+
+- Nối quyền quản lý cư dân với session thật Sprint 1: `ADMIN`/`MANAGER` đọc/ghi, `ACCOUNTANT` bị từ chối; profile `apartments` bật API/dữ liệu và migration V1–V7. Khôi phục điều hướng Sprint 2, dùng chung client cookie/CSRF, xử lý hết phiên và phản hồi rỗng của API tài khoản. Thêm kiểm thử auth thật, browser CRUD và script khởi động local; xem [báo cáo tích hợp](docs/planning/sprints/Sprint_02_Integration_Report.md).
+- Giải quyết 6 vùng conflict khi đưa `origin/sprint-01` vào `feature/sprint-02`, giữ Incoming Change và bảo toàn nội dung ngoài conflict. Lượt kiểm tra ngay sau merge còn lỗi; [báo cáo merge](docs/planning/sprints/Sprint_02_Merge_Report.md) giữ bằng chứng lịch sử trước đợt sửa tích hợp bên trên. Chưa commit merge.
+
 ### Bổ sung
 
-- Quản lý căn hộ US05: schema/entity V4 tách khỏi Flyway mặc định, API CRUD/vô hiệu hóa với validation và version, giao diện tiếng Việt gọi API/CSRF, cùng kiểm thử unit/HTTP/MySQL/browser. H2 và MySQL cuối đạt 41/41 test mỗi bộ, frontend 8/8, lint/build PASS; auth thật S01 vẫn chờ tích hợp, runtime mặc định đóng. Xem báo cáo US05 và hướng dẫn review local.
-- Giai đoạn hộ/nhân khẩu US06/US08: migration V5–V7, entity/repository, CRUD hộ và nhân khẩu, validation quan hệ, API kích hoạt hộ khóa căn hộ/hộ/nhân khẩu và đồng bộ chủ hộ trong transaction; UI quản lý hộ tích hợp API. Backend verify H2/MySQL 8.4.13 61 tests mỗi bộ (0 failure/error, 1 manual browser test skipped), frontend 12/12, lint/build PASS. UI/API smoke với auth Sprint 1 thật chưa xác minh; T08 giữ PARTIAL đến khi I01 hoàn tất.
-- Báo cáo preflight Sprint 2 và đặc tả kỹ thuật đề xuất cho US05–US10: schema năm bảng, mapping 23 task, API/UI/quyền, transaction, Flyway và test matrix; ghi rõ gate chờ duyệt, dependency S01 PR #27/V2–V3 và bằng chứng baseline H2/MySQL/frontend snapshot. Chưa triển khai nghiệp vụ Sprint 2.
+- Hoàn thiện T09/T10/T14: tra cứu hộ theo mã/chủ hộ/căn hộ, bộ lọc/phân trang ổn định, giao diện sửa/ngừng nhân khẩu phù hợp vòng đời hộ.
+- Hoàn thiện T19–T22: migration V8, hồ sơ tạm trú/tạm vắng, ngày mở/khoảng đóng, trạng thái theo giờ Việt Nam, chống overlap, kết thúc và hủy có lý do.
+- Hoàn thiện T15–T18: migration V9, actor từ account port, thêm/chuyển đến/chuyển đi/chuyển hộ/đổi chủ hộ/tách hộ, lịch sử trước/sau, optimistic versions và UUID idempotency. Mở rộng browser thật cho toàn bộ nghiệp vụ; [API](docs/api/Sprint_02_Resident_API.md), [bằng chứng và hướng dẫn](docs/planning/sprints/Sprint_02_Remaining_Report.md). Chưa nghiệm thu toàn Sprint hoặc triển khai production.
+
+- Bổ sung kiểm thử bảo mật tài khoản, CSRF và render tên người dùng; ghi báo cáo phạm vi và các rủi ro còn lại.
+- Đăng nhập, đăng xuất, quản lý tài khoản theo vai trò, cập nhật hồ sơ và đổi mật khẩu; bảo vệ phiên và CSRF.
+- Giao diện đăng ký kết nối API, kiểm tra thông tin và hiển thị trạng thái chờ Admin phê duyệt.
+- Backend đăng ký tài khoản chờ kích hoạt, kiểm tra đầu vào và tên trùng, băm mật khẩu BCrypt; migration tạo bảng tài khoản và vai trò.
 - Kế hoạch phát hành v1.0 và hướng dẫn agent cho dự án BlueMoon.
 - Tài liệu giới thiệu, trạng thái, quy trình đóng góp và các quyết định dự án để hỗ trợ phối hợp nhóm.
 - Backlog riêng cho Sprint 01 dựa trên kế hoạch phát hành v1.0.

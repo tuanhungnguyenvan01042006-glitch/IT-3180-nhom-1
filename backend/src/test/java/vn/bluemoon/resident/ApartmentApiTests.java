@@ -16,7 +16,7 @@ import java.util.List;
     "spring.datasource.url=${APARTMENTS_TEST_DB_URL:jdbc:h2:mem:apartments;MODE=MySQL;DB_CLOSE_DELAY=-1}",
     "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}",
     "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
-    "spring.flyway.locations=classpath:db/migration,classpath:db/sprint1-fixture,classpath:db/apartments",
+    "spring.flyway.locations=classpath:db/migration,classpath:db/apartments",
     "bluemoon.apartments.data-enabled=true", "bluemoon.apartments.api-enabled=true",
     "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
 })
@@ -45,10 +45,12 @@ class ApartmentApiTests {
     }
     @Test void permissionChecksPrecedeValidationAndLookup() throws Exception {
         assertEquals(401,send(port,"POST","/api/apartments","invalid json",null).statusCode());
-        for (String mode : new String[]{"read","locked","pending","accountant"})
+        for (String mode : new String[]{"accountant"})
             assertEquals(403,send(port,"POST","/api/apartments","{}",mode).statusCode());
+        for (String mode : new String[]{"locked", "pending"})
+            assertEquals(401,send(port,"POST","/api/apartments","{}",mode).statusCode());
         assertEquals(401,send(port,"GET","/api/apartments/9223372036854775807",null,null).statusCode());
-        assertEquals(403,send(port,"GET","/api/apartments",null,"locked").statusCode());
+        assertEquals(401,send(port,"GET","/api/apartments",null,"locked").statusCode());
         assertEquals(404,send(port,"GET","/api/apartments/9223372036854775807",null,"read").statusCode());
     }
     @Test void referencesBlockDeactivationWithoutDeletingAnything() throws Exception {

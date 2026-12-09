@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import vn.bluemoon.resident.controller.HouseholdController;
+import vn.bluemoon.resident.controller.ResidenceController;
+import vn.bluemoon.resident.controller.ResidentChangeController;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ApartmentClosedTests {
@@ -19,15 +21,12 @@ class ApartmentClosedTests {
                 .run(context -> assertNotNull(context.getStartupFailure()));
     }
 
-    @Test void runtimeProfileRequiresActualSprintOneMigrationsBeforeDatabaseWork() {
-        new ApplicationContextRunner().withUserConfiguration(ApartmentDataConfiguration.class)
-                .withInitializer(context -> context.getEnvironment().setActiveProfiles("apartments"))
-                .withPropertyValues("bluemoon.apartments.data-enabled=true")
+    @Test void residenceAndChangesAreNotRegisteredByDefault() {
+        new ApplicationContextRunner().withUserConfiguration(ResidenceController.class, ResidentChangeController.class)
                 .run(context -> {
-                    assertNotNull(context.getStartupFailure());
-                    Throwable cause = context.getStartupFailure();
-                    while (cause.getCause() != null) cause = cause.getCause();
-                    assertTrue(cause.getMessage().contains("Integrate reviewed Sprint 1 V2/V3"));
+                    assertFalse(context.containsBean("residenceController"));
+                    assertFalse(context.containsBean("residentChangeController"));
                 });
     }
+
 }

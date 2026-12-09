@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.url=${APARTMENTS_TEST_DB_URL:jdbc:h2:mem:apartments;MODE=MySQL;DB_CLOSE_DELAY=-1}",
     "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}",
     "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
-    "spring.flyway.locations=classpath:db/migration,classpath:db/sprint1-fixture,classpath:db/apartments",
+    "spring.flyway.locations=classpath:db/migration,classpath:db/apartments",
     "bluemoon.apartments.data-enabled=true",
     "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
 })

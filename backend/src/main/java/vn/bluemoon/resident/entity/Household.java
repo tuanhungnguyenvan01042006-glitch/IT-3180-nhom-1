@@ -73,6 +73,9 @@ public class Household {
         status = Status.INACTIVE;
     }
 
+    public void changeHead(long headResidentId) { this.headResidentId = headResidentId; touchMembership(); }
+    public void touchMembership() { this.updatedAt = Instant.now(); }
+
     public void activate(long headResidentId, LocalDate startedOn) {
         this.headResidentId = headResidentId;
         this.startedOn = startedOn;

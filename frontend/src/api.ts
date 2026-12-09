@@ -11,8 +11,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+export async function request<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal, extraHeaders?: Record<string, string>): Promise<T> {
+  const headers: Record<string, string> = { ...extraHeaders, Accept: 'application/json' }
   if (!['GET', 'HEAD'].includes(method)) {
     const csrf = await request<{ token: string; headerName: string }>('/api/auth/csrf')
     if (typeof csrf.token !== 'string' || typeof csrf.headerName !== 'string') {
@@ -34,6 +34,9 @@ export async function request<T>(path: string, method = 'GET', body?: unknown, s
   let value: unknown
   try { value = text ? JSON.parse(text) : undefined } catch { value = undefined }
   if (!response.ok) {
+    if (response.status === 401 && path !== '/api/auth/login' && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('bluemoon:unauthenticated'))
+    }
     const error = value as { code?: string; message?: string; fieldErrors?: FieldError[] } | undefined
     const fallback = response.status === 401 ? 'Phiên đăng nhập đã hết hoặc bạn chưa đăng nhập.'
       : response.status === 403 ? 'Bạn không có quyền thực hiện thao tác này.'
@@ -43,6 +46,6 @@ export async function request<T>(path: string, method = 'GET', body?: unknown, s
       typeof error?.message === 'string' ? error.message : fallback,
       Array.isArray(error?.fieldErrors) ? error.fieldErrors : [])
   }
-  if (response.status !== 204 && value === undefined) throw new ApiError(503, 'INVALID_RESPONSE', 'Máy chủ trả dữ liệu không hợp lệ.')
+  if (text && value === undefined) throw new ApiError(503, 'INVALID_RESPONSE', 'Máy chủ trả dữ liệu không hợp lệ.')
   return value as T
 }

@@ -25,7 +25,7 @@ import static vn.bluemoon.resident.ApartmentTestSupport.send;
     "spring.datasource.url=${APARTMENTS_TEST_DB_URL:jdbc:h2:mem:apartments;MODE=MySQL;DB_CLOSE_DELAY=-1}",
     "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}",
     "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
-    "spring.flyway.locations=classpath:db/migration,classpath:db/sprint1-fixture,classpath:db/apartments",
+    "spring.flyway.locations=classpath:db/migration,classpath:db/apartments",
     "bluemoon.apartments.data-enabled=true",
     "bluemoon.apartments.api-enabled=true",
     "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
@@ -200,7 +200,7 @@ class HouseholdApiTests {
     @Test
     void accessIsCheckedBeforeInvalidBodyAndUnknownIds() throws Exception {
         assertEquals(401, send(port, "POST", "/api/households", "{", null).statusCode());
-        assertEquals(403, send(port, "POST", "/api/households", "{}", "read").statusCode());
+        assertEquals(403, send(port, "POST", "/api/households", "{}", "accountant").statusCode());
         assertEquals(401, send(port, "GET", "/api/households/9223372036854775807", null, null).statusCode());
         assertEquals(404, send(port, "GET", "/api/households/9223372036854775807", null, "read").statusCode());
     }

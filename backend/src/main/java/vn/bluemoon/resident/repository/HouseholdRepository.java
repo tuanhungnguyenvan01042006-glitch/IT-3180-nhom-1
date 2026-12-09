@@ -10,6 +10,24 @@ import jakarta.persistence.LockModeType;
 import vn.bluemoon.resident.entity.Household;
 
 public interface HouseholdRepository extends JpaRepository<Household, Long> {
+    @Query(value = """
+        select h, a.code as apartmentCode, r.fullName as headName from Household h
+        join Apartment a on a.id = h.apartmentId
+        left join Resident r on r.id = h.headResidentId
+        where (:code is null or lower(h.code) like :code escape '!')
+          and (:headName is null or lower(r.fullName) like :headName escape '!')
+          and (:apartmentCode is null or lower(a.code) like :apartmentCode escape '!')
+          and (:status is null or h.status = :status)
+        """, countQuery = """
+        select count(h) from Household h join Apartment a on a.id = h.apartmentId
+        left join Resident r on r.id = h.headResidentId
+        where (:code is null or lower(h.code) like :code escape '!')
+          and (:headName is null or lower(r.fullName) like :headName escape '!')
+          and (:apartmentCode is null or lower(a.code) like :apartmentCode escape '!')
+          and (:status is null or h.status = :status)
+        """)
+    org.springframework.data.domain.Page<Object[]> search(String code, String headName, String apartmentCode,
+            Household.Status status, org.springframework.data.domain.Pageable pageable);
     boolean existsByCode(String code);
     boolean existsByApartmentIdAndStatusIn(long apartmentId, Collection<Household.Status> statuses);
 

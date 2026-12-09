@@ -212,3 +212,7 @@ Tại P00 mọi dòng **OPEN**. Xác nhận người dùng ở đầu tài liệ
 | D10 | Projection hộ/area, ngày chốt, temporal data, nhiều hộ cùng căn, phiên bản khi phát hành | Người 2 + người 3 | T07 và S03-T14 trước tích hợp |
 
 Không gửi tin/Issue thay nhóm trong lượt này. Chưa có thẩm quyền xác nhận các quyết định trên; bản này là kết quả cụ thể để người dùng review, không coi im lặng là phê duyệt.
+
+## Cập nhật triển khai 11 task còn lại — 2026-12-09
+
+Yêu cầu mới của người dùng cho phép thực hiện liên tục T09/T10/T14 → T19–T22 → T15–T18. Dùng phương án D05/D06 ở trên trong phạm vi này, auth/actor thật và migration V8/V9; các ghi chú P00 là lịch sử. Contract triển khai (expectedVersions map household:ID/resident:ID, ngày/cư trú) tại [API cư dân](../../api/Sprint_02_Resident_API.md); bằng chứng tại [báo cáo mới](Sprint_02_Remaining_Report.md). D10/Sprint 3 và review/merge của nhóm chưa thực hiện, không coi yêu cầu triển khai là nghiệm thu toàn Sprint.

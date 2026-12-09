@@ -63,6 +63,7 @@ public class Resident {
     public String getFullName() { return fullName; }
     public LocalDate getDateOfBirth() { return dateOfBirth; }
     public Gender getGender() { return gender; }
+    public String getIdentityNumber() { return identityNumber; }
     public Relationship getRelationship() { return relationship; }
     public Status getStatus() { return status; }
     public long getVersion() { return version; }
@@ -85,4 +86,9 @@ public class Resident {
     public void markAsHead() {
         relationship = Relationship.HEAD;
     }
+
+    public void moveTo(long householdId, Relationship relationship) {
+        this.householdId = householdId; this.relationship = relationship; this.status = Status.ACTIVE;
+    }
+    public void changeRelationship(Relationship relationship) { this.relationship = relationship; }
 }

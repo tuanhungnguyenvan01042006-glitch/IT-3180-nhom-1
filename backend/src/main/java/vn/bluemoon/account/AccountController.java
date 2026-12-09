@@ -1,0 +1,92 @@
+package vn.bluemoon.account;
+
+import java.nio.charset.StandardCharsets;
+import java.security.Principal;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api")
+class AccountController {
+    private final JdbcTemplate jdbc;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+    AccountController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    record Login(@NotBlank @Size(max=50) String username, @NotBlank @Size(max=72) String password) { @Override public String toString() { return "Login[redacted]"; } }
+    record Profile(@NotBlank @Size(max=100) String fullName) {}
+    record PasswordChange(@NotBlank @Size(max=72) String currentPassword, @NotBlank @Size(min=8, max=72) String newPassword) { @Override public String toString() { return "PasswordChange[redacted]"; } }
+    record AdminUpdate(@NotBlank String status, List<String> roles) {}
+    record Credentials(long id, String hash, String status, long version) {}
+
+    @GetMapping("/auth/csrf") Map<String, String> csrf(CsrfToken token) { return Map.of("token", token.getToken(), "headerName", token.getHeaderName()); }
+
+    @PostMapping("/auth/login")
+    Map<String, Object> login(@Valid @RequestBody Login input, HttpServletRequest req) {
+        var found = jdbc.query("SELECT id, password_hash, status, auth_version FROM users WHERE username = ?", (rs,n) -> new Credentials(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4)), input.username().toLowerCase(Locale.ROOT));
+        if (found.isEmpty() || input.password().getBytes(StandardCharsets.UTF_8).length > 72 || !encoder.matches(input.password(), found.get(0).hash()) || !found.get(0).status().equals("ACTIVE") || roles(found.get(0).id()).isEmpty()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không hợp lệ hoặc tài khoản chưa được cấp quyền.");
+        var session = req.getSession(true);
+        req.changeSessionId();
+        session.setAttribute(AccountSecurity.USER_ID, found.get(0).id());
+        session.setAttribute(AccountSecurity.VERSION, found.get(0).version());
+        return profile(input.username().toLowerCase(Locale.ROOT));
+    }
+
+    @PostMapping("/auth/logout") void logout(HttpServletRequest req) { var session = req.getSession(false); if (session != null) session.invalidate(); }
+    @GetMapping("/account/me") Map<String, Object> me(Principal principal) { return profile(principal.getName()); }
+
+    @PutMapping("/account/me") @Transactional
+    Map<String, Object> updateProfile(Principal principal, @Valid @RequestBody Profile input) {
+        jdbc.update("UPDATE users SET full_name = ? WHERE username = ?", input.fullName().trim(), principal.getName());
+        return profile(principal.getName());
+    }
+
+    @PostMapping("/account/password") @Transactional
+    void changePassword(Principal principal, @Valid @RequestBody PasswordChange input, HttpServletRequest req) {
+        if (input.newPassword().getBytes(StandardCharsets.UTF_8).length > 72 || input.currentPassword().getBytes(StandardCharsets.UTF_8).length > 72) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu vượt quá 72 byte.");
+        var row = jdbc.queryForMap("SELECT id, password_hash FROM users WHERE username = ? FOR UPDATE", principal.getName());
+        if (!encoder.matches(input.currentPassword(), (String) row.get("password_hash"))) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không đúng.");
+        jdbc.update("UPDATE users SET password_hash = ?, auth_version = auth_version + 1 WHERE id = ?", encoder.encode(input.newPassword()), row.get("id"));
+        req.getSession().invalidate();
+    }
+
+    @GetMapping("/admin/users") List<Map<String,Object>> list() {
+        var users = jdbc.query("SELECT id, username, full_name, status FROM users ORDER BY id", (rs,n) -> accountRow(rs));
+        users.forEach(user -> user.put("roles", roles(((Number) user.get("id")).longValue())));
+        return users;
+    }
+    @PutMapping("/admin/users/{id}") @Transactional
+    void updateUser(@PathVariable long id, @Valid @RequestBody AdminUpdate input, Principal principal) {
+        if (!List.of("PENDING", "ACTIVE", "LOCKED").contains(input.status()) || input.roles() == null || input.roles().stream().anyMatch(r -> r == null || !List.of("ADMIN", "ACCOUNTANT", "MANAGER").contains(r)) || input.roles().stream().distinct().count() != input.roles().size() || (input.status().equals("ACTIVE") && input.roles().isEmpty())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái hoặc vai trò không hợp lệ.");
+        var targets = jdbc.query("SELECT username FROM users WHERE id = ? FOR UPDATE", (rs,n) -> rs.getString(1), id);
+        if (targets.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (targets.get(0).equals(principal.getName())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể thay đổi tài khoản của chính mình.");
+        jdbc.update("UPDATE users SET status = ?, auth_version = auth_version + 1 WHERE id = ?", input.status(), id);
+        jdbc.update("DELETE FROM user_roles WHERE user_id = ?", id);
+        for (String role : input.roles()) jdbc.update("INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = ?", id, role);
+    }
+    private List<String> roles(long id) { return jdbc.query("SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = ? ORDER BY r.name", (rs,n) -> rs.getString(1), id); }
+    private Map<String,Object> profile(String username) {
+        var result = jdbc.queryForObject("SELECT id, username, full_name, status FROM users WHERE username = ?", (rs,n) -> accountRow(rs), username);
+        if (result == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        result.put("roles", roles(((Number) result.get("id")).longValue()));
+        return result;
+    }
+    private Map<String,Object> accountRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+        var result = new java.util.HashMap<String,Object>();
+        result.put("id", rs.getLong("id")); result.put("username", rs.getString("username"));
+        result.put("full_name", rs.getString("full_name")); result.put("status", rs.getString("status"));
+        return result;
+    }
+}

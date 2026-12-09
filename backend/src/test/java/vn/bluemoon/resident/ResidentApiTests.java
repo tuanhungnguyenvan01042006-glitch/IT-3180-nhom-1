@@ -19,7 +19,7 @@ import static vn.bluemoon.resident.ApartmentTestSupport.send;
     "spring.datasource.url=${APARTMENTS_TEST_DB_URL:jdbc:h2:mem:apartments;MODE=MySQL;DB_CLOSE_DELAY=-1}",
     "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}",
     "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
-    "spring.flyway.locations=classpath:db/migration,classpath:db/sprint1-fixture,classpath:db/apartments",
+    "spring.flyway.locations=classpath:db/migration,classpath:db/apartments",
     "bluemoon.apartments.data-enabled=true",
     "bluemoon.apartments.api-enabled=true",
     "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
@@ -71,7 +71,11 @@ class ResidentApiTests {
         assertEquals(400, send(port, "PUT", path,
                 "{\"householdId\":\"" + (household.getId() + 1) + "\",\"fullName\":\"X\","
                         + "\"dateOfBirth\":\"1991-02-03\",\"gender\":\"OTHER\",\"version\":1}", "write").statusCode());
-        assertEquals(204, send(port, "DELETE", path + "?expectedVersion=1", null, "write").statusCode());
+        assertEquals(200, send(port, "PUT", path,
+                "{\"fullName\":\"Nguyen Van C\",\"dateOfBirth\":\"1991-02-03\",\"gender\":\"OTHER\",\"version\":1}", "write").statusCode());
+        assertEquals(409, send(port, "POST", "/api/residents",
+                "{\"householdId\":\"" + household.getId() + "\",\"fullName\":\"Duplicate\",\"dateOfBirth\":\"2000-01-01\",\"gender\":\"OTHER\",\"relationship\":\"OTHER\",\"identityNumber\":\"012345678901\"}", "write").statusCode());
+        assertEquals(204, send(port, "DELETE", path + "?expectedVersion=2", null, "write").statusCode());
         assertEquals("INACTIVE", json.readTree(send(port, "GET", path, null, "read").body()).get("status").asString());
     }
 
@@ -127,7 +131,7 @@ class ResidentApiTests {
                 "{\"householdId\":\"9223372036854775807\",\"fullName\":\"A\","
                         + "\"dateOfBirth\":\"1990-01-01\",\"gender\":\"OTHER\",\"relationship\":\"OTHER\"}", "write").statusCode());
         assertEquals(401, send(port, "POST", "/api/residents", "{", null).statusCode());
-        assertEquals(403, send(port, "GET", "/api/residents?householdId=1", null, "locked").statusCode());
+        assertEquals(401, send(port, "GET", "/api/residents?householdId=1", null, "locked").statusCode());
         assertEquals(400, send(port, "GET", "/api/residents?page=-1&householdId=1", null, "read").statusCode());
     }
 }

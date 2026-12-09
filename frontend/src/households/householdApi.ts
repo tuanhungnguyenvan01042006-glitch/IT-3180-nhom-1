@@ -11,6 +11,8 @@ export type Household = {
   endedOn: string | null
   note: string | null
   version: number
+  apartmentCode?: string | null
+  headName?: string | null
 }
 export type HouseholdPage = {
   items: Household[]
@@ -37,6 +39,7 @@ export type ResidentPage = {
   totalPages: number
 }
 export type HouseholdDraft = { code: string; apartmentId: string; note: string }
+export type HouseholdFilters = { code: string; headName: string; apartmentCode: string; status: string }
 export type ResidentDraft = {
   fullName: string
   dateOfBirth: string
@@ -71,10 +74,20 @@ export function validateResidentDraft(draft: ResidentDraft): Record<string, stri
 }
 
 export const householdApi = {
-  list: (page: number, signal?: AbortSignal) =>
-    request<HouseholdPage>(`/api/households?page=${page}&size=10&sort=code,asc`, 'GET', undefined, signal),
-  apartments: (signal?: AbortSignal) =>
-    request<ApartmentPage>('/api/apartments?page=0&size=100&sort=code,asc', 'GET', undefined, signal),
+  list: (page: number, signal?: AbortSignal, filters?: HouseholdFilters) => {
+    const query = new URLSearchParams({ page: String(page), size: '10', sort: 'code,asc' })
+    if (filters) for (const [key, value] of Object.entries(filters)) if (value.trim()) query.set(key, value.trim())
+    return request<HouseholdPage>(`/api/households?${query}`, 'GET', undefined, signal)
+  },
+  apartments: async (signal?: AbortSignal) => {
+    const first = await request<ApartmentPage>('/api/apartments?page=0&size=100&sort=code,asc', 'GET', undefined, signal)
+    const items = [...first.items]
+    for (let page = 1; page < first.totalPages; page++) {
+      const next = await request<ApartmentPage>(`/api/apartments?page=${page}&size=100&sort=code,asc`, 'GET', undefined, signal)
+      items.push(...next.items)
+    }
+    return { ...first, items }
+  },
   get: (id: string, signal?: AbortSignal) =>
     request<Household>(`/api/households/${encodeURIComponent(id)}`, 'GET', undefined, signal),
   create: (draft: HouseholdDraft) => request<Household>('/api/households', 'POST', {
@@ -121,4 +134,13 @@ export const householdApi = {
       relationship: draft.relationship,
     },
   ),
+  residentPage: (householdId: string, page: number, status: string, signal?: AbortSignal) =>
+    request<ResidentPage>(`/api/residents?${new URLSearchParams({ householdId, page: String(page), size: '10', sort: 'id,asc', ...(status ? { status } : {}) })}`, 'GET', undefined, signal),
+  updateResident: (resident: Resident, draft: ResidentDraft, draftHousehold: boolean, replaceIdentity: boolean) =>
+    request<Resident>(`/api/residents/${resident.id}`, 'PUT', {
+      fullName: draft.fullName.trim(), dateOfBirth: draft.dateOfBirth, gender: draft.gender, version: resident.version,
+      ...(draftHousehold ? { relationship: draft.relationship } : {}),
+      ...(replaceIdentity ? { identityNumber: draft.identityNumber.trim() || null } : {}),
+    }),
+  deactivateResident: (resident: Resident) => request<void>(`/api/residents/${resident.id}?expectedVersion=${resident.version}`, 'DELETE'),
 }

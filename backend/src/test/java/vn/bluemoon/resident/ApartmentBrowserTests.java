@@ -2,36 +2,56 @@ package vn.bluemoon.resident;
 
 import java.nio.file.Path;
 import java.nio.file.Files;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "APARTMENTS_UI_DIST", matches = ".+")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("apartments")
 @TestPropertySource(properties = {
     "spring.datasource.url=${APARTMENTS_TEST_DB_URL:jdbc:h2:mem:apartments;MODE=MySQL;DB_CLOSE_DELAY=-1}",
     "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}",
-    "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
-    "spring.flyway.locations=classpath:db/migration,classpath:db/sprint1-fixture,classpath:db/apartments",
-    "bluemoon.apartments.data-enabled=true", "bluemoon.apartments.api-enabled=true",
-    "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
+    "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}"
 })
-@Import(ApartmentTestSupport.class)
 class ApartmentBrowserTests {
     @LocalServerPort int port;
+    @Autowired JdbcTemplate jdbc;
+
+    private Map<String, String> account(String role, String status) {
+        String username = "browser" + UUID.randomUUID().toString().replace("-", "");
+        String password = UUID.randomUUID().toString();
+        jdbc.update("INSERT INTO users(username,full_name,password_hash,status) VALUES (?,?,?,?)",
+                username, "Browser integration test", new BCryptPasswordEncoder().encode(password), status);
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username=? AND r.name=?", username, role);
+        return Map.of("username", username, "password", password);
+    }
+
     @Test void browserCrudAgainstRealBackendAndDatabase() throws Exception {
-        Path log = Path.of("target/us05-browser/browser.log");
+        Path log = Path.of("target/integration-browser/browser.log");
         Files.createDirectories(log.getParent());
-        var process = new ProcessBuilder("node", "../frontend/tests/browser-smoke.mjs", "http://127.0.0.1:"+port,
-                System.getenv("APARTMENTS_UI_DIST"),Path.of("target/us05-browser").toAbsolutePath().toString())
-                .redirectErrorStream(true).redirectOutput(log.toFile()).start();
-        int reviewSeconds = Integer.parseInt(System.getenv().getOrDefault("APARTMENTS_MANUAL_REVIEW_SECONDS","0"));
-        try { assertTrue(process.waitFor(90 + Math.min(600,Math.max(0,reviewSeconds)),TimeUnit.SECONDS),"Browser test timeout"); assertEquals(0,process.exitValue(),Files.readString(log)); }
-        finally { if (process.isAlive()) process.destroyForcibly(); }
+        var processBuilder = new ProcessBuilder("node", "../frontend/tests/browser-smoke.mjs", "http://127.0.0.1:"+port,
+                System.getenv("APARTMENTS_UI_DIST"), log.getParent().toAbsolutePath().toString())
+                .redirectErrorStream(true).redirectOutput(log.toFile());
+        processBuilder.environment().put("BLUEMOON_BROWSER_ACCOUNTS", JsonMapper.builder().build().writeValueAsString(Map.of(
+                "manager", account("MANAGER", "ACTIVE"), "admin", account("ADMIN", "ACTIVE"),
+                "accountant", account("ACCOUNTANT", "ACTIVE"), "pending", account("MANAGER", "PENDING"),
+                "locked", account("MANAGER", "LOCKED"))));
+        var process = processBuilder.start();
+        try {
+            assertTrue(process.waitFor(120, TimeUnit.SECONDS), "Browser test timeout");
+            assertEquals(0, process.exitValue(), Files.readString(log));
+        } finally { if (process.isAlive()) process.destroyForcibly(); }
     }
 }

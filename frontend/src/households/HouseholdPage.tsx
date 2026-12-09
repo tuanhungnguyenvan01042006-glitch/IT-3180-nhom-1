@@ -7,6 +7,7 @@ import {
   type Resident, type ResidentDraft,
 } from './householdApi'
 import './households.css'
+import ResidentPanel from './ResidentPanel'
 
 const emptyHousehold: HouseholdDraft = { code: '', apartmentId: '', note: '' }
 const emptyResident: ResidentDraft = {
@@ -30,6 +31,8 @@ export default function HouseholdPage() {
   const [data, setData] = useState<Page | null>(null)
   const [apartments, setApartments] = useState<Apartment[]>([])
   const [page, setPage] = useState(0)
+  const [filters, setFilters] = useState({ code: '', headName: '', apartmentCode: '', status: '' })
+  const [filterDraft, setFilterDraft] = useState(filters)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -56,7 +59,7 @@ export default function HouseholdPage() {
     setLoading(true); setError('')
     try {
       const [result, apartmentResult] = await Promise.all([
-        householdApi.list(page, signal), householdApi.apartments(signal),
+        householdApi.list(page, signal, filters), householdApi.apartments(signal),
       ])
       if (sequence === loadSequence.current && !signal?.aborted) {
         setData(result)
@@ -67,7 +70,7 @@ export default function HouseholdPage() {
     } finally {
       if (sequence === loadSequence.current && !signal?.aborted) setLoading(false)
     }
-  }, [page])
+  }, [page, filters])
 
   const loadDetail = useCallback(async (id: string, signal?: AbortSignal) => {
     const sequence = ++detailSequence.current
@@ -190,6 +193,18 @@ export default function HouseholdPage() {
         disabled={loading || !!error || busy}>{createOpen ? 'Đóng biểu mẫu' : 'Tạo hộ nháp'}</button>
     </div>
     {notice && <p className="success" role="status">{notice}</p>}
+    <form className="household-card search-filters" onSubmit={event => { event.preventDefault(); setPage(0); setFilters({ ...filterDraft }) }}>
+      <h2>Tra cứu hộ gia đình</h2>
+      {([['code', 'Mã hộ'], ['headName', 'Tên chủ hộ'], ['apartmentCode', 'Mã căn hộ']] as const).map(([key, label]) =>
+        <div className="field" key={key}><label htmlFor={`search-${key}`}>{label}</label><input id={`search-${key}`} maxLength={120}
+          value={filterDraft[key]} onChange={event => setFilterDraft({ ...filterDraft, [key]: event.target.value })} /></div>)}
+      <div className="field"><label htmlFor="search-status">Trạng thái hộ</label><select id="search-status" value={filterDraft.status}
+        onChange={event => setFilterDraft({ ...filterDraft, status: event.target.value })}><option value="">Tất cả</option>
+        <option value="DRAFT">Bản nháp</option><option value="ACTIVE">Đang hoạt động</option><option value="INACTIVE">Ngừng sử dụng</option></select></div>
+      <div className="form-actions"><button className="primary" disabled={busy}>Tìm kiếm</button><button type="button" disabled={busy} onClick={() => {
+        const empty = { code: '', headName: '', apartmentCode: '', status: '' }; setFilterDraft(empty); setFilters(empty); setPage(0)
+      }}>Xóa bộ lọc</button></div>
+    </form>
     {error && <div className="alert" role="alert"><p>{error}</p><button onClick={() => void load()}>Thử lại</button></div>}
     <div className="household-grid">
       <section className="household-card" aria-label="Danh sách hộ gia đình" aria-busy={loading}>
@@ -197,9 +212,9 @@ export default function HouseholdPage() {
         {loading ? <p role="status">Đang tải danh sách…</p> : !error && data?.items.length === 0 ? <p className="empty">Chưa có hộ gia đình.</p> : !error && <>
           <div className="table-scroll"><table><thead><tr><th scope="col">Mã hộ</th><th scope="col">Căn hộ</th><th scope="col">Trạng thái</th><th scope="col">Chủ hộ</th><th scope="col">Thao tác</th></tr></thead>
             <tbody>{data?.items.map(value => <tr key={value.id}>
-              <th scope="row">{value.code}</th><td>{apartmentCode(value.apartmentId)}</td>
+              <th scope="row">{value.code}</th><td>{value.apartmentCode ?? apartmentCode(value.apartmentId)}</td>
               <td><span className={`badge ${value.status.toLowerCase()}`}>{value.status === 'ACTIVE' ? 'Đang hoạt động' : value.status === 'DRAFT' ? 'Bản nháp' : 'Ngừng sử dụng'}</span></td>
-              <td>{value.headResidentId ? 'Đã gán' : 'Chưa gán'}</td>
+              <td>{value.headName ?? (value.headResidentId ? 'Đã gán' : 'Chưa gán')}</td>
               <td><button onClick={() => chooseHousehold(value.id)} disabled={busy}>Quản lý</button></td>
             </tr>)}</tbody></table></div>
           <nav className="pagination" aria-label="Phân trang hộ"><button onClick={() => setPage(page - 1)} disabled={page === 0 || busy}>Trang trước</button>
@@ -292,6 +307,7 @@ export default function HouseholdPage() {
             <ul className="member-list">{members.map(value => <li key={value.id}>
               <span>{value.fullName}</span><span>{value.relationship === 'HEAD' ? 'Chủ hộ' : value.relationship}</span></li>)}</ul>
           </>}
+          <ResidentPanel key={`${household.id}-${members.map(value => value.id + ':' + value.version).join(',')}`} household={household} onChanged={refresh} />
           {household.status === 'INACTIVE' && <p className="field-help">Hộ đã ngừng sử dụng; thông tin được giữ để bảo toàn lịch sử.</p>}
         </>}
       </section>}

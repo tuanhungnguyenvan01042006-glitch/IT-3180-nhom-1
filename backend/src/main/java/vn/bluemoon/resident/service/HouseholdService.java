@@ -36,18 +36,37 @@ public class HouseholdService {
 
     @Transactional(readOnly = true)
     public HouseholdView.Page list(int page, int size, String sort) {
+        return search(page, size, sort, null, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public HouseholdView.Page search(int page, int size, String sort, String code, String headName,
+                                      String apartmentCode, String status) {
         access.requireRead();
         if (page < 0 || size < 1 || size > 100)
             throw ApartmentException.invalid("page", "Trang phải không âm; số dòng từ 1 đến 100.");
         String[] parts = sort.split(",", -1);
-        if (parts.length != 2 || !List.of("id", "code", "status", "apartmentId").contains(parts[0])
+        if (parts.length != 2 || !List.of("id", "code", "status", "apartmentId", "headName", "apartmentCode").contains(parts[0])
                 || !List.of("asc", "desc").contains(parts[1]))
             throw ApartmentException.invalid("sort", "Thứ tự sắp xếp không hợp lệ.");
         Sort order = Sort.by(Sort.Direction.fromString(parts[1]), parts[0]);
         if (!parts[0].equals("id")) order = order.and(Sort.by("id"));
-        var result = households.findAll(PageRequest.of(page, size, order));
-        return new HouseholdView.Page(result.stream().map(HouseholdView::from).toList(),
+        Household.Status state = null;
+        if (status != null && !status.isBlank()) {
+            try { state = Household.Status.valueOf(status); }
+            catch (IllegalArgumentException ex) { throw ApartmentException.invalid("status", "Trạng thái hộ không hợp lệ."); }
+        }
+        var result = households.search(pattern(code, "code"), pattern(headName, "headName"),
+                pattern(apartmentCode, "apartmentCode"), state, PageRequest.of(page, size, order));
+        return new HouseholdView.Page(result.stream().map(HouseholdView::searchRow).toList(),
                 page, size, result.getTotalElements(), result.getTotalPages());
+    }
+
+    private String pattern(String value, String field) {
+        if (value == null || value.isBlank()) return null;
+        if (value.length() > 120) throw ApartmentException.invalid(field, "Bộ lọc không được quá 120 ký tự.");
+        return (field.equals("headName") ? "%" : "") + value.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
     @Transactional(readOnly = true)

@@ -26,7 +26,7 @@ public final class ResidentRequests {
 
     public record Update(String fullName, LocalDate dateOfBirth, Resident.Gender gender,
                          String identityNumber, Resident.Relationship relationship,
-                         boolean relationshipProvided, long version) {
+                         boolean relationshipProvided, boolean identityProvided, long version) {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public static Update from(Map<String, Object> body) {
             allow(body, Set.of("fullName", "dateOfBirth", "gender", "identityNumber", "relationship", "version"));
@@ -37,7 +37,7 @@ public final class ResidentRequests {
             return new Update(ResidentRequests.fullName(body.get("fullName")), birthDate(body.get("dateOfBirth")),
                     ResidentRequests.gender(body.get("gender")), identity(body.get("identityNumber")),
                     body.containsKey("relationship") ? ResidentRequests.relationship(body.get("relationship")) : null,
-                    body.containsKey("relationship"), HouseholdRequests.version(body.get("version")));
+                    body.containsKey("relationship"), body.containsKey("identityNumber"), HouseholdRequests.version(body.get("version")));
         }
     }
 

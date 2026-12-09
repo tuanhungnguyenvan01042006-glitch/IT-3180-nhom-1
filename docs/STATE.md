@@ -2,7 +2,29 @@
 
 Cập nhật lần cuối: 2026-12-09.
 
+## Hoàn thiện 11 task Sprint 02 — 2026-12-09
+
+- **Đã triển khai và kiểm thử cục bộ 11/11 task**, chờ review: T09/T10/T14 (tra cứu/nhân khẩu), T19–T22 (cư trú), T15–T18 (biến động/lịch sử). Backend/Frontend/Database dùng auth thật Sprint 01, không thêm dependency hoặc chức năng v2.0.
+- Backend full regression **H2 90/90, MySQL 8.4.13 90/90**, 0 skipped, có browser session/CSRF/RBAC thật; frontend **21/21**, lint/build PASS. Sau review thêm test cạnh tranh tách hộ/đổi chủ hộ: H2 targeted **12/12**, MySQL targeted + browser **16/16**, không skipped. Xem [báo cáo bàn giao](planning/sprints/Sprint_02_Remaining_Report.md) và [API](api/Sprint_02_Resident_API.md).
+- Migration mới **V8 residence_records, V9 resident_changes**; nâng V7→V8→V9 có dữ liệu, FK/CHECK/unique, validate/no-op PASS trên DB test riêng. Lịch sử/actor/transaction/idempotency và rollback/cạnh tranh đã kiểm tra. Không áp dụng migration mới vào database dev đang phục vụ người dùng trong phiên này.
+- Nhánh **feature/sprint-02**, giữ merge/index có trước, chưa stage/commit/push. Chưa restart backend local hoặc triển khai production. Script local/test cho phép chọn MavenExecutable khi wrapper PowerShell 5 lỗi môi trường.
+- **T23 vẫn PARTIAL / chưa nghiệm thu toàn Sprint**: D10/hợp đồng đọc Sprint 3 chưa chốt/kiểm tra, nhóm cần review/CI/UAT và xử lý merge hiện có. Đã đọc Issue/PR công khai; chưa có Issue Sprint 02, chưa cập nhật GitHub/Project riêng tư. Bước tiếp theo: review theo báo cáo, thống nhất D10 và cập nhật Issue/Project rồi quyết định commit/merge.
+
+## Sửa tích hợp Sprint 1/2 — lịch sử trước khi hoàn thiện 11 task
+
+- **DONE trong phạm vi chức năng đã triển khai**: adapter quyền thật ADMIN/MANAGER, profile apartments bật API/dữ liệu, điều hướng frontend và client session/CSRF đã tích hợp. ACCOUNTANT bị từ chối; không dùng mock xác thực.
+- Regression **H2 68/68**, **MySQL 8.4.13 68/68**, không skipped; browser login/CRUD/role/session thật PASS trên cả hai. Frontend **15/15**, lint/build PASS. Chi tiết và danh sách file tại [báo cáo tích hợp](planning/sprints/Sprint_02_Integration_Report.md).
+- Bổ sung sửa thông báo đổi mật khẩu: lỗi hiện tại/mật khẩu mới được trả cụ thể, không echo mật khẩu; targeted H2 5/5, MySQL 6/6 gồm browser đổi mật khẩu/đăng nhập lại, frontend 16/16 và lint/build PASS. Không đổi mật khẩu Admin local; xem mục bổ sung trong báo cáo tích hợp.
+- Backend local đã chạy port 8080 với MySQL Compose 3306, migration nâng V1 → V7 thành công. Vite 5173 proxy CSRF/cookie trả 200; anonymous apartments trả 401. Đã bootstrap một Admin local theo yêu cầu người dùng qua đăng ký và transaction theo README; login, API quản trị và căn hộ đều trả 200. Không lưu thông tin đăng nhập vào repository.
+- Giữ nguyên merge/staged changes có sẵn, chưa commit/push. Chưa xác minh Project riêng tư hoặc cập nhật GitHub. Bước tiếp theo: nhóm review diff/kết quả và xử lý commit merge theo quy trình; các task Sprint 2 chưa triển khai và nghiệm thu T23 giữ nguyên phạm vi cũ.
+
 Đây là bản tóm tắt phục vụ bàn giao, không thay thế GitHub Issues/Projects để phân công và theo dõi tiến độ. Kiểm tra trạng thái thực tế và Issue/Project trước khi bắt đầu công việc.
+
+## Kiểm tra merge Sprint 1 vào Sprint 2 — lịch sử trước khi sửa tích hợp
+
+- Đã xử lý 4 file/6 vùng conflict theo Incoming Change của `origin/sprint-01`; giữ nguyên code Sprint 2 ngoài conflict. Merge đang chờ commit trên `feature/sprint-02`, chưa push. Chi tiết tại [báo cáo merge](planning/sprints/Sprint_02_Merge_Report.md).
+- Frontend 13/13 test PASS; lint có 2 cảnh báo và build FAIL do import component Sprint 2 không được dùng khi giữ App Sprint 1. Backend toàn bộ verify: 67 tests, 2 failures, 29 errors, 1 skipped; package khi bỏ qua test PASS. Nhóm tài khoản kiểm tra riêng đạt 6/6; migration thật V1–V7 sạch/nâng cấp PASS trên H2 và MySQL tạm.
+- Bước tiếp theo: xử lý cấu hình fixture migration, kỳ vọng test sau Sprint 1, rồi thống nhất adapter phân quyền và điều hướng Sprint 2. Chưa nghiệm thu tích hợp I01 hoặc browser CRUD với auth thật. Không tự triển khai các phần này trong lần giải quyết conflict.
 
 ## Hiện có
 
@@ -16,23 +38,19 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Đang thực hiện
 
-- **US05 — Quản lý căn hộ:** T01 → T02 → T04 → T03 đã DONE trong phạm vi cô lập người dùng duyệt; xem [báo cáo US05](planning/sprints/Sprint_02_US05_Report.md). Backend H2/MySQL 41/41 mỗi bộ; frontend 8/8, lint/build và browser smoke PASS. Quyền/CSRF/schema S01 dùng fixture test-only, chưa nghiệm thu auth thật.
-- **US06/US08 — Hộ và nhân khẩu:** T05, T06, T11, T12, T13, T07 DONE trong phạm vi cô lập; migration V5–V7, CRUD hộ/nhân khẩu, quan hệ HEAD và activation transaction đã có. Verify backend cuối H2/MySQL 8.4.13: 61 tests, 0 failure/error, 1 manual browser test skipped mỗi bộ; frontend 12/12, lint/build PASS. UI T08 đã có tạo hộ nháp, thêm cư dân ban đầu, chọn chủ hộ/kích hoạt và cập nhật hộ; giữ PARTIAL vì chưa kiểm thử route/auth và browser CRUD với Sprint 1 thật. Xem trạng thái chi tiết trong `task/sprint-02/STATE.md` (bị ignore, chỉ lưu cục bộ).
-- Tiến độ Sprint 2: **10/23 task gốc DONE, T08 PARTIAL**, 12 task còn lại TODO; P00 bổ sung đã xong, I01 chưa tích hợp. V4 ở `db/apartments`, V5–V7 ở `db/apartments`; API mặc định fail-closed khi thiếu adapter thật. Không commit/push/merge/tạo PR; dừng sau giai đoạn hộ/nhân khẩu để review.
-- Sprint 2 đã hoàn tất **P00 ở phạm vi audit và tài liệu** trên `feature/sprint-02`, baseline `e85c38f`. Xem [báo cáo preflight](planning/sprints/Sprint_02_Preflight.md) và [đặc tả](planning/sprints/Sprint_02_Technical_Spec.md): năm bảng, mapping đủ 23 task, API/UI/quyền, transaction, Flyway và test matrix. Phần US05 đã được người dùng duyệt và triển khai sau P00 như trên; quyết định ngoài phạm vi US05 vẫn chờ nhóm xác nhận.
-- Baseline P00 local: Maven verify bằng JDK 25 PASS 2/2 test với H2 và 2/2 với MySQL 8.4.13 trong container test riêng đã dọn. Frontend ci/lint/build PASS trên snapshot nguồn sạch trong TEMP; cài tại repository bị EPERM do native binding đang khóa. Không coi auth/nghiệp vụ hoặc nâng cấp schema S01/S02 đã PASS.
-- Đã kiểm tra remote: [PR #27](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/pull/27) của Sprint 1 có users/security và V2/V3 nhưng chưa merge vào main/sprint-02 tại thời điểm P00. Contract actor/quyền/API client giữa Sprint 1–2 vẫn chờ xác nhận; không dùng V2/V3 cho migration Sprint 2.
+- Kiểm thử bảo mật bước đầu cho US01–US04 được ghi tại [báo cáo Sprint 6](security/Sprint_06_Security_Test.md) và theo dõi ở [#28](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/28); các module cư dân và tài chính chưa được kiểm thử trong phạm vi này.
+- US02–US04 đang phát triển trên nhánh `feature/s01-us02-us04-account-management`, dựa trên US01 chưa merge. Các issue #15–#25 đang thực hiện; migration bảo mật sử dụng V3 và cần phối hợp khi tích hợp. Cần review bảo mật, kiểm thử trình duyệt và MySQL trước khi nghiệm thu.
+- US01 đang phát triển trên nhánh `feature/s01-us01-registration` cho các issue [#11](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/11), [#12](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/12), [#13](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/13) và [#14](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/14). Đã có giao diện và API đăng ký; cần review và kiểm thử giao diện trên trình duyệt. Migration tài khoản dùng V2, cần phối hợp khi tích hợp các nhánh khác.
 - EP01 đã hoàn tất các task theo backlog. Frontend đã qua lint và build; backend đã qua `verify` với hai kiểm thử khởi động và OpenAPI trên H2. [GitHub Actions](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/actions/runs/48130196303) đã chạy thành công frontend và backend với MySQL, gồm migration baseline. Cấu hình Compose đã qua kiểm tra cú pháp.
 - [GitHub Project BlueMoon](https://github.com/users/tuanhungnguyenvan01042006-glitch/projects/2) đã liên kết repository và có 26 issue Sprint 01: 10 Done, 16 Todo tại thời điểm cập nhật. Backlog Sprint 02–06 đã có trong tài liệu; chưa tạo issue tương ứng trong lượt cập nhật này.
 
 ## Trở ngại và liên kết
 
 - GitHub Project đang ở chế độ riêng tư; chủ Project cần cấp quyền truy cập cho các thành viên phù hợp. Chưa gán người phụ trách cho các issue.
-- P00 đã xác minh Docker Engine đang chạy, Compose MySQL 8.4.13 healthy, schema dev chỉ có Flyway V1. Test ứng dụng/OpenAPI với MySQL riêng đã PASS; chưa chạy standalone backend trên DB dev. Mô tả Docker chưa chạy ở trạng thái trước đây đã được thay bằng bằng chứng này.
-- JAVA_HOME mặc định trỏ Java 24; dùng JDK25 cài sẵn theo process khi chạy backend. node_modules frontend tại repo đang bị process giữ khóa; baseline dùng snapshot TEMP. `task/` bị ignore bởi thay đổi `.gitignore` có sẵn, các cập nhật STATE/contract local không tự vào PR; không thay đổi quy tắc ignore trong P00.
+- Docker Desktop và MySQL Compose đã khởi động cục bộ; backend đã kết nối MySQL 8.4 và áp dụng migration V1–V3 trên schema sạch, API CSRF trả HTTP 200 qua proxy Vite. Chưa kiểm tra migration nâng cấp V2 có dữ liệu trên MySQL hoặc giao diện bằng trình duyệt.
 
 ## Bước tiếp theo
 
-- Người dùng review giai đoạn hộ/nhân khẩu; sau khi I01 tích hợp adapter/quyền/client và migration S01 đã review, chạy lại browser CRUD của T08 để chuyển PARTIAL khi có bằng chứng. Không bắt đầu T09 trở đi trước khi nghiệm thu giai đoạn này. D01/D05/D06/D10 vẫn mở; auth thật qua I01.
-- Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; giữ kết quả baseline cục bộ ở báo cáo P00 và xác minh lại khi S01 đã được review/đồng bộ.
+- Review US01–US04, kiểm thử luồng giao diện trên trình duyệt và migration V2/V3 với MySQL từ schema sạch và phiên bản trước; thống nhất quyền cho các module nghiệp vụ và quy trình bootstrap Admin trước khi vận hành.
+- Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; xác minh khởi động cục bộ với MySQL khi môi trường sẵn sàng.
 - Xem [backlog Sprint 01](planning/sprints/Sprint_01_Backlog.md) để triển khai EP02 và kiểm thử chung.

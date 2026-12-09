@@ -20,6 +20,8 @@ public class ApartmentWebConfiguration implements WebMvcConfigurer {
             }
         }).addPathPatterns("/api/apartments", "/api/apartments/**",
                 "/api/households", "/api/households/**",
-                "/api/residents", "/api/residents/**");
+                "/api/residents", "/api/residents/**",
+                "/api/residence-records", "/api/residence-records/**",
+                "/api/resident-changes", "/api/resident-changes/**");
     }
 }
