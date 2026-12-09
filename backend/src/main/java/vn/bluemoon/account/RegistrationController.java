@@ -22,6 +22,10 @@ public class RegistrationController {
     ResponseEntity<ApiError> duplicate() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("Tên đăng nhập đã tồn tại."));
     }
+    @ExceptionHandler(DuplicatePhoneNumberException.class)
+    ResponseEntity<ApiError> duplicatePhone() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("Số điện thoại đã tồn tại."));
+    }
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> integrityFailure(DataIntegrityViolationException error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
@@ -30,12 +34,17 @@ public class RegistrationController {
                     && violation.getConstraintName().toLowerCase(java.util.Locale.ROOT).contains("uk_users_username")) {
                 return duplicate();
             }
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && violation.getConstraintName() != null
+                    && violation.getConstraintName().toLowerCase(java.util.Locale.ROOT).contains("uk_users_phone_number")) {
+                return duplicatePhone();
+            }
         }
         throw error;
     }
     @ExceptionHandler({MethodArgumentNotValidException.class, IllegalArgumentException.class})
     ResponseEntity<ApiError> invalid() {
-        return ResponseEntity.badRequest().body(new ApiError("Dữ liệu không hợp lệ. Tên đăng nhập gồm 3–50 ký tự chữ, số, dấu chấm hoặc gạch dưới; họ tên tối đa 100 ký tự; mật khẩu từ 8 ký tự và tối đa 72 byte UTF-8."));
+        return ResponseEntity.badRequest().body(new ApiError("Dữ liệu không hợp lệ. Tên đăng nhập gồm 3–50 ký tự chữ, số, dấu chấm hoặc gạch dưới; họ tên tối đa 100 ký tự; số điện thoại gồm 10–15 chữ số; mật khẩu từ 8 ký tự và tối đa 72 byte UTF-8."));
     }
     record RegistrationResponse(Long id, String status) {}
     record ApiError(String message) {}

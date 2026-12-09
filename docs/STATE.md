@@ -16,6 +16,8 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Đang thực hiện
 
+- Đang thực hiện [#29](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/29): thêm số điện thoại khi đăng ký và đăng nhập bằng số điện thoại; cần bổ sung số đã xác minh cho các tài khoản cũ trước khi đăng nhập.
+- Giao diện tài khoản đang được làm mới trên nhánh `feature/ui-enterprise-dashboard` theo hướng dẫn UI/UX: đã cập nhật đăng nhập, đăng ký, hồ sơ và quản lý tài khoản; frontend đã qua kiểm thử, lint và build. Chưa kiểm tra trực quan trên trình duyệt do công cụ truy cập trình duyệt không khả dụng.
 - Kiểm thử bảo mật bước đầu cho US01–US04 được ghi tại [báo cáo Sprint 6](security/Sprint_06_Security_Test.md) và theo dõi ở [#28](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/28); các module cư dân và tài chính chưa được kiểm thử trong phạm vi này.
 - US02–US04 đang phát triển trên nhánh `feature/s01-us02-us04-account-management`, dựa trên US01 chưa merge. Các issue #15–#25 đang thực hiện; migration bảo mật sử dụng V3 và cần phối hợp khi tích hợp. Cần review bảo mật, kiểm thử trình duyệt và MySQL trước khi nghiệm thu.
 - US01 đang phát triển trên nhánh `feature/s01-us01-registration` cho các issue [#11](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/11), [#12](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/12), [#13](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/13) và [#14](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/14). Đã có giao diện và API đăng ký; cần review và kiểm thử giao diện trên trình duyệt. Migration tài khoản dùng V2, cần phối hợp khi tích hợp các nhánh khác.

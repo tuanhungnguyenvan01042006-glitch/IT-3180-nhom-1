@@ -3,7 +3,7 @@ package vn.bluemoon;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import java.sql.DriverManager;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AccountMigrationTests {
     @Test
@@ -16,10 +16,11 @@ class AccountMigrationTests {
         }
         Flyway.configure().dataSource(dataSource).load().migrate();
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement();
-             var rows = sql.executeQuery("SELECT status, auth_version FROM users WHERE username = 'existing'")) {
+             var rows = sql.executeQuery("SELECT status, auth_version, phone_number FROM users WHERE username = 'existing'")) {
             rows.next();
             assertEquals("PENDING", rows.getString(1));
             assertEquals(0, rows.getLong(2));
+            assertNull(rows.getString(3));
         }
         dataSource.destroy();
     }

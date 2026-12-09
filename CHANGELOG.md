@@ -6,6 +6,10 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 
 ### Bổ sung
 
+- Hiển thị số điện thoại đăng nhập ở hồ sơ cá nhân thay cho tên đăng nhập; số điện thoại hiện chỉ đọc.
+- Thêm ảnh nền chung cư làm mờ và giản lược phần giới thiệu trên màn hình đăng nhập, đăng ký.
+- Bổ sung số điện thoại duy nhất khi đăng ký và dùng số điện thoại để đăng nhập; tài khoản cũ cần được cập nhật số điện thoại.
+- Cập nhật giao diện đăng nhập, đăng ký, hồ sơ và quản lý tài khoản theo phong cách quản trị BlueMoon; bổ sung xác nhận trước khi thay đổi quyền.
 - Bổ sung kiểm thử bảo mật tài khoản, CSRF và render tên người dùng; ghi báo cáo phạm vi và các rủi ro còn lại.
 - Đăng nhập, đăng xuất, quản lý tài khoản theo vai trò, cập nhật hồ sơ và đổi mật khẩu; bảo vệ phiên và CSRF.
 - Giao diện đăng ký kết nối API, kiểm tra thông tin và hiển thị trạng thái chờ Admin phê duyệt.
