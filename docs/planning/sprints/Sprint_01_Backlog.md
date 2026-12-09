@@ -4,14 +4,14 @@
 
 **Thời lượng dự kiến:** 1 tuần, điều chỉnh theo nhân lực. Ngày bắt đầu, kết thúc và người phụ trách chưa được xác định.
 
-**Nguồn:** [Kế hoạch phát hành v1.0](../Release_Plan_v1.0.md). Backlog này cụ thể hóa phạm vi Sprint 1; GitHub Issues/Projects là nơi phân công và theo dõi tiến độ khi được thiết lập. Các ô chưa đánh dấu không khẳng định trạng thái thực tế; đối chiếu với bằng chứng và Issue trước khi cập nhật.
+**Nguồn:** [Kế hoạch phát hành v1.0](../Release_Plan_v1.0.md). Backlog này cụ thể hóa phạm vi Sprint 1; [GitHub Project](https://github.com/users/tuanhungnguyenvan01042006-glitch/projects/2) và [Issues](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues?q=is%3Aissue+S01-T) là nơi phân công và theo dõi tiến độ. Các ô chưa đánh dấu không khẳng định trạng thái thực tế; đối chiếu với bằng chứng và Issue trước khi cập nhật.
 
 ## EP01 — Nền tảng dự án
 
 ### Công việc kỹ thuật — Khởi tạo dự án
 
 - [x] **S01-T01** — Phân tích yêu cầu, xác định phạm vi dự án.
-- [ ] **S01-T02** — Xây dựng Product Backlog và GitHub Projects.
+- [x] **S01-T02** — Xây dựng Product Backlog và GitHub Projects; đã tạo Project và issue cho 26 task Sprint 01.
 - [x] **S01-T03** — Xây dựng Use Case Diagram tổng quan.
 - [x] **S01-T04** — Thiết kế Modular Monolith: tách module tài khoản, hộ gia đình/nhân khẩu, khoản thu, thanh toán và thống kê; xác định ranh giới và phụ thuộc giữa các module.
 - [x] **S01-T05** — Thiết kế ERD v1.0, định danh ổn định và khóa ngoại; không tạo trước các bảng nghiệp vụ v2.0. Đã có thiết kế logic; các quyết định chi tiết còn mở được chốt khi triển khai từng user story.

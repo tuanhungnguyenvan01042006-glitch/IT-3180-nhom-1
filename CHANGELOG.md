@@ -11,3 +11,4 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 - Backlog riêng cho Sprint 01 dựa trên kế hoạch phát hành v1.0.
 - Tài liệu yêu cầu, use case, kiến trúc module và ERD khái niệm v1.0; khung backend, frontend, MySQL/Flyway và CI ban đầu.
 - Bổ sung thuộc tính và ràng buộc dự kiến cho thiết kế dữ liệu v1.0.
+- Thiết lập GitHub Project cho BlueMoon và tạo các issue theo task Sprint 01.
