@@ -1,4 +1,5 @@
 import './App.css'
+import ApartmentPage from './apartments/ApartmentPage'
 
 function App() {
   return (
@@ -9,11 +10,7 @@ function App() {
       </aside>
       <main>
         <header><span>Ban quản trị</span></header>
-        <section className="content">
-          <p className="eyebrow">BLUE MOON · V1.0</p>
-          <h1>Không gian quản trị</h1>
-          <p>Hệ thống quản lý dân cư và thu phí đang được xây dựng.</p>
-        </section>
+        <ApartmentPage />
       </main>
     </div>
   )

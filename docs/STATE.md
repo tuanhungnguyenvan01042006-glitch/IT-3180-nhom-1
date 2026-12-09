@@ -16,15 +16,22 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Đang thực hiện
 
+- **US05 — Quản lý căn hộ:** T01 → T02 → T04 → T03 đã DONE trong phạm vi cô lập người dùng duyệt; chờ review. Xem [báo cáo US05](planning/sprints/Sprint_02_US05_Report.md), manifest file, API/database và hướng dẫn kiểm thử local. Backend H2 41/41 và MySQL 8.4.13 41/41 test PASS, không skipped; frontend 8/8, lint/build PASS trên snapshot TEMP; Edge kiểm CRUD, lỗi, keyboard và 320px. Quyền/CSRF/schema S01 dùng fixture test-only, chưa nghiệm thu auth thật.
+- Tiến độ Sprint 2: **4/23 task gốc**, P00 bổ sung đã xong; 19 task còn lại và I01 chưa triển khai. V4 ở `db/apartments`, không chạy mặc định hoặc trên DB dev; API default không đăng ký, bật thiếu adapter thật sẽ fail startup. Không commit/push/merge/tạo PR. Dừng giai đoạn căn hộ để người dùng review.
+- Sprint 2 đã hoàn tất **P00 ở phạm vi audit và tài liệu** trên `feature/sprint-02`, baseline `e85c38f`. Xem [báo cáo preflight](planning/sprints/Sprint_02_Preflight.md) và [đặc tả](planning/sprints/Sprint_02_Technical_Spec.md): năm bảng, mapping đủ 23 task, API/UI/quyền, transaction, Flyway và test matrix. Phần US05 đã được người dùng duyệt và triển khai sau P00 như trên; quyết định ngoài phạm vi US05 vẫn chờ nhóm xác nhận.
+- Baseline P00 local: Maven verify bằng JDK 25 PASS 2/2 test với H2 và 2/2 với MySQL 8.4.13 trong container test riêng đã dọn. Frontend ci/lint/build PASS trên snapshot nguồn sạch trong TEMP; cài tại repository bị EPERM do native binding đang khóa. Không coi auth/nghiệp vụ hoặc nâng cấp schema S01/S02 đã PASS.
+- Đã kiểm tra remote: [PR #27](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/pull/27) của Sprint 1 có users/security và V2/V3 nhưng chưa merge vào main/sprint-02 tại thời điểm P00. Contract actor/quyền/API client giữa Sprint 1–2 vẫn chờ xác nhận; không dùng V2/V3 cho migration Sprint 2.
 - EP01 đã hoàn tất các task theo backlog. Frontend đã qua lint và build; backend đã qua `verify` với hai kiểm thử khởi động và OpenAPI trên H2. [GitHub Actions](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/actions/runs/48130196303) đã chạy thành công frontend và backend với MySQL, gồm migration baseline. Cấu hình Compose đã qua kiểm tra cú pháp.
 - [GitHub Project BlueMoon](https://github.com/users/tuanhungnguyenvan01042006-glitch/projects/2) đã liên kết repository và có 26 issue Sprint 01: 10 Done, 16 Todo tại thời điểm cập nhật. Backlog Sprint 02–06 đã có trong tài liệu; chưa tạo issue tương ứng trong lượt cập nhật này.
 
 ## Trở ngại và liên kết
 
 - GitHub Project đang ở chế độ riêng tư; chủ Project cần cấp quyền truy cập cho các thành viên phù hợp. Chưa gán người phụ trách cho các issue.
-- Docker Engine chưa chạy và không tìm thấy dịch vụ MySQL cục bộ; chưa kiểm tra khởi động ứng dụng với MySQL trên máy này. MySQL và migration baseline đã được kiểm thử trong GitHub Actions.
+- P00 đã xác minh Docker Engine đang chạy, Compose MySQL 8.4.13 healthy, schema dev chỉ có Flyway V1. Test ứng dụng/OpenAPI với MySQL riêng đã PASS; chưa chạy standalone backend trên DB dev. Mô tả Docker chưa chạy ở trạng thái trước đây đã được thay bằng bằng chứng này.
+- JAVA_HOME mặc định trỏ Java 24; dùng JDK25 cài sẵn theo process khi chạy backend. node_modules frontend tại repo đang bị process giữ khóa; baseline dùng snapshot TEMP. `task/` bị ignore bởi thay đổi `.gitignore` có sẵn, các cập nhật STATE/contract local không tự vào PR; không thay đổi quy tắc ignore trong P00.
 
 ## Bước tiếp theo
 
-- Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; xác minh khởi động cục bộ với MySQL khi môi trường sẵn sàng.
+- Người dùng review US05; người 1 xác nhận adapter/quyền/client và đồng bộ migration S01 đã được review trước khi bật runtime. Phần US05 của D01/D02/D07/D08/D09 đã được người dùng duyệt trong chat; phần còn lại D01–D10 vẫn chờ nhóm xác nhận theo đặc tả. Chưa bắt đầu task hộ/nhân khẩu.
+- Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; giữ kết quả baseline cục bộ ở báo cáo P00 và xác minh lại khi S01 đã được review/đồng bộ.
 - Xem [backlog Sprint 01](planning/sprints/Sprint_01_Backlog.md) để triển khai EP02 và kiểm thử chung.

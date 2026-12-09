@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 
 ### Bổ sung
 
+- Quản lý căn hộ US05: schema/entity V4 tách khỏi Flyway mặc định, API CRUD/vô hiệu hóa với validation và version, giao diện tiếng Việt gọi API/CSRF, cùng kiểm thử unit/HTTP/MySQL/browser. H2 và MySQL cuối đạt 41/41 test mỗi bộ, frontend 8/8, lint/build PASS; auth thật S01 vẫn chờ tích hợp, runtime mặc định đóng. Xem báo cáo US05 và hướng dẫn review local.
+- Báo cáo preflight Sprint 2 và đặc tả kỹ thuật đề xuất cho US05–US10: schema năm bảng, mapping 23 task, API/UI/quyền, transaction, Flyway và test matrix; ghi rõ gate chờ duyệt, dependency S01 PR #27/V2–V3 và bằng chứng baseline H2/MySQL/frontend snapshot. Chưa triển khai nghiệp vụ Sprint 2.
 - Kế hoạch phát hành v1.0 và hướng dẫn agent cho dự án BlueMoon.
 - Tài liệu giới thiệu, trạng thái, quy trình đóng góp và các quyết định dự án để hỗ trợ phối hợp nhóm.
 - Backlog riêng cho Sprint 01 dựa trên kế hoạch phát hành v1.0.

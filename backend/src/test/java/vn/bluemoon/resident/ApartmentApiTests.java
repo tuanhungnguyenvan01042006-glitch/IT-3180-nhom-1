@@ -1,0 +1,105 @@
+package vn.bluemoon.resident;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
+import tools.jackson.databind.json.JsonMapper;
+import static org.junit.jupiter.api.Assertions.*;
+import static vn.bluemoon.resident.ApartmentTestSupport.send;
+import java.util.concurrent.*;
+import java.util.List;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = {
+    "spring.datasource.url=${APARTMENTS_TEST_DB_URL:jdbc:h2:mem:apartments;MODE=MySQL;DB_CLOSE_DELAY=-1}",
+    "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}",
+    "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
+    "spring.flyway.locations=classpath:db/migration,classpath:db/sprint1-fixture,classpath:db/apartments",
+    "bluemoon.apartments.data-enabled=true", "bluemoon.apartments.api-enabled=true",
+    "spring.jpa.properties.hibernate.jdbc.time_zone=UTC"
+})
+@Import(ApartmentTestSupport.class)
+class ApartmentApiTests {
+    @LocalServerPort int port;
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    @Test void crudKeepsIdentityAndDeactivationHistory() throws Exception {
+        var create = send(port,"POST","/api/apartments","{\"code\":\" api-01 \",\"floor\":2,\"area\":\"75.50\"}","write");
+        assertEquals(201,create.statusCode(),create.body());
+        var value = json.readTree(create.body());
+        String path = "/api/apartments/" + value.get("id").asString();
+        assertEquals(path,create.headers().firstValue("location").orElseThrow());
+        assertEquals("API-01",value.get("code").asString());
+        assertEquals("75.50",value.get("area").asString());
+        assertEquals(200,send(port,"GET",path,null,"read").statusCode());
+        var update = send(port,"PUT",path,"{\"floor\":3,\"area\":\"80.25\",\"version\":0}","write");
+        assertEquals(200,update.statusCode(),update.body());
+        assertEquals("80.25",json.readTree(update.body()).get("area").asString());
+        assertEquals(409,send(port,"PUT",path,"{\"floor\":4,\"area\":\"81\",\"version\":0}","write").statusCode());
+        assertEquals(204,send(port,"DELETE",path+"?expectedVersion=1",null,"write").statusCode());
+        var after = send(port,"GET",path,null,"read");
+        assertEquals("INACTIVE",json.readTree(after.body()).get("status").asString());
+        assertEquals(409,send(port,"POST","/api/apartments","{\"code\":\"API-01\",\"floor\":2,\"area\":\"10\"}","write").statusCode());
+    }
+    @Test void permissionChecksPrecedeValidationAndLookup() throws Exception {
+        assertEquals(401,send(port,"POST","/api/apartments","invalid json",null).statusCode());
+        for (String mode : new String[]{"read","locked","pending","accountant"})
+            assertEquals(403,send(port,"POST","/api/apartments","{}",mode).statusCode());
+        assertEquals(401,send(port,"GET","/api/apartments/9223372036854775807",null,null).statusCode());
+        assertEquals(403,send(port,"GET","/api/apartments",null,"locked").statusCode());
+        assertEquals(404,send(port,"GET","/api/apartments/9223372036854775807",null,"read").statusCode());
+    }
+    @Test void referencesBlockDeactivationWithoutDeletingAnything() throws Exception {
+        var created = send(port,"POST","/api/apartments","{\"code\":\"API-REF\",\"floor\":1,\"area\":\"10\"}","write");
+        long id = Long.parseLong(json.readTree(created.body()).get("id").asString());
+        ApartmentTestSupport.REFERENCED.add(id);
+        try {
+            var result = send(port,"DELETE","/api/apartments/"+id+"?expectedVersion=0",null,"write");
+            assertEquals(409,result.statusCode()); assertTrue(result.body().contains("APARTMENT_IN_USE"));
+            assertTrue(send(port,"GET","/api/apartments/"+id,null,"read").body().contains("ACTIVE"));
+        } finally { ApartmentTestSupport.REFERENCED.remove(id); }
+    }
+    @Test void listAndMalformedRequestsUseContract() throws Exception {
+        var list = send(port,"GET","/api/apartments?page=0&size=1&sort=code,asc",null,"read");
+        assertEquals(200,list.statusCode()); assertTrue(list.body().contains("totalElements"));
+        assertEquals(400,send(port,"GET","/api/apartments?size=0",null,"read").statusCode());
+        assertEquals(400,send(port,"GET","/api/apartments?sort=password,asc",null,"read").statusCode());
+        assertEquals(400,send(port,"POST","/api/apartments","{}","write").statusCode());
+    }
+    @Test void invalidWritesDoNotChangePersistedData() throws Exception {
+        var before = json.readTree(send(port,"GET","/api/apartments",null,"read").body()).get("totalElements").asLong();
+        for (String body : List.of("{\"code\":\"BAD\",\"floor\":0,\"area\":\"1\"}",
+                "{\"code\":\"BAD\",\"floor\":1,\"area\":\"1.001\"}",
+                "{\"code\":\"BAD\",\"floor\":1,\"area\":1}",
+                "{\"code\":\"BAD\",\"floor\":1,\"area\":\"1\",\"role\":\"ADMIN\"}")) {
+            var response = send(port,"POST","/api/apartments",body,"write");
+            assertEquals(400,response.statusCode(),response.body()); assertTrue(response.body().contains("fieldErrors"));
+        }
+        assertEquals(before,json.readTree(send(port,"GET","/api/apartments",null,"read").body()).get("totalElements").asLong());
+        var created = send(port,"POST","/api/apartments","{\"code\":\"IMMUTABLE\",\"floor\":1,\"area\":\"10\"}","write");
+        String path = "/api/apartments/" + json.readTree(created.body()).get("id").asString();
+        assertEquals(400,send(port,"PUT",path,"{\"code\":\"API-01\",\"floor\":2,\"area\":\"11\",\"version\":0}","write").statusCode());
+        assertEquals("IMMUTABLE",json.readTree(send(port,"GET",path,null,"read").body()).get("code").asString());
+    }
+    @Test void concurrentDuplicateCreatesCommitExactlyOnce() throws Exception {
+        var gate = new CountDownLatch(1);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            Callable<Integer> action = () -> { gate.await(); return send(port,"POST","/api/apartments","{\"code\":\"race-01\",\"floor\":1,\"area\":\"10\"}","write").statusCode(); };
+            var first = executor.submit(action); var second = executor.submit(action); gate.countDown();
+            assertEquals(List.of(201,409),java.util.stream.Stream.of(first.get(20,TimeUnit.SECONDS),second.get(20,TimeUnit.SECONDS)).sorted().toList());
+        }
+    }
+    @Test void concurrentUpdatesRejectStaleVersion() throws Exception {
+        var created = send(port,"POST","/api/apartments","{\"code\":\"RACE-UPDATE\",\"floor\":1,\"area\":\"10\"}","write");
+        String path = "/api/apartments/" + json.readTree(created.body()).get("id").asString();
+        var gate = new CountDownLatch(1);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            Callable<Integer> action = () -> { gate.await(); return send(port,"PUT",path,"{\"floor\":2,\"area\":\"11\",\"version\":0}","write").statusCode(); };
+            var first = executor.submit(action); var second = executor.submit(action); gate.countDown();
+            assertEquals(List.of(200,409),java.util.stream.Stream.of(first.get(20,TimeUnit.SECONDS),second.get(20,TimeUnit.SECONDS)).sorted().toList());
+        }
+        assertEquals(1,json.readTree(send(port,"GET",path,null,"read").body()).get("version").asLong());
+    }
+}

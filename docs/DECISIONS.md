@@ -25,3 +25,11 @@ Ghi các quyết định kiến trúc hoặc nghiệp vụ có ảnh hưởng l�
 - **Bối cảnh:** Cần thống nhất công cụ khởi tạo và môi trường kiểm tra giữa các thành viên.
 - **Quyết định:** Dùng Java 25, Spring Boot 4.0.10 và Maven Wrapper cho backend; Node.js 24, React, TypeScript và Vite cho frontend; MySQL 8.4 và Flyway cho dữ liệu.
 - **Hệ quả:** Thành viên và CI cần các phiên bản môi trường tương ứng; cập nhật phiên bản và kiểm thử tương thích khi nhóm thay đổi nền tảng.
+
+## US05 — Quy tắc căn hộ và tích hợp có điều kiện
+
+- **Ngày ghi nhận:** 2026-12-09.
+- **Trạng thái:** Người dùng đã chấp thuận phần US05 và kế hoạch cô lập trong phiên triển khai; chưa xác nhận thay nhóm các contract S01/S03 ngoài phạm vi này. Chưa có commit/PR mới theo yêu cầu người dùng.
+- **Quyết định:** Mã căn hộ trim/uppercase ASCII, 1–32 ký tự chữ/số/gạch ngang, bất biến; tầng 1–100; area DECIMAL(10,2) dương; xóa bằng vô hiệu hóa và giữ mã/ID. API `/api/apartments`, ID/area JSON chuỗi, kiểm version khi ghi. Chi tiết tại [báo cáo US05](planning/sprints/Sprint_02_US05_Report.md).
+- **Hệ quả:** V4 được đặt ngoài location Flyway mặc định; profile apartments chỉ dùng sau khi V2/V3 thật được đồng bộ. Entity/repository căn hộ được đăng ký có điều kiện, default API không có mapping; bật API cần adapter ApartmentAccess thật của S01. Giả lập quyền/CSRF/schema S01 chỉ trong test source và DB test riêng. Trước merge cần đối chiếu lại registry Flyway/PR đang mở; không dùng outOfOrder hoặc sửa migration cũ.
+- **Giới hạn:** Kiểm thử cô lập PASS không thay I01/auth integration thật; hộ/nhân khẩu, số hộ/căn, quyền PII và contract tính phí chưa được quyết định tại đây.
