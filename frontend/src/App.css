@@ -33,5 +33,18 @@ button { font: inherit; cursor: pointer; }
 .success > p:not(.eyebrow) { margin-top: 14px; }
 footer { border-top: 1px solid #dce7e6; padding-top: 20px; color: #8b9b9d; font-size: .75rem; }
 footer span { padding: 0 5px; }
+.account-nav { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.account-nav button, .text-button { background: none; border: 0; color: #176d70; font-weight: 700; padding: 8px; }
+.account-card { max-width: 470px; margin: 48px auto; }
+.account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; margin: 36px 0; }
+.users-card { margin: 36px 0; }
+.user-row { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; border-top: 1px solid #dce7e6; padding: 20px 0; }
+.user-row > div { min-width: 160px; flex: 1; }
+.user-row p { margin: 5px 0 0; color: #718589; }
+.user-row select { display: block; margin-top: 6px; padding: 8px; }
+.user-row fieldset { border: 0; padding: 0; margin: 0; }
+.user-row legend { font-size: .8rem; font-weight: 650; }
+.role-option { display: inline-flex; align-items: center; gap: 4px; margin: 6px 9px 0 0; }
+.role-option input { width: auto; margin: 0; }
 @media (max-width: 850px) { .registration-layout { grid-template-columns: 1fr; gap: 32px; padding-top: 48px; } .intro { max-width: 600px; } .approval-note { margin-top: 24px; } .form-card { max-width: 600px; width: 100%; } }
 @media (max-width: 480px) { .page-inner { padding: 24px 20px; } .registration-layout { padding: 36px 0; } .form-card { padding: 26px 22px; } h1 { font-size: 2.4rem; } }

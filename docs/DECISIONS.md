@@ -10,6 +10,14 @@ Ghi các quyết định kiến trúc hoặc nghiệp vụ có ảnh hưởng l�
 - **Quyết định:** Chuẩn hóa tên đăng nhập ASCII thành chữ thường trước khi lưu, dùng ràng buộc duy nhất trong database; lưu mật khẩu bằng BCrypt, giới hạn đầu vào 72 byte UTF-8; tài khoản mới ở trạng thái `PENDING` và không có vai trò.
 - **Hệ quả:** Đăng nhập và quản trị tài khoản ở các task sau cần dùng cùng quy tắc chuẩn hóa, kiểm tra trạng thái và vai trò. Xem [#11](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/11), [#12](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/12) và [#14](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/14).
 
+## Phiên đăng nhập và vai trò tài khoản
+
+- **Ngày ghi nhận:** 2026-12-09
+- **Trạng thái:** Đề xuất trong nhánh US02–US04, chờ review.
+- **Bối cảnh:** Cần kiểm soát tài khoản chờ duyệt, khóa và phân quyền ở backend.
+- **Quyết định:** Dùng phiên phía server, cookie HttpOnly/SameSite và CSRF token; kiểm tra trạng thái, phiên bản xác thực và vai trò trong database mỗi yêu cầu. Ba vai trò khởi đầu là ADMIN, ACCOUNTANT, MANAGER; chỉ ADMIN quản lý tài khoản. Không tạo tài khoản hoặc mật khẩu mặc định.
+- **Hệ quả:** Thay mật khẩu hoặc vai trò/trạng thái thu hồi phiên cũ. Từng module cần thống nhất quyền nghiệp vụ trước khi mở API; vận hành cần HTTPS, cookie Secure và quy trình tạo Admin đầu tiên được phê duyệt.
+
 ## Phạm vi v1.0 và hướng mở rộng
 
 - **Ngày ghi nhận:** 2026-12-09

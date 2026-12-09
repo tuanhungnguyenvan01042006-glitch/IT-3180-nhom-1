@@ -1,6 +1,7 @@
 package vn.bluemoon;
 
 import java.net.URI;
+import java.net.CookieManager;
 import java.net.http.*;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -22,11 +23,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class RegistrationTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
-    private final HttpClient client = HttpClient.newHttpClient();
+    private final HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
     private String username() { return "u" + UUID.randomUUID().toString().replace("-", ""); }
     private HttpResponse<String> post(String json) throws Exception {
+        var csrfRequest = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auth/csrf")).build();
+        String csrfBody = client.send(csrfRequest, HttpResponse.BodyHandlers.ofString()).body();
+        String token = csrfBody.replaceAll(".*\\\"token\\\":\\\"([^\\\"]+)\\\".*", "$1");
         var req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/accounts/register"))
-            .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build();
+            .header("Content-Type", "application/json").header("X-CSRF-TOKEN", token).POST(HttpRequest.BodyPublishers.ofString(json)).build();
         return client.send(req, HttpResponse.BodyHandlers.ofString());
     }
     private String body(String name) { return "{\"username\":\"" + name + "\",\"fullName\":\"Test User\",\"password\":\"password123\",\"status\":\"ACTIVE\",\"roles\":[\"ADMIN\"]}"; }
@@ -51,6 +55,7 @@ class RegistrationTests {
     }
     @Test void concurrentRegistrationsCannotCreateDuplicate() throws Exception {
         String name = username();
+        client.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auth/csrf")).build(), HttpResponse.BodyHandlers.ofString());
         var a = CompletableFuture.supplyAsync(() -> { try { return post(body(name)).statusCode(); } catch (Exception e) { throw new RuntimeException(e); } });
         var b = CompletableFuture.supplyAsync(() -> { try { return post(body(name)).statusCode(); } catch (Exception e) { throw new RuntimeException(e); } });
         assertEquals(610, a.get() + b.get());
