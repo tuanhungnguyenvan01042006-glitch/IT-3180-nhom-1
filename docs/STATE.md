@@ -16,6 +16,7 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Đang thực hiện
 
+- Kiểm thử bảo mật bước đầu cho US01–US04 được ghi tại [báo cáo Sprint 6](security/Sprint_06_Security_Test.md) và theo dõi ở [#28](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/28); các module cư dân và tài chính chưa được kiểm thử trong phạm vi này.
 - US02–US04 đang phát triển trên nhánh `feature/s01-us02-us04-account-management`, dựa trên US01 chưa merge. Các issue #15–#25 đang thực hiện; migration bảo mật sử dụng V3 và cần phối hợp khi tích hợp. Cần review bảo mật, kiểm thử trình duyệt và MySQL trước khi nghiệm thu.
 - US01 đang phát triển trên nhánh `feature/s01-us01-registration` cho các issue [#11](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/11), [#12](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/12), [#13](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/13) và [#14](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/14). Đã có giao diện và API đăng ký; cần review và kiểm thử giao diện trên trình duyệt. Migration tài khoản dùng V2, cần phối hợp khi tích hợp các nhánh khác.
 - EP01 đã hoàn tất các task theo backlog. Frontend đã qua lint và build; backend đã qua `verify` với hai kiểm thử khởi động và OpenAPI trên H2. [GitHub Actions](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/actions/runs/48130196303) đã chạy thành công frontend và backend với MySQL, gồm migration baseline. Cấu hình Compose đã qua kiểm tra cú pháp.
@@ -24,7 +25,7 @@ Cập nhật lần cuối: 2026-12-09.
 ## Trở ngại và liên kết
 
 - GitHub Project đang ở chế độ riêng tư; chủ Project cần cấp quyền truy cập cho các thành viên phù hợp. Chưa gán người phụ trách cho các issue.
-- Docker Engine chưa chạy và không tìm thấy dịch vụ MySQL cục bộ; chưa kiểm tra khởi động ứng dụng với MySQL trên máy này. MySQL và migration baseline đã được kiểm thử trong GitHub Actions.
+- Docker Desktop và MySQL Compose đã khởi động cục bộ; backend đã kết nối MySQL 8.4 và áp dụng migration V1–V3 trên schema sạch, API CSRF trả HTTP 200 qua proxy Vite. Chưa kiểm tra migration nâng cấp V2 có dữ liệu trên MySQL hoặc giao diện bằng trình duyệt.
 
 ## Bước tiếp theo
 

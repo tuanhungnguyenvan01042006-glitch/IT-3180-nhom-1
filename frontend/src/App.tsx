@@ -39,7 +39,7 @@ function App() {
   </div></main>
 }
 
-function UserEditor({ user, self, busy, save }: { user: Account; self: boolean; busy: boolean; save: (u: Account) => Promise<void> }) {
+export function UserEditor({ user, self, busy, save }: { user: Account; self: boolean; busy: boolean; save: (u: Account) => Promise<void> }) {
   const [draft, setDraft] = useState(user)
   return <div className="user-row"><div><strong>{user.full_name}</strong><p>{user.username}{self ? ' (bạn)' : ''}</p></div><label>Trạng thái<select value={draft.status} disabled={self || busy} onChange={e => setDraft({ ...draft, status: e.target.value })}><option value="PENDING">Chờ duyệt</option><option value="ACTIVE">Hoạt động</option><option value="LOCKED">Đã khóa</option></select></label><fieldset disabled={self || busy}><legend>Vai trò</legend>{['ADMIN', 'ACCOUNTANT', 'MANAGER'].map(role => <label className="role-option" key={role}><input type="checkbox" checked={draft.roles.includes(role)} onChange={e => setDraft({ ...draft, roles: e.target.checked ? [...draft.roles, role] : draft.roles.filter(r => r !== role) })} />{role}</label>)}</fieldset><button className="secondary-button" disabled={self || busy} onClick={() => save(draft)}>Lưu</button></div>
 }

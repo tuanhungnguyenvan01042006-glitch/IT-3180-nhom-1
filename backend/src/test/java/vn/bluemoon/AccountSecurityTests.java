@@ -34,21 +34,31 @@ class AccountSecurityTests {
     String login(String name, String password) { return "{\"username\":\"" + name + "\",\"password\":\"" + password + "\"}"; }
     @Test void authenticationAuthorizationCsrfAndPasswordChange() throws Exception {
         String suffix = UUID.randomUUID().toString().replace("-", "");
-        String admin = "a" + suffix, member = "m" + suffix, pending = "p" + suffix;
-        create(admin, "ACTIVE", "ADMIN"); long memberId = create(member, "ACTIVE", "MANAGER"); create(pending, "PENDING", null);
+        String admin = "a" + suffix, member = "m" + suffix, pending = "p" + suffix, noRole = "n" + suffix;
+        long adminId = create(admin, "ACTIVE", "ADMIN"); long memberId = create(member, "ACTIVE", "MANAGER"); create(pending, "PENDING", null); create(noRole, "ACTIVE", null);
         HttpClient anonymous = client(), manager = client(), secondSession = client(), administrator = client();
         assertEquals(401, get(anonymous, "/api/account/me").statusCode());
         assertEquals(403, anonymous.send(HttpRequest.newBuilder(URI.create(path("/api/auth/login"))).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(login(admin, "password123"))).build(), HttpResponse.BodyHandlers.ofString()).statusCode());
         assertEquals(401, change(anonymous, "/api/auth/login", "POST", login(pending, "password123")).statusCode());
+        assertEquals(401, change(anonymous, "/api/auth/login", "POST", login(noRole, "password123")).statusCode());
         assertEquals(401, change(manager, "/api/auth/login", "POST", login(member, "wrongpass")).statusCode());
+        assertEquals(401, change(manager, "/api/auth/login", "POST", login("' OR 1=1 --", "password123")).statusCode());
+        String oldSession = ((CookieManager) manager.cookieHandler().orElseThrow()).getCookieStore().getCookies().stream().filter(c -> c.getName().equals("JSESSIONID")).findFirst().orElseThrow().getValue();
         assertEquals(200, change(manager, "/api/auth/login", "POST", login(member, "password123")).statusCode());
+        String newSession = ((CookieManager) manager.cookieHandler().orElseThrow()).getCookieStore().getCookies().stream().filter(c -> c.getName().equals("JSESSIONID")).findFirst().orElseThrow().getValue();
+        assertNotEquals(oldSession, newSession);
         assertEquals(200, change(secondSession, "/api/auth/login", "POST", login(member, "password123")).statusCode());
         assertEquals(403, get(manager, "/api/admin/users").statusCode());
+        assertEquals(403, change(manager, "/api/admin/users/" + memberId, "PUT", "{\"status\":\"ACTIVE\",\"roles\":[\"ADMIN\"]}").statusCode());
+        assertEquals(403, manager.send(HttpRequest.newBuilder(URI.create(path("/api/account/me"))).header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString("{\"fullName\":\"CSRF\"}")).build(), HttpResponse.BodyHandlers.ofString()).statusCode());
         assertEquals(200, change(manager, "/api/account/me", "PUT", "{\"fullName\":\"New Name\"}").statusCode());
         assertTrue(get(manager, "/api/account/me").body().contains("New Name"));
+        assertFalse(get(manager, "/api/account/me").body().contains("password"));
         assertEquals(400, change(manager, "/api/account/password", "POST", "{\"currentPassword\":\"incorrect\",\"newPassword\":\"newpassword123\"}").statusCode());
         assertEquals(200, change(administrator, "/api/auth/login", "POST", login(admin, "password123")).statusCode());
         assertEquals(200, get(administrator, "/api/admin/users").statusCode());
+        assertFalse(get(administrator, "/api/admin/users").body().contains("password"));
+        assertEquals(400, change(administrator, "/api/admin/users/" + adminId, "PUT", "{\"status\":\"LOCKED\",\"roles\":[\"ADMIN\"]}").statusCode());
         assertEquals(200, change(administrator, "/api/admin/users/" + memberId, "PUT", "{\"status\":\"LOCKED\",\"roles\":[\"MANAGER\"]}").statusCode());
         assertEquals(401, get(manager, "/api/account/me").statusCode());
         assertEquals(401, change(manager, "/api/auth/login", "POST", login(member, "password123")).statusCode());

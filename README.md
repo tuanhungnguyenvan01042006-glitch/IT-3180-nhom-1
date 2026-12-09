@@ -13,7 +13,7 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 - Khi phát triển, mở địa chỉ Vite hiển thị trong terminal để dùng màn hình đăng ký; Vite chuyển các yêu cầu `/api` đến backend tại `http://localhost:8080`. Với bản build triển khai, máy chủ web cần chuyển tiếp `/api` đến backend cùng origin; cấu hình proxy Vite chỉ áp dụng khi chạy dev.
 - Swagger UI dự kiến tại `http://localhost:8080/swagger-ui/index.html` sau khi backend khởi động. Hiện có API đăng ký tài khoản; các API nghiệp vụ khác tiếp tục được phát triển.
 
-Backend đã được kiểm thử khởi động và OpenAPI với H2 và MySQL trên GitHub Actions. Chưa xác minh khởi động backend với MySQL trên máy cục bộ. Xem [trạng thái](docs/STATE.md).
+Backend đã được kiểm thử khởi động và OpenAPI với H2 và MySQL trên GitHub Actions. MySQL cục bộ qua Docker Compose và khởi động backend với migration V1–V3 đã được xác minh. Xem [trạng thái](docs/STATE.md).
 
 ## API đăng ký tài khoản
 
