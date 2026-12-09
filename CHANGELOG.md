@@ -14,3 +14,4 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 - Thiết lập GitHub Project cho BlueMoon và tạo các issue theo task Sprint 01.
 - Kế hoạch phân công bốn người theo module, epic và toàn bộ task v1.0.
 - Backlog riêng cho Sprint 02–06 theo kế hoạch phát hành v1.0.
+- Quy tắc làm việc chung cho thành viên và agent về tích hợp, UI/UX, dependency và GitHub Project.

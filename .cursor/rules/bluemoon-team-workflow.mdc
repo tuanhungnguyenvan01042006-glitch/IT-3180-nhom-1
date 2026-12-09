@@ -1,0 +1,8 @@
+---
+description: Quy tắc phối hợp nhóm và agent của BlueMoon
+alwaysApply: true
+---
+
+# Phối hợp BlueMoon
+
+Đọc và thực hiện `AGENTS.md` cùng `docs/QUY_TAC_LAM_VIEC_NHOM.md` khi làm việc trong dự án. Kiểm tra Issue/Project và thay đổi sẵn có, thống nhất hợp đồng và file dùng chung, kiểm thử trước khi báo hoàn thành, cập nhật trạng thái theo quyền và bằng chứng thực tế.

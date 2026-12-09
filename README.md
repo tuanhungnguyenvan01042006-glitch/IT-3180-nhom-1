@@ -22,6 +22,7 @@ Backend đã được kiểm thử khởi động và OpenAPI với H2 và MySQL
 - [Trạng thái dự án](docs/STATE.md): tóm tắt hiện trạng, trở ngại và bước tiếp theo.
 - [GitHub Project BlueMoon](https://github.com/users/tuanhungnguyenvan01042006-glitch/projects/2): theo dõi và phân công công việc; quyền truy cập được cấp riêng.
 - [Hướng dẫn đóng góp](CONTRIBUTING.md): quy trình phối hợp và bàn giao.
+- [Quy tắc làm việc nhóm](docs/QUY_TAC_LAM_VIEC_NHOM.md): quy trình chung cho thành viên và agent.
 - [Hướng dẫn agent](AGENTS.md): quy tắc kỹ thuật và nghiệp vụ cho agent.
 - [Nhật ký thay đổi](CHANGELOG.md): các thay đổi đáng chú ý.
 - [Quyết định dự án](docs/DECISIONS.md): các quyết định quan trọng và hệ quả.

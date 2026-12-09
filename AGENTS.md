@@ -29,7 +29,7 @@
 
 ## Phối hợp và bàn giao
 
-- Khi bắt đầu, đọc [README](README.md), [trạng thái dự án](docs/STATE.md), [hướng dẫn đóng góp](CONTRIBUTING.md), kế hoạch phát hành và các quyết định liên quan; kiểm tra Issue/Project nếu đã có. Kiểm tra thay đổi hiện hữu trước khi sửa và không ghi đè công việc của người khác.
+- Khi bắt đầu, đọc [README](README.md), [trạng thái dự án](docs/STATE.md), [hướng dẫn đóng góp](CONTRIBUTING.md), [quy tắc làm việc nhóm](docs/QUY_TAC_LAM_VIEC_NHOM.md), kế hoạch phát hành và các quyết định liên quan; kiểm tra Issue/Project nếu đã có. Kiểm tra thay đổi hiện hữu trước khi sửa và không ghi đè công việc của người khác.
 - GitHub Issues/Projects là nơi phân công và theo dõi tiến độ; `STATE.md` chỉ là bản tóm tắt. Cập nhật trạng thái, bước tiếp theo và liên kết liên quan khi có thay đổi đáng kể.
 - Cập nhật [changelog](CHANGELOG.md) cho thay đổi đáng chú ý và [quyết định dự án](docs/DECISIONS.md) khi xác lập quyết định lâu dài. Đưa các cập nhật tài liệu liên quan vào cùng nhánh/PR; khi có xung đột, đối chiếu với trạng thái thực tế.
 - Chỉ báo hoàn thành, đã kiểm thử hoặc đã triển khai khi có bằng chứng; ghi rõ kết quả và những việc chưa thực hiện hoặc chưa xác minh.

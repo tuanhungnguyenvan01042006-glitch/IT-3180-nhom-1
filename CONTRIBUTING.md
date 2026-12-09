@@ -1,5 +1,7 @@
 # Hướng dẫn đóng góp
 
+Áp dụng [quy tắc làm việc chung](docs/QUY_TAC_LAM_VIEC_NHOM.md) cho thành viên và agent; tài liệu đó quy định chi tiết về phụ thuộc, UI/UX, migration và cập nhật GitHub Project.
+
 ## Nhận và thực hiện công việc
 
 1. Đọc [AGENTS.md](AGENTS.md), [trạng thái dự án](docs/STATE.md) và phần liên quan trong [kế hoạch phát hành](docs/planning/Release_Plan_v1.0.md).
