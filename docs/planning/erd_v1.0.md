@@ -1,6 +1,6 @@
-# ERD v1.0 — thiết kế khái niệm
+# ERD v1.0 — mô hình logic và trạng thái triển khai
 
-Thiết kế này định hướng triển khai, chưa phải schema đã tạo. Mỗi thực thể dùng khóa chính ổn định; các quan hệ thực tế được bảo vệ bằng khóa ngoại và migration khi triển khai. Tên bảng theo kế hoạch; cột nghiệp vụ cụ thể được hoàn thiện theo từng user story.
+ERD này mô tả mô hình logic v1.0; các thực thể ngoài phạm vi đã triển khai vẫn là thiết kế định hướng. `apartments`, `households` và `residents` đã có schema Flyway tương ứng V4–V7 trong nhánh Sprint 2. Không đồng nghĩa auth Sprint 1 đã tích hợp hoặc API hộ/nhân khẩu đã được bật trong runtime thông thường.
 
 ```mermaid
 erDiagram
@@ -8,6 +8,7 @@ erDiagram
     roles ||--o{ user_roles : assigned
     apartments ||--o{ households : contains
     households ||--o{ residents : includes
+    households o|--o| residents : designates_head
     residents ||--o{ resident_changes : has
     residents ||--o{ residence_records : has
     fee_types ||--o{ fees : classifies
@@ -36,12 +37,25 @@ erDiagram
     }
     households {
       bigint id PK
+      string code UK
       bigint apartment_id FK
-      bigint head_resident_id FK
+      bigint head_resident_id FK "nullable while DRAFT"
+      string status
+      date started_on
+      date ended_on
+      string note
+      bigint version
     }
     residents {
       bigint id PK
       bigint household_id FK
+      string full_name
+      date date_of_birth
+      string gender
+      string identity_number UK "nullable"
+      string relationship
+      string status
+      bigint version
     }
     resident_changes {
       bigint id PK
@@ -78,7 +92,7 @@ erDiagram
     }
 ```
 
-`households` tham chiếu chủ hộ là một `resident`; thứ tự tạo/cập nhật phải xử lý quan hệ vòng này an toàn. `household_fees` lưu căn cứ và số tiền tại thời điểm phát hành, còn `payments` lưu lịch sử thanh toán; điều chỉnh cần lưu người thực hiện và lý do, không xóa cứng. Quan hệ hộ/căn hộ theo thời gian và các ràng buộc chi tiết cần được xác định trong các sprint tương ứng. Không đưa thực thể phí v2.0 vào schema.
+`households` tham chiếu chủ hộ là một `resident`; V5 tạo households với head nullable, V6 tạo residents và V7 thêm composite FK `(head_resident_id, id) → residents(id, household_id)` để head thuộc chính hộ. Khi kích hoạt, transaction gán một resident ACTIVE làm head và đồng bộ `relationship=HEAD`; tối đa một hộ ACTIVE trên mỗi căn hộ theo contract đã duyệt. `household_fees` lưu căn cứ và số tiền tại thời điểm phát hành, còn `payments` lưu lịch sử thanh toán; điều chỉnh cần lưu người thực hiện và lý do, không xóa cứng. Không đưa thực thể phí v2.0 vào schema.
 
 ## Thuộc tính và ràng buộc thiết kế dự kiến
 
@@ -89,8 +103,8 @@ erDiagram
 | `users` | `id`, `username`, `password_hash`, thông tin hồ sơ, `status`, thời điểm tạo/cập nhật | Tên đăng nhập duy nhất; trạng thái thể hiện chờ kích hoạt, hoạt động hoặc bị khóa; không lưu mật khẩu thuần. |
 | `roles`, `user_roles` | Vai trò có `id`, `name`; bảng nối chứa `user_id`, `role_id` | Tên vai trò duy nhất; khóa ghép ngăn gán trùng, cả hai cột tham chiếu khóa chính tương ứng. |
 | `apartments` | `id`, `code`, `floor`, `area` | Mã căn hộ duy nhất; diện tích DECIMAL dương. |
-| `households` | `id`, mã hộ, `apartment_id`, `head_resident_id`, thông tin hộ | Mã hộ duy nhất; khóa ngoại đến căn hộ và chủ hộ; chủ hộ phải là nhân khẩu thuộc hộ, kiểm tra trong giao dịch nghiệp vụ. |
-| `residents` | `id`, `household_id`, họ tên, ngày sinh, giới tính, số giấy tờ nếu có, quan hệ chủ hộ | Khóa ngoại đến hộ; số CCCD duy nhất khi có. Lưu thông tin giấy tờ theo quyền truy cập. |
+| `households` | **Đã triển khai V5–V7:** `id`, `code`, `apartment_id`, `head_resident_id?`, `status`, `started_on?`, `ended_on?`, `note?`, `version`, timestamps | Code unique; FK căn hộ RESTRICT; head nullable khi DRAFT và composite FK bảo đảm resident thuộc chính household; ACTIVE đòi head/start, ended NULL; activation kiểm tra head ACTIVE và khóa cạnh tranh ở service. |
+| `residents` | **Đã triển khai V6–V7:** `id`, `household_id`, `full_name`, `date_of_birth`, `gender`, `identity_number?`, `relationship`, `status`, `version`, timestamps | FK household RESTRICT; CCCD nullable/unique; enum CHECK; quan hệ HEAD chỉ được gán bởi activation, CRUD không nhận HEAD. API DTO thường không trả CCCD. |
 | `resident_changes` | `id`, `resident_id`, loại biến động, thời điểm hiệu lực, thông tin hộ liên quan, người ghi nhận | Tham chiếu nhân khẩu, hộ và người thực hiện phù hợp; lưu lịch sử chuyển đến/đi, thay đổi chủ hộ và tách hộ. |
 | `residence_records` | `id`, `resident_id`, loại tạm trú/vắng, ngày bắt đầu, ngày kết thúc, trạng thái | Tham chiếu nhân khẩu; ngày kết thúc không trước ngày bắt đầu; cho phép chưa có ngày kết thúc khi chưa xác định. |
 | `fee_types` | `id`, mã và tên loại phí, tính bắt buộc, phương thức tính, đơn giá cấu hình | Mã duy nhất; tính bắt buộc tách khỏi phương thức tính; đơn giá không âm và tuân theo giới hạn nghiệp vụ tương ứng. |

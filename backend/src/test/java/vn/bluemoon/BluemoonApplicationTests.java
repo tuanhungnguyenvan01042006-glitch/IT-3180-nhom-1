@@ -27,6 +27,14 @@ class BluemoonApplicationTests {
 	}
 
 	@Test
+	void apartmentApiIsNotRegisteredByDefault() throws Exception {
+		var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v3/api-docs")).build();
+		var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+		assertEquals(200, response.statusCode());
+		assertTrue(!response.body().contains("\"/api/apartments\""));
+	}
+
+	@Test
 	void openApiIsAvailable() throws Exception {
 		var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v3/api-docs")).build();
 		var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());

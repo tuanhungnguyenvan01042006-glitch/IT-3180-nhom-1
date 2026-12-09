@@ -2,6 +2,22 @@
 
 Ghi các quyết định kiến trúc hoặc nghiệp vụ có ảnh hưởng lâu dài. Với mỗi quyết định mới, nêu ngày, trạng thái, bối cảnh, lựa chọn và hệ quả; dẫn Issue/PR hoặc tài liệu liên quan nếu có. Khi thay thế một quyết định, giữ lại lịch sử và liên kết đến quyết định mới.
 
+## Định danh và bảo vệ mật khẩu đăng ký
+
+- **Ngày ghi nhận:** 2026-12-09
+- **Trạng thái:** Đề xuất trong nhánh US01, chờ review.
+- **Bối cảnh:** Tên đăng nhập phải duy nhất và tài khoản đăng ký chưa được cấp quyền.
+- **Quyết định:** Chuẩn hóa tên đăng nhập ASCII thành chữ thường trước khi lưu, dùng ràng buộc duy nhất trong database; lưu mật khẩu bằng BCrypt, giới hạn đầu vào 72 byte UTF-8; tài khoản mới ở trạng thái `PENDING` và không có vai trò.
+- **Hệ quả:** Đăng nhập và quản trị tài khoản ở các task sau cần dùng cùng quy tắc chuẩn hóa, kiểm tra trạng thái và vai trò. Xem [#11](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/11), [#12](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/12) và [#14](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/14).
+
+## Phiên đăng nhập và vai trò tài khoản
+
+- **Ngày ghi nhận:** 2026-12-09
+- **Trạng thái:** Đề xuất trong nhánh US02–US04, chờ review.
+- **Bối cảnh:** Cần kiểm soát tài khoản chờ duyệt, khóa và phân quyền ở backend.
+- **Quyết định:** Dùng phiên phía server, cookie HttpOnly/SameSite và CSRF token; kiểm tra trạng thái, phiên bản xác thực và vai trò trong database mỗi yêu cầu. Ba vai trò khởi đầu là ADMIN, ACCOUNTANT, MANAGER; chỉ ADMIN quản lý tài khoản. Không tạo tài khoản hoặc mật khẩu mặc định.
+- **Hệ quả:** Thay mật khẩu hoặc vai trò/trạng thái thu hồi phiên cũ. Từng module cần thống nhất quyền nghiệp vụ trước khi mở API; vận hành cần HTTPS, cookie Secure và quy trình tạo Admin đầu tiên được phê duyệt.
+
 ## Phạm vi v1.0 và hướng mở rộng
 
 - **Ngày ghi nhận:** 2026-12-09
@@ -25,3 +41,29 @@ Ghi các quyết định kiến trúc hoặc nghiệp vụ có ảnh hưởng l�
 - **Bối cảnh:** Cần thống nhất công cụ khởi tạo và môi trường kiểm tra giữa các thành viên.
 - **Quyết định:** Dùng Java 25, Spring Boot 4.0.10 và Maven Wrapper cho backend; Node.js 24, React, TypeScript và Vite cho frontend; MySQL 8.4 và Flyway cho dữ liệu.
 - **Hệ quả:** Thành viên và CI cần các phiên bản môi trường tương ứng; cập nhật phiên bản và kiểm thử tương thích khi nhóm thay đổi nền tảng.
+
+## US05 — Quy tắc căn hộ và tích hợp có điều kiện
+
+- **Ngày ghi nhận:** 2026-12-09.
+- **Trạng thái:** Người dùng đã chấp thuận phần US05 và kế hoạch cô lập trong phiên triển khai; chưa xác nhận thay nhóm các contract S01/S03 ngoài phạm vi này. Chưa có commit/PR mới theo yêu cầu người dùng.
+- **Quyết định:** Mã căn hộ trim/uppercase ASCII, 1–32 ký tự chữ/số/gạch ngang, bất biến; tầng 1–100; area DECIMAL(10,2) dương; xóa bằng vô hiệu hóa và giữ mã/ID. API `/api/apartments`, ID/area JSON chuỗi, kiểm version khi ghi. Chi tiết tại [báo cáo US05](planning/sprints/Sprint_02_US05_Report.md).
+- **Hệ quả:** V4 được đặt ngoài location Flyway mặc định; profile apartments chỉ dùng sau khi V2/V3 thật được đồng bộ. Entity/repository căn hộ được đăng ký có điều kiện, default API không có mapping; bật API cần adapter ApartmentAccess thật của S01. Giả lập quyền/CSRF/schema S01 chỉ trong test source và DB test riêng. Trước merge cần đối chiếu lại registry Flyway/PR đang mở; không dùng outOfOrder hoặc sửa migration cũ.
+- **Giới hạn:** Kiểm thử cô lập PASS không thay I01/auth integration thật; hộ/nhân khẩu, số hộ/căn, quyền PII và contract tính phí chưa được quyết định tại đây.
+
+## I01 — Quyền cư dân và profile tích hợp Sprint 1/2
+
+- **Ngày:** 2026-12-09.
+- **Trạng thái:** Người dùng xác nhận trực tiếp trong phiên sửa tích hợp: ADMIN/MANAGER được đọc/ghi căn hộ, hộ gia đình và nhân khẩu; ACCOUNTANT bị từ chối. Không suy rộng quyền sang module khác.
+- **Quyết định:** Adapter `account.ResidentAccessAdapter` triển khai port `resident.api.ApartmentAccess`, dùng Authentication do `SessionAccountFilter` của Sprint 1 cung cấp. Filter tiếp tục kiểm tra ACTIVE, auth_version và vai trò hiện tại từ DB mỗi request; adapter không tạo tài khoản, không nhận vai trò từ header/client và không triển khai lại đăng nhập. Cả interceptor và service dùng port này. Session cookie cùng origin và CSRF giữ nguyên.
+- **Cấu hình:** Profile `apartments` bật cả cờ API và dữ liệu, dùng migration production V1–V7 từ hai location hiện có. Default vẫn đóng resident. Giữ EntityScan/EnableJpaRepositories riêng cho resident; bỏ guard kiểm tra file S01 chỉ dành cho giai đoạn chưa merge. Flyway validate và Hibernate validate tiếp tục bắt lỗi schema. Không sửa migration đã áp dụng. Loại bỏ auto-config tài khoản in-memory mặc định không được sử dụng; giữ SecurityFilterChain tài khoản thật.
+- **Frontend:** Điều hướng resident theo quyền trong App hiện có, chung request client gửi cookie và CSRF, trả về login khi nhận 401; 403 giữ phiên và hiển thị lỗi. API tài khoản giữ nguyên response 200 body rỗng.
+- **Hệ quả:** Cập nhật phần fail-closed chờ adapter trong quyết định US05 ở trên: adapter thật nay đã có; không dùng test-only authorization hoặc fixture V2/V3 cho runtime/regression. Phạm vi chỉ các chức năng đã triển khai, không mở task mới của Sprint 2. Xem [báo cáo tích hợp](planning/sprints/Sprint_02_Integration_Report.md).
+## Sprint 02 — Cư trú, biến động và bảo toàn lịch sử
+
+- **Ngày:** 2026-12-09. **Trạng thái:** đã triển khai trong phạm vi 11 task người dùng yêu cầu trên feature/sprint-02; chờ review, chưa commit/merge.
+- **Phạm vi:** dùng phương án D05/D06: ngày biến động chỉ hôm nay theo Asia/Ho_Chi_Minh; cư trú dành cho nhân khẩu/hộ ACTIVE đã tồn tại; khoảng ngày đóng hai đầu, end NULL vô hạn, cấm overlap mọi loại; xử lý hồ sơ hiện tại/tương lai trước khi chuyển người. Tách một phần hộ, chủ hộ hai bên thuộc đúng tập thành viên sau tách. Không xây temporal billing hoặc chức năng v2.0.
+- **Schema:** V8 residence_records, V9 resident_changes sau production V1–V7. Không sửa migration cũ; FK users thật, RESTRICT, snapshot membership tối thiểu không CCCD/DOB; history immutable, không có API sửa/xóa. Phiên bản đăng ký tại tài liệu repository; chưa cập nhật registry/Issue trên GitHub.
+- **Transaction:** khóa apartment theo ID → household theo ID → resident theo ID → record. READ_COMMITTED cho cư trú/biến động: MySQL REPEATABLE_READ đã gây đọc snapshot overlap cũ sau khi chờ khóa; phát hiện và sửa bằng test cạnh tranh. Khi tách chủ hộ cũ, flush FK chủ hộ nguồn mới trước khi đổi resident.household_id.
+- **Chống lặp:** Idempotency-Key UUID; hash DTO chuẩn hóa + actor. Unique command_key chỉ ở dòng audit đầu operation, race ở bất kỳ hộ nào rollback toàn transaction rồi replay trong transaction mới. UI giữ request/key khi mất response; expectedVersions map household:ID/resident:ID lấy từ dữ liệu đang hiển thị, không nhận actor từ client.
+- **Tích hợp:** account cung cấp AuthenticatedActor (ID thật và tên theo batch), giữ session/CSRF/RBAC. ADMIN/MANAGER quản lý cư dân, ACCOUNTANT bị từ chối; không thêm dependency. Bỏ identityNumber khi sửa giữ CCCD cũ; thay/xóa phải tường minh, không trả giấy tờ qua DTO và tắt logger SQL constraint có thể lộ giá trị.
+- **Hệ quả:** hồ sơ kết thúc hôm nay còn ACTIVE hết ngày; không gia hạn/kết thúc tương lai hoặc sửa hồ sơ đã hủy/kết thúc. Không tách toàn bộ hộ/chuyển chủ hộ qua CRUD. D10/hợp đồng đọc Sprint 3 cần thống nhất riêng. [API](api/Sprint_02_Resident_API.md), [báo cáo bàn giao](planning/sprints/Sprint_02_Remaining_Report.md).
