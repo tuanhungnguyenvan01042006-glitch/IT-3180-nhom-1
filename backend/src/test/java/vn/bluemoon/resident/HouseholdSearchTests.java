@@ -72,7 +72,7 @@ class HouseholdSearchTests {
     @Test void rejectsInvalidAndRepeatedFiltersAndUnauthorizedQueries() throws Exception {
         for (String query : new String[]{"page=-1", "size=0", "size=101", "sort=note,asc", "page=x", "status=BAD", "code=A&code=B", "actorId=1", "headName=" + "a".repeat(121)})
             assertEquals(400, send(port, "GET", "/api/households?" + query, null, "write").statusCode(), query);
-        assertEquals(403, send(port, "GET", "/api/households?headName=private", null, "accountant").statusCode());
+        assertEquals(403, send(port, "GET", "/api/households?headName=private", null, "viewer").statusCode());
         assertEquals(401, send(port, "GET", "/api/households?headName=private", null, null).statusCode());
     }
 }

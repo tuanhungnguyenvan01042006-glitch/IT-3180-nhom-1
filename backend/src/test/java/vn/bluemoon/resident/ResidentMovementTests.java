@@ -58,11 +58,11 @@ class ResidentMovementTests extends ResidentWorkflowTestSupport {
     }
     @Test void deniesAllCommandRoutesBeforeBindingAndRequiresCsrf() throws Exception {
         for (String path : List.of("/api/resident-changes/add", "/api/resident-changes/move-in", "/api/resident-changes/move-out", "/api/resident-changes/transfer", "/api/households/1/change-head", "/api/households/1/split")) {
-            assertEquals(403, send(port, "POST", path, "{", "accountant").statusCode());
+            assertEquals(403, send(port, "POST", path, "{", "viewer").statusCode());
             assertEquals(401, send(port, "POST", path, "{", null).statusCode());
             assertEquals(403, request(manager(), port, "POST", path, "{}", false).statusCode());
         }
-        assertEquals(403, send(port, "GET", "/api/resident-changes", null, "accountant").statusCode());
+        assertEquals(403, send(port, "GET", "/api/resident-changes", null, "viewer").statusCode());
         for (String query : List.of("page=-1", "size=101", "type=BAD", "residentId=1&residentId=2", "fromDate=2026-12-10&toDate=2026-12-09", "sort=reason,desc"))
             assertEquals(400, call("GET", "/api/resident-changes?" + query, null).statusCode());
     }

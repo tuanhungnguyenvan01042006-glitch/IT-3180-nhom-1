@@ -45,7 +45,7 @@ class ApartmentApiTests {
     }
     @Test void permissionChecksPrecedeValidationAndLookup() throws Exception {
         assertEquals(401,send(port,"POST","/api/apartments","invalid json",null).statusCode());
-        for (String mode : new String[]{"accountant"})
+        for (String mode : new String[]{"viewer"})
             assertEquals(403,send(port,"POST","/api/apartments","{}",mode).statusCode());
         for (String mode : new String[]{"locked", "pending"})
             assertEquals(401,send(port,"POST","/api/apartments","{}",mode).statusCode());

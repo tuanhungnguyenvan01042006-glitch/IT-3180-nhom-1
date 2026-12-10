@@ -40,6 +40,7 @@ class ApartmentBrowserTests {
     }
 
     @Test void browserCrudAgainstRealBackendAndDatabase() throws Exception {
+        jdbc.update("INSERT INTO roles(name) SELECT 'VIEWER' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'VIEWER')");
         Path log = Path.of("target/integration-browser/browser.log");
         Files.createDirectories(log.getParent());
         var processBuilder = new ProcessBuilder("node", "../frontend/tests/browser-smoke.mjs", "http://127.0.0.1:"+port,
@@ -47,7 +48,7 @@ class ApartmentBrowserTests {
                 .redirectErrorStream(true).redirectOutput(log.toFile());
         processBuilder.environment().put("BLUEMOON_BROWSER_ACCOUNTS", JsonMapper.builder().build().writeValueAsString(Map.of(
                 "manager", account("MANAGER", "ACTIVE"), "admin", account("ADMIN", "ACTIVE"),
-                "accountant", account("ACCOUNTANT", "ACTIVE"), "pending", account("MANAGER", "PENDING"),
+                "viewer", account("VIEWER", "ACTIVE"), "pending", account("MANAGER", "PENDING"),
                 "locked", account("MANAGER", "LOCKED"))));
         var process = processBuilder.start();
         try {

@@ -10,7 +10,7 @@
 
 ### US11 – Quản lý loại phí
 
-Là kế toán, tôi muốn cấu hình loại phí và đơn giá để áp dụng đúng quy định thu phí.
+Là Quản trị viên, tôi muốn cấu hình loại phí và đơn giá để áp dụng đúng quy định thu phí.
 
 - [ ] **S03-T01** — Thiết kế bảng fee_types, tách tính bắt buộc/tự nguyện khỏi phương thức xác định số tiền; không cố định danh sách loại phí trong schema.
 - [ ] **S03-T02** — Phân loại khoản bắt buộc và tự nguyện; không tính công nợ cho khoản tự nguyện.
@@ -19,7 +19,7 @@ Là kế toán, tôi muốn cấu hình loại phí và đơn giá để áp d�
 
 ### US12 – Tạo khoản thu bắt buộc
 
-Là kế toán, tôi muốn tạo khoản thu bắt buộc theo tháng để xác lập nghĩa vụ đóng phí.
+Là Quản trị viên, tôi muốn tạo khoản thu bắt buộc theo tháng để xác lập nghĩa vụ đóng phí.
 
 - [ ] **S03-T05** — Thiết kế bảng fees và collection_periods.
 - [ ] **S03-T06** — Xây dựng API tạo khoản thu.
@@ -28,7 +28,7 @@ Là kế toán, tôi muốn tạo khoản thu bắt buộc theo tháng để xá
 
 ### US13 – Tạo khoản đóng góp
 
-Là kế toán, tôi muốn tạo đợt đóng góp tự nguyện để tổ chức các đợt vận động mà không phát sinh công nợ bắt buộc.
+Là Quản trị viên, tôi muốn tạo đợt đóng góp tự nguyện để tổ chức các đợt vận động mà không phát sinh công nợ bắt buộc.
 
 - [ ] **S03-T09** — Xử lý khoản thu tự nguyện.
 - [ ] **S03-T10** — Thiết lập thông tin đợt vận động.
@@ -36,7 +36,7 @@ Là kế toán, tôi muốn tạo đợt đóng góp tự nguyện để tổ ch
 
 ### US14 – Tính phí từng hộ
 
-Là kế toán, tôi muốn tự động tính và xem trước phí của từng hộ để xác nhận số tiền phải thu chính xác.
+Là Quản trị viên, tôi muốn tự động tính và xem trước phí của từng hộ để xác nhận số tiền phải thu chính xác.
 
 - [ ] **S03-T12** — Thiết kế bảng household_fees lưu số tiền phải thu của từng hộ theo khoản thu; tách khỏi nguồn dữ liệu tính phí và lịch sử thanh toán.
 - [ ] **S03-T13** — Xây dựng Fee Calculation Service: tách quy tắc tính tiền khỏi luồng tạo khoản thu, triển khai diện tích × đơn giá và đóng góp tự nguyện; dùng BigDecimal/DECIMAL, lưu đơn giá và diện tích tại thời điểm phát hành.
@@ -46,7 +46,7 @@ Là kế toán, tôi muốn tự động tính và xem trước phí của từn
 
 ### US15 – Quản lý khoản thu
 
-Là kế toán, tôi muốn xem, tìm kiếm và điều chỉnh khoản thu để quản lý các khoản thu mà vẫn bảo toàn lịch sử giao dịch.
+Là Quản trị viên, tôi muốn xem, tìm kiếm và điều chỉnh khoản thu để quản lý các khoản thu mà vẫn bảo toàn lịch sử giao dịch.
 
 - [ ] **S03-T17** — API quản lý khoản thu.
 - [ ] **S03-T18** — Giao diện danh sách khoản thu.
@@ -55,7 +55,7 @@ Là kế toán, tôi muốn xem, tìm kiếm và điều chỉnh khoản thu đ�
 
 ### US16 – Thông báo thu phí
 
-Là kế toán, tôi muốn lập và in thông báo thu phí để thông tin số tiền cần đóng tới từng hộ.
+Là Quản trị viên, tôi muốn lập và in thông báo thu phí để thông tin số tiền cần đóng tới từng hộ.
 
 - [ ] **S03-T21** — Tổng hợp khoản phải nộp.
 - [ ] **S03-T22** — Xây dựng giao diện thông báo.

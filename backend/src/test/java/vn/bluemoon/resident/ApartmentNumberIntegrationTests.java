@@ -34,7 +34,7 @@ class ApartmentNumberIntegrationTests {
         var results = send(port, "GET", "/api/apartments?apartmentNumber=601&floor=6&minArea=40&maxArea=40&status=ACTIVE", null, "read");
         assertEquals(200, results.statusCode(), results.body());
         assertEquals(1, json.readTree(results.body()).get("totalElements").asInt());
-        assertEquals(403, send(port, "GET", "/api/apartments?floor=6", null, "accountant").statusCode());
+        assertEquals(403, send(port, "GET", "/api/apartments?floor=6", null, "viewer").statusCode());
         assertEquals(400, send(port, "GET", "/api/apartments?minArea=200&maxArea=40", null, "read").statusCode());
     }
 }

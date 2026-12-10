@@ -62,8 +62,8 @@ class OfficialHouseholdApiTests {
                 + householdId + "\":" + households.findById(householdId).orElseThrow().getVersion() + ",\"resident:"
                 + headId + "\":" + headResident.getVersion() + ",\"resident:" + child.getId() + "\":" + child.getVersion() + "}}";
         String key = java.util.UUID.randomUUID().toString();
-        var accountant = ApartmentTestSupport.account(port, "ACTIVE", "ACCOUNTANT");
-        assertEquals(403, ApartmentTestSupport.request(accountant, port, "POST", "/api/households/" + householdId + "/close", payload, true,
+        var viewer = ApartmentTestSupport.account(port, "ACTIVE", "VIEWER");
+        assertEquals(403, ApartmentTestSupport.request(viewer, port, "POST", "/api/households/" + householdId + "/close", payload, true,
                 java.util.Map.of("Idempotency-Key", java.util.UUID.randomUUID().toString())).statusCode());
         var closed = ApartmentTestSupport.request(client, port, "POST", "/api/households/" + householdId + "/close", payload, true,
                 java.util.Map.of("Idempotency-Key", key));

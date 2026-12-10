@@ -10,7 +10,7 @@
 
 ### US17 – Xem danh sách phải thu
 
-Là kế toán, tôi muốn xem danh sách phải thu để biết số tiền phải đóng, đã đóng và còn thiếu.
+Là Quản trị viên, tôi muốn xem danh sách phải thu để biết số tiền phải đóng, đã đóng và còn thiếu.
 
 - [ ] **S04-T01** — API truy vấn danh sách phải thu.
 - [ ] **S04-T02** — Hiển thị số tiền phải đóng, đã đóng, còn thiếu.
@@ -18,7 +18,7 @@ Là kế toán, tôi muốn xem danh sách phải thu để biết số tiền p
 
 ### US18 – Ghi nhận nộp tiền
 
-Là kế toán, tôi muốn ghi nhận tiền hộ gia đình nộp để lưu giao dịch chính xác và tránh ghi nhận trùng.
+Là Quản trị viên, tôi muốn ghi nhận tiền hộ gia đình nộp để lưu giao dịch chính xác và tránh ghi nhận trùng.
 
 - [ ] **S04-T04** — Thiết kế bảng payments.
 - [ ] **S04-T05** — Xây dựng Payment Service dùng chung cho mọi khoản thu, dựa trên household_fees thay vì xử lý riêng từng loại phí.
@@ -28,7 +28,7 @@ Là kế toán, tôi muốn ghi nhận tiền hộ gia đình nộp để lưu g
 
 ### US19 – Theo dõi công nợ
 
-Là kế toán, tôi muốn theo dõi công nợ để xác định hộ chưa hoàn thành nghĩa vụ đóng phí.
+Là Quản trị viên, tôi muốn theo dõi công nợ để xác định hộ chưa hoàn thành nghĩa vụ đóng phí.
 
 - [ ] **S04-T09** — Tính số tiền còn thiếu.
 - [ ] **S04-T10** — Xác định trạng thái thanh toán.
@@ -36,7 +36,7 @@ Là kế toán, tôi muốn theo dõi công nợ để xác định hộ chưa h
 
 ### US20 – Lịch sử nộp tiền
 
-Là kế toán, tôi muốn tra cứu lịch sử nộp tiền để đối chiếu các giao dịch đã thực hiện.
+Là Quản trị viên, tôi muốn tra cứu lịch sử nộp tiền để đối chiếu các giao dịch đã thực hiện.
 
 - [ ] **S04-T12** — API lịch sử thanh toán.
 - [ ] **S04-T13** — Giao diện chi tiết giao dịch.
@@ -44,7 +44,7 @@ Là kế toán, tôi muốn tra cứu lịch sử nộp tiền để đối chi�
 
 ### US21 – Điều chỉnh giao dịch
 
-Là kế toán, tôi muốn điều chỉnh hoặc hủy giao dịch ghi nhận nhầm để sửa sai mà vẫn bảo toàn lịch sử.
+Là Quản trị viên, tôi muốn điều chỉnh hoặc hủy giao dịch ghi nhận nhầm để sửa sai mà vẫn bảo toàn lịch sử.
 
 - [ ] **S04-T15** — API điều chỉnh hoặc hủy giao dịch; không xóa cứng giao dịch tài chính.
 - [ ] **S04-T16** — Cập nhật lại công nợ.
@@ -52,7 +52,7 @@ Là kế toán, tôi muốn điều chỉnh hoặc hủy giao dịch ghi nhận 
 
 ### US22 – Biên nhận
 
-Là kế toán, tôi muốn tạo và in biên nhận để xác nhận khoản tiền hộ đã nộp.
+Là Quản trị viên, tôi muốn tạo và in biên nhận để xác nhận khoản tiền hộ đã nộp.
 
 - [ ] **S04-T18** — Thiết kế mẫu biên nhận.
 - [ ] **S04-T19** — Hiển thị và in biên nhận.

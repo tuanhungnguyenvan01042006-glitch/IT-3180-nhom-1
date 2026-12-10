@@ -7,6 +7,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AccountMigrationTests {
     @Test
+    void convertsExistingAccountantsWithoutDuplicatingManagerAndRevokesSessions() throws Exception {
+        String url = System.getenv().getOrDefault("ROLE_UPGRADE_DB_URL", "jdbc:h2:mem:role_upgrade;MODE=MySQL;DB_CLOSE_DELAY=-1");
+        String user = System.getenv().getOrDefault("TEST_DB_USERNAME", "sa");
+        String password = System.getenv().getOrDefault("TEST_DB_PASSWORD", "");
+        var db = new org.springframework.jdbc.datasource.SingleConnectionDataSource(url, user, password, true);
+        var config = Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(db);
+        config.target("12").load().migrate();
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(db);
+        jdbc.update("INSERT INTO users(username,full_name,password_hash,status,auth_version) VALUES ('legacy','Legacy','hash','ACTIVE',5),('both','Both','hash','ACTIVE',8)");
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username IN ('legacy','both') AND r.name='ACCOUNTANT'");
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username='both' AND r.name='MANAGER'");
+        Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(db).load().migrate();
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM roles WHERE name='ACCOUNTANT'", Integer.class));
+        assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.name='MANAGER'", Integer.class));
+        assertEquals(6, jdbc.queryForObject("SELECT auth_version FROM users WHERE username='legacy'", Long.class));
+        assertEquals(9, jdbc.queryForObject("SELECT auth_version FROM users WHERE username='both'", Long.class));
+        db.destroy();
+    }
+    @Test
     void upgradesRegisteredAccountsFromVersionTwo() throws Exception {
         String url = System.getenv().getOrDefault("ACCOUNT_V2_MIGRATION_DB_URL", "jdbc:h2:mem:migration_v2;MODE=MySQL;DB_CLOSE_DELAY=-1");
         String user = System.getenv().getOrDefault("TEST_DB_USERNAME", "sa");

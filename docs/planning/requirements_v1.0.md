@@ -6,8 +6,8 @@ Nguồn chi tiết: [kế hoạch phát hành](Release_Plan_v1.0.md). Các user 
 
 - Admin kích hoạt, khóa và phân quyền tài khoản; thành viên đăng ký, đăng nhập, đăng xuất, quản lý hồ sơ và đổi mật khẩu.
 - Ban quản trị quản lý căn hộ, hộ, nhân khẩu, biến động, tạm trú và tạm vắng; tra cứu và báo cáo theo quyền.
-- Kế toán quản lý loại phí, kỳ thu, tính phí theo diện tích, lập thông báo, ghi nhận thanh toán, điều chỉnh có lịch sử, theo dõi công nợ và biên nhận.
-- Ban quản trị và kế toán tra cứu, thống kê khoản thu, hộ, thời gian và dân cư; xuất báo cáo theo quyền.
+- Quản trị viên quản lý loại phí, kỳ thu, tính phí theo diện tích, lập thông báo, ghi nhận thanh toán, điều chỉnh có lịch sử, theo dõi công nợ và biên nhận.
+- Ban quản trị và Quản trị viên tra cứu, thống kê khoản thu, hộ, thời gian và dân cư; xuất báo cáo theo quyền.
 
 Phí dịch vụ và quản lý là khoản thu bắt buộc hàng tháng; đóng góp theo đợt là tự nguyện và không phát sinh công nợ bắt buộc. Tính tiền chính xác, lưu căn cứ tính phí và bảo toàn lịch sử giao dịch.
 

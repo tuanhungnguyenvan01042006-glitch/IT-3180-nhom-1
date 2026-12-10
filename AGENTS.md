@@ -16,11 +16,18 @@
 ## Quy tắc nghiệp vụ và dữ liệu
 
 - Tài khoản đăng ký phải chờ Admin kích hoạt và cấp quyền; chỉ tài khoản được phép mới truy cập chức năng. Kiểm tra quyền tại backend, kể cả khi frontend đã bảo vệ route.
+- Hệ thống chỉ hỗ trợ `ADMIN` (Admin) và `MANAGER` (Quản trị viên). Quản trị viên thực hiện các nghiệp vụ khoản thu, tính phí, thanh toán và thống kê; không tạo lại vai trò Kế toán. Quản lý tài khoản vẫn dành cho Admin.
 - Phân biệt tính bắt buộc/tự nguyện với cách xác định số tiền. Đóng góp tự nguyện không tạo công nợ bắt buộc.
 - Phí theo diện tích được tính từ diện tích căn hộ và đơn giá; lưu diện tích và đơn giá tại thời điểm phát hành để bảo toàn căn cứ tính phí. Đơn giá dịch vụ cấu hình trong khoảng 2.500–16.500 đồng/m²/tháng; phí quản lý mặc định dự kiến 7.000 đồng/m²/tháng theo kế hoạch.
 - Dùng `BigDecimal` và `DECIMAL` cho tiền và phép tính liên quan; không dùng số thực dấu phẩy động cho tiền. Xác nhận khoản thu và ghi nhận thanh toán bằng transaction, ngăn trùng kỳ thu, request trùng và tranh chấp đồng thời.
 - Bảo toàn lịch sử tài chính: không xóa cứng giao dịch; khi điều chỉnh hoặc hủy, ghi người thực hiện và lý do, đồng thời cập nhật công nợ. Kiểm soát sửa hoặc xóa khoản thu đã có giao dịch.
 - Bảo vệ dữ liệu cá nhân của cư dân; chỉ cho phép tra cứu và xuất dữ liệu theo quyền. Băm mật khẩu an toàn, xác minh mật khẩu hiện tại khi đổi mật khẩu và quản lý bí mật qua cấu hình môi trường, không đưa bí mật vào mã nguồn.
+
+## Thiết kế UI/UX
+
+- Trước khi thiết kế, xây dựng hoặc chỉnh sửa giao diện và trải nghiệm người dùng, đọc và áp dụng [hướng dẫn thiết kế UI/UX BlueMoon](docs/BlueMoon_UI_UX_Design_Guidelines.md) để duy trì phong cách nhất quán trên toàn dự án.
+- Dựa trên backlog và yêu cầu hiện hành để xác định màn hình, luồng và phạm vi nghiệp vụ; không tự bổ sung chức năng hoặc thay đổi quy tắc nghiệp vụ ngoài phạm vi được yêu cầu.
+- Chủ động tinh chỉnh bố cục, màu sắc, font chữ và thành phần phù hợp với từng màn hình theo định hướng trong tài liệu; ưu tiên tính nhất quán, khả năng sử dụng, khả năng truy cập và giao diện tiếng Việt.
 
 ## Kiểm thử
 

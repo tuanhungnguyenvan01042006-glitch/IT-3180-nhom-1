@@ -30,7 +30,7 @@ class ResidentSecurityIntegrationTests {
     @Test void realRolesProtectEveryResidentRouteBeforeBindingAndLeaveDataUnchanged() throws Exception {
         var manager = account(port, "ACTIVE", "MANAGER");
         var admin = account(port, "ACTIVE", "ADMIN");
-        var accountant = account(port, "ACTIVE", "ACCOUNTANT");
+        var viewer = account(port, "ACTIVE", "VIEWER");
         var anonymous = client();
         long before = jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Long.class);
         for (String root : List.of("/api/apartments", "/api/households", "/api/residents")) {
@@ -45,11 +45,11 @@ class ResidentSecurityIntegrationTests {
             }
             for (String method : List.of("GET", "POST", "PUT", "DELETE")) {
                 String path = method.equals("PUT") || method.equals("DELETE") ? root + "/9223372036854775807" : list;
-                assertEquals(403, request(accountant, port, method, path, "{", true).statusCode(), method + path);
+                assertEquals(403, request(viewer, port, method, path, "{", true).statusCode(), method + path);
                 assertEquals(401, request(anonymous, port, method, path, "{", true).statusCode(), method + path);
             }
         }
-        assertEquals(403, request(accountant, port, "POST", "/api/households/1/activate", "{", true).statusCode());
+        assertEquals(403, request(viewer, port, "POST", "/api/households/1/activate", "{", true).statusCode());
         assertEquals(before, jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Long.class));
     }
 
@@ -61,7 +61,7 @@ class ResidentSecurityIntegrationTests {
         var administrator = account(port, "ACTIVE", "ADMIN");
         for (String update : List.of("{\"status\":\"LOCKED\",\"roles\":[\"MANAGER\"]}",
                 "{\"status\":\"PENDING\",\"roles\":[]}",
-                "{\"status\":\"ACTIVE\",\"roles\":[\"ACCOUNTANT\"]}")) {
+                "{\"status\":\"ACTIVE\",\"roles\":[\"ADMIN\"]}")) {
             var manager = account(port, "ACTIVE", "MANAGER");
             var profile = json.readTree(request(manager, port, "GET", "/api/account/me", null, true).body());
             String id = profile.get("id").asString();

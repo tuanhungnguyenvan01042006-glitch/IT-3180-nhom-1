@@ -1,5 +1,13 @@
 # Quyết định dự án
 
+> Cập nhật 2026-12-10: quyết định hai vai trò bên dưới thay thế các mô tả ba vai trò trong lịch sử tài liệu.
+
+## Hai vai trò hệ thống
+
+- **Ngày:** 2026-12-10. **Trạng thái:** Yêu cầu mới của chủ dự án.
+- **Quyết định:** Chỉ hỗ trợ `ADMIN` (Admin) và `MANAGER` (Quản trị viên). Các nghiệp vụ thu phí, đóng góp, thanh toán và thống kê dành cho Quản trị viên; quản lý tài khoản vẫn dành cho Admin.
+- **Chuyển đổi:** Migration V13 chuyển tài khoản Kế toán cũ sang `MANAGER`, giữ vai trò khác và vô hiệu phiên cũ. Các báo cáo lịch sử giữ nguyên bối cảnh tại thời điểm lập.
+
 ## Tạo hộ cùng chủ hộ
 
 - **Bổ sung 2026-12-10:** Mã hộ sinh theo thứ tự `H0001`, `H0002`, ...; bộ đếm khóa theo giao dịch và tăng không tái sử dụng sau khi xóa hộ. Bỏ qua mã trùng dữ liệu đã có, không sửa mã cũ qua migration.

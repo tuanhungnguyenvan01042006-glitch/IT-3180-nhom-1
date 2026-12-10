@@ -1,6 +1,6 @@
 # API cư dân bổ sung — Sprint 02
 
-Ngày 2026-12-09. Session cookie/CSRF dùng chung Sprint 01. ADMIN/MANAGER đọc/ghi, ACCOUNTANT bị từ chối. API cư dân chỉ được đăng ký khi bật profile `apartments`; actor lấy từ tài khoản ACTIVE đã xác thực, không nhận từ client.
+Session cookie/CSRF dùng chung Sprint 01. ADMIN và MANAGER đọc/ghi. API cư dân chỉ được đăng ký khi bật profile `apartments`; actor lấy từ tài khoản ACTIVE đã xác thực, không nhận từ client.
 
 ID JSON là chuỗi BIGINT, version là số nguyên an toàn, ngày `YYYY-MM-DD`, timestamp UTC ISO-8601. Mọi POST/PUT/DELETE cần token từ `GET /api/auth/csrf` qua header được response chỉ định. Unknown/repeated field/query bị từ chối.
 

@@ -43,7 +43,7 @@ class ApartmentSchemaTests {
         }
         assertEquals(1, Flyway.configure().dataSource(pool).locations(locations).target("9").load().migrate().migrationsExecuted);
         var flyway = Flyway.configure().dataSource(pool).locations(locations).load();
-        assertEquals(2, flyway.migrate().migrationsExecuted);
+        assertEquals(4, flyway.migrate().migrationsExecuted);
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted);
         try (var c = DriverManager.getConnection(url,user,password); var s = c.createStatement()) {

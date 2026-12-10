@@ -199,7 +199,7 @@ class HouseholdApiTests {
     @Test
     void accessIsCheckedBeforeInvalidBodyAndUnknownIds() throws Exception {
         assertEquals(401, send(port, "POST", "/api/households", "{", null).statusCode());
-        assertEquals(403, send(port, "POST", "/api/households", "{}", "accountant").statusCode());
+        assertEquals(403, send(port, "POST", "/api/households", "{}", "viewer").statusCode());
         assertEquals(401, send(port, "GET", "/api/households/9223372036854775807", null, null).statusCode());
         assertEquals(404, send(port, "GET", "/api/households/9223372036854775807", null, "read").statusCode());
     }

@@ -57,7 +57,7 @@ class ResidenceApiTests extends ResidentWorkflowTestSupport {
             for (String method : List.of("GET", "POST")) {
                 if ((!suffix.isEmpty() && !suffix.equals("/1") && method.equals("GET"))
                         || (suffix.equals("/1") && method.equals("POST"))) continue;
-                assertEquals(403, send(port, method, "/api/residence-records" + suffix, "{", "accountant").statusCode());
+                assertEquals(403, send(port, method, "/api/residence-records" + suffix, "{", "viewer").statusCode());
                 assertEquals(401, send(port, method, "/api/residence-records" + suffix, "{", null).statusCode());
             }
         }

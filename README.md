@@ -11,7 +11,7 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 - Trên Windows, tại root chạy `.\scripts\Start-BackendLocal.ps1`: script đọc `MYSQL_USER`/`MYSQL_PASSWORD` dạng giá trị literal trong `.env` (có thể bao quanh bằng nháy), dùng database `bluemoon` tại `127.0.0.1:3306` và bật profile `apartments`. Các biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` đã đặt được ưu tiên. Script không in mật khẩu.
 - Nếu chạy trực tiếp, Spring không tự đọc `.env`: đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` khớp MySQL; từ `backend` chạy `.\mvnw.cmd '-Dspring-boot.run.profiles=apartments' spring-boot:run` hoặc `bash ./mvnw -Dspring-boot.run.profiles=apartments spring-boot:run` trên Unix. Backend dùng port 8080.
 - Trong `frontend`, chạy `npm ci` rồi `npm run dev`; kiểm tra bằng `npm run lint` và `npm run build`.
-- Mở `http://localhost:5173`, đăng ký và đăng nhập sau khi Admin kích hoạt/cấp quyền. `ADMIN`/`MANAGER` có các màn hình Căn hộ, Hộ gia đình và nhân khẩu; `ACCOUNTANT` không được truy cập module cư dân. Vite chuyển `/api` đến `http://localhost:8080`; cookie phiên và CSRF đi qua cùng origin. Với bản build triển khai, máy chủ web cần chuyển tiếp `/api` cùng origin.
+- Mở `http://localhost:5173`, đăng ký và đăng nhập sau khi Admin kích hoạt/cấp quyền. `ADMIN`/`MANAGER` có các màn hình Căn hộ, Hộ gia đình và nhân khẩu. Vite chuyển `/api` đến `http://localhost:8080`; cookie phiên và CSRF đi qua cùng origin. Với bản build triển khai, máy chủ web cần chuyển tiếp `/api` cùng origin.
 - Swagger UI tại `http://localhost:8080/swagger-ui/index.html`. Profile `apartments` bật cả `bluemoon.apartments.data-enabled` và `bluemoon.apartments.api-enabled`, chạy migration thật V1–V9 và đăng ký API căn hộ, hộ, nhân khẩu, cư trú và biến động. Không bật profile thì module cư dân vẫn đóng; request chưa xác thực trả 401 ngay cả khi mapping tắt. Không chỉ bật riêng cờ API: cần cờ dữ liệu và cả hai Flyway locations của profile.
 
 Các thao tác ngừng sử dụng giữ dữ liệu lịch sử. Giao diện hỗ trợ tra cứu hộ theo mã/chủ hộ/căn hộ, quản lý nhân khẩu theo hộ, đăng ký/kết thúc/hủy tạm trú và tạm vắng, thêm/chuyển đến/chuyển đi/chuyển hộ, đổi chủ hộ/tách hộ và xem lịch sử. Chỉ hộ nháp được thêm/ngừng nhân khẩu qua CRUD; hộ ACTIVE dùng màn hình Biến động nhân khẩu. Xem [báo cáo 11 task còn lại và hướng dẫn manual](docs/planning/sprints/Sprint_02_Remaining_Report.md), [API cư dân](docs/api/Sprint_02_Resident_API.md) và [trạng thái](docs/STATE.md).
@@ -49,7 +49,7 @@ Các tài khoản tạo trước migration V10 giữ nguyên dữ liệu nhưng 
 
 Thông tin hồ sơ của tài khoản đang đăng nhập trả thêm `phone_number` để hiển thị số điện thoại; trường này hiện chỉ đọc trên giao diện hồ sơ.
 
-Các vai trò hiện có là `ADMIN`, `ACCOUNTANT`, `MANAGER`. Quản trị tài khoản chỉ dành cho `ADMIN`; quản lý căn hộ/hộ/nhân khẩu dành cho `ADMIN` và `MANAGER`, `ACCOUNTANT` bị từ chối đọc/ghi. Thay đổi trạng thái hoặc vai trò, và đổi mật khẩu, làm vô hiệu phiên hiện có. Khi triển khai HTTPS, đặt `SESSION_COOKIE_SECURE=true` và cấu hình proxy cùng origin.
+Hai vai trò là `ADMIN` (Admin) và `MANAGER` (Quản trị viên). Quản trị tài khoản chỉ dành cho `ADMIN`; quản lý căn hộ/hộ/nhân khẩu dành cho cả hai. Các tính năng thu phí dự kiến dành cho Quản trị viên. Thay đổi trạng thái hoặc vai trò, và đổi mật khẩu, làm vô hiệu phiên hiện có. Khi triển khai HTTPS, đặt `SESSION_COOKIE_SECURE=true` và cấu hình proxy cùng origin.
 
 ### Thiết lập Admin đầu tiên
 

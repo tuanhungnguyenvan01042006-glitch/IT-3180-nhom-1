@@ -22,7 +22,10 @@ public class ApartmentTestSupport {
 
     @Bean ApartmentUsageGuard testUsage() { return REFERENCED::contains; }
     @Bean org.springframework.beans.factory.InitializingBean testAccounts(JdbcTemplate jdbc) {
-        return () -> accounts = jdbc;
+        return () -> {
+            accounts = jdbc;
+            jdbc.update("INSERT INTO roles(name) SELECT 'VIEWER' WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'VIEWER')");
+        };
     }
 
     public static HttpClient client() {
@@ -75,7 +78,7 @@ public class ApartmentTestSupport {
                 client = CLIENTS.get(key);
                 if (client == null) {
                     String status = access.equals("locked") ? "LOCKED" : access.equals("pending") ? "PENDING" : "ACTIVE";
-                    String role = access.equals("accountant") ? "ACCOUNTANT" : access.equals("admin") ? "ADMIN" : "MANAGER";
+                    String role = access.equals("viewer") ? "VIEWER" : access.equals("admin") ? "ADMIN" : "MANAGER";
                     client = account(port, status, role);
                     CLIENTS.put(key, client);
                 }

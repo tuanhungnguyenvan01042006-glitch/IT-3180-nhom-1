@@ -153,7 +153,7 @@ Là Ban quản trị, tôi muốn quản lý tạm trú, tạm vắng để theo
 
 #### US11 – Quản lý loại phí
 
-Là kế toán, tôi muốn cấu hình loại phí và đơn giá để áp dụng đúng quy định thu phí.
+Là Quản trị viên, tôi muốn cấu hình loại phí và đơn giá để áp dụng đúng quy định thu phí.
 
 - [ ] **S03-T01** — Thiết kế bảng fee_types, tách tính bắt buộc/tự nguyện khỏi phương thức xác định số tiền; không cố định danh sách loại phí trong schema.
 - [ ] **S03-T02** — Phân loại khoản bắt buộc và tự nguyện; không tính công nợ cho khoản tự nguyện.
@@ -162,7 +162,7 @@ Là kế toán, tôi muốn cấu hình loại phí và đơn giá để áp d�
 
 #### US12 – Tạo khoản thu bắt buộc
 
-Là kế toán, tôi muốn tạo khoản thu bắt buộc theo tháng để xác lập nghĩa vụ đóng phí.
+Là Quản trị viên, tôi muốn tạo khoản thu bắt buộc theo tháng để xác lập nghĩa vụ đóng phí.
 
 - [ ] **S03-T05** — Thiết kế bảng fees và collection_periods.
 - [ ] **S03-T06** — Xây dựng API tạo khoản thu.
@@ -171,7 +171,7 @@ Là kế toán, tôi muốn tạo khoản thu bắt buộc theo tháng để xá
 
 #### US13 – Tạo khoản đóng góp
 
-Là kế toán, tôi muốn tạo đợt đóng góp tự nguyện để tổ chức các đợt vận động mà không phát sinh công nợ bắt buộc.
+Là Quản trị viên, tôi muốn tạo đợt đóng góp tự nguyện để tổ chức các đợt vận động mà không phát sinh công nợ bắt buộc.
 
 - [ ] **S03-T09** — Xử lý khoản thu tự nguyện.
 - [ ] **S03-T10** — Thiết lập thông tin đợt vận động.
@@ -179,7 +179,7 @@ Là kế toán, tôi muốn tạo đợt đóng góp tự nguyện để tổ ch
 
 #### US14 – Tính phí từng hộ
 
-Là kế toán, tôi muốn tự động tính và xem trước phí của từng hộ để xác nhận số tiền phải thu chính xác.
+Là Quản trị viên, tôi muốn tự động tính và xem trước phí của từng hộ để xác nhận số tiền phải thu chính xác.
 
 - [ ] **S03-T12** — Thiết kế bảng household_fees lưu số tiền phải thu của từng hộ theo khoản thu; tách khỏi nguồn dữ liệu tính phí và lịch sử thanh toán.
 - [ ] **S03-T13** — Xây dựng Fee Calculation Service: tách quy tắc tính tiền khỏi luồng tạo khoản thu, triển khai diện tích × đơn giá và đóng góp tự nguyện; dùng BigDecimal/DECIMAL, lưu đơn giá và diện tích tại thời điểm phát hành.
@@ -189,7 +189,7 @@ Là kế toán, tôi muốn tự động tính và xem trước phí của từn
 
 #### US15 – Quản lý khoản thu
 
-Là kế toán, tôi muốn xem, tìm kiếm và điều chỉnh khoản thu để quản lý các khoản thu mà vẫn bảo toàn lịch sử giao dịch.
+Là Quản trị viên, tôi muốn xem, tìm kiếm và điều chỉnh khoản thu để quản lý các khoản thu mà vẫn bảo toàn lịch sử giao dịch.
 
 - [ ] **S03-T17** — API quản lý khoản thu.
 - [ ] **S03-T18** — Giao diện danh sách khoản thu.
@@ -198,7 +198,7 @@ Là kế toán, tôi muốn xem, tìm kiếm và điều chỉnh khoản thu đ�
 
 #### US16 – Thông báo thu phí
 
-Là kế toán, tôi muốn lập và in thông báo thu phí để thông tin số tiền cần đóng tới từng hộ.
+Là Quản trị viên, tôi muốn lập và in thông báo thu phí để thông tin số tiền cần đóng tới từng hộ.
 
 - [ ] **S03-T21** — Tổng hợp khoản phải nộp.
 - [ ] **S03-T22** — Xây dựng giao diện thông báo.
@@ -218,7 +218,7 @@ Là kế toán, tôi muốn lập và in thông báo thu phí để thông tin s
 
 #### US17 – Xem danh sách phải thu
 
-Là kế toán, tôi muốn xem danh sách phải thu để biết số tiền phải đóng, đã đóng và còn thiếu.
+Là Quản trị viên, tôi muốn xem danh sách phải thu để biết số tiền phải đóng, đã đóng và còn thiếu.
 
 - [ ] **S04-T01** — API truy vấn danh sách phải thu.
 - [ ] **S04-T02** — Hiển thị số tiền phải đóng, đã đóng, còn thiếu.
@@ -226,7 +226,7 @@ Là kế toán, tôi muốn xem danh sách phải thu để biết số tiền p
 
 #### US18 – Ghi nhận nộp tiền
 
-Là kế toán, tôi muốn ghi nhận tiền hộ gia đình nộp để lưu giao dịch chính xác và tránh ghi nhận trùng.
+Là Quản trị viên, tôi muốn ghi nhận tiền hộ gia đình nộp để lưu giao dịch chính xác và tránh ghi nhận trùng.
 
 - [ ] **S04-T04** — Thiết kế bảng payments.
 - [ ] **S04-T05** — Xây dựng Payment Service dùng chung cho mọi khoản thu, dựa trên household_fees thay vì xử lý riêng từng loại phí.
@@ -236,7 +236,7 @@ Là kế toán, tôi muốn ghi nhận tiền hộ gia đình nộp để lưu g
 
 #### US19 – Theo dõi công nợ
 
-Là kế toán, tôi muốn theo dõi công nợ để xác định hộ chưa hoàn thành nghĩa vụ đóng phí.
+Là Quản trị viên, tôi muốn theo dõi công nợ để xác định hộ chưa hoàn thành nghĩa vụ đóng phí.
 
 - [ ] **S04-T09** — Tính số tiền còn thiếu.
 - [ ] **S04-T10** — Xác định trạng thái thanh toán.
@@ -244,7 +244,7 @@ Là kế toán, tôi muốn theo dõi công nợ để xác định hộ chưa h
 
 #### US20 – Lịch sử nộp tiền
 
-Là kế toán, tôi muốn tra cứu lịch sử nộp tiền để đối chiếu các giao dịch đã thực hiện.
+Là Quản trị viên, tôi muốn tra cứu lịch sử nộp tiền để đối chiếu các giao dịch đã thực hiện.
 
 - [ ] **S04-T12** — API lịch sử thanh toán.
 - [ ] **S04-T13** — Giao diện chi tiết giao dịch.
@@ -252,7 +252,7 @@ Là kế toán, tôi muốn tra cứu lịch sử nộp tiền để đối chi�
 
 #### US21 – Điều chỉnh giao dịch
 
-Là kế toán, tôi muốn điều chỉnh hoặc hủy giao dịch ghi nhận nhầm để sửa sai mà vẫn bảo toàn lịch sử.
+Là Quản trị viên, tôi muốn điều chỉnh hoặc hủy giao dịch ghi nhận nhầm để sửa sai mà vẫn bảo toàn lịch sử.
 
 - [ ] **S04-T15** — API điều chỉnh hoặc hủy giao dịch; không xóa cứng giao dịch tài chính.
 - [ ] **S04-T16** — Cập nhật lại công nợ.
@@ -260,7 +260,7 @@ Là kế toán, tôi muốn điều chỉnh hoặc hủy giao dịch ghi nhận 
 
 #### US22 – Biên nhận
 
-Là kế toán, tôi muốn tạo và in biên nhận để xác nhận khoản tiền hộ đã nộp.
+Là Quản trị viên, tôi muốn tạo và in biên nhận để xác nhận khoản tiền hộ đã nộp.
 
 - [ ] **S04-T18** — Thiết kế mẫu biên nhận.
 - [ ] **S04-T19** — Hiển thị và in biên nhận.
@@ -287,7 +287,7 @@ Là Ban quản trị, tôi muốn xem bảng tổng quan để nắm nhanh tình
 
 #### US24 – Thống kê theo khoản thu
 
-Là kế toán, tôi muốn thống kê theo khoản thu để biết tổng tiền và số hộ đã đóng hoặc chưa đóng.
+Là Quản trị viên, tôi muốn thống kê theo khoản thu để biết tổng tiền và số hộ đã đóng hoặc chưa đóng.
 
 - [ ] **S05-T04** — API tổng hợp theo khoản thu và loại phí từ dữ liệu khoản phải thu, giao dịch; không hard-code danh sách loại phí v1.0.
 - [ ] **S05-T05** — Tính tổng số tiền đã thu, số hộ đã nộp/chưa nộp.
@@ -295,7 +295,7 @@ Là kế toán, tôi muốn thống kê theo khoản thu để biết tổng ti�
 
 #### US25 – Thống kê theo hộ
 
-Là kế toán, tôi muốn thống kê theo hộ gia đình để đối chiếu tình hình đóng phí và đóng góp của từng hộ.
+Là Quản trị viên, tôi muốn thống kê theo hộ gia đình để đối chiếu tình hình đóng phí và đóng góp của từng hộ.
 
 - [ ] **S05-T07** — API thống kê từng hộ.
 - [ ] **S05-T08** — Tổng hợp lịch sử đóng góp.

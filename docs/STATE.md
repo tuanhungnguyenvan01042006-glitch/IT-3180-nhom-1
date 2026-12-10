@@ -1,5 +1,17 @@
 # Trạng thái dự án
 
+## Database phát triển local — 2026-12-10
+
+- Máy này dùng MySQL riêng `bluemoon-dev-mysql` tại `127.0.0.1:13317`, volume `bluemoon_dev_mysql`; schema sạch đã chạy V1–V13 và có hai vai trò `ADMIN`, `MANAGER`. Backend profile `apartments` và frontend đã trả HTTP 200 qua proxy.
+- Cấu hình kết nối máy này nằm trong `.env.bluemoon-dev` bị Git bỏ qua; không đưa mật khẩu lên repository. Database cũ có lịch sử V4 khác vẫn được giữ nguyên. Mỗi thành viên tự thiết lập database riêng theo README; không chia sẻ file mật khẩu.
+- Đây là schema của các chức năng đã triển khai, chưa có các bảng khoản thu/thanh toán thuộc sprint sau. Backend regression tổng thể còn các kiểm thử hộ theo hợp đồng cũ chưa đạt; xem mục thay đổi vai trò bên dưới.
+
+## Thay đổi vai trò — 2026-12-10
+
+- Đang thực hiện chuyển sang hai vai trò `ADMIN` và `MANAGER`; V13 chuyển tài khoản Kế toán cũ sang `MANAGER` và thu hồi phiên hiện có. Các báo cáo cũ bên dưới phản ánh vai trò tại thời điểm lập, không phải chính sách hiện tại.
+- Kiểm thử tập trung trên H2 đạt 7/7; kiểm thử nâng cấp V12→V13 với tài khoản cũ trên MySQL 8.4 đạt. Frontend lint/build và 22 kiểm thử đạt. Kiểm thử backend toàn bộ ban đầu có 7 lỗi kiểm thử hộ dùng hợp đồng tạo hộ cũ và 1 lỗi đếm migration; đã cập nhật phép đếm, các kiểm thử hộ cũ vẫn cần xử lý riêng.
+- Các chức năng khoản thu, thanh toán và thống kê chưa triển khai; Release Plan xác định Quản trị viên thực hiện khi phát triển các chức năng này.
+
 ## Điều chỉnh tạo hộ — 2026-12-10
 
 - Mã hộ mới chuyển sang `H0001`, `H0002`, ... với bộ đếm trong V12; mã đã cấp không được tái sử dụng khi xóa hộ. Việc xóa dữ liệu hộ trên database thử nghiệm local là thao tác vận hành riêng, không nằm trong migration.

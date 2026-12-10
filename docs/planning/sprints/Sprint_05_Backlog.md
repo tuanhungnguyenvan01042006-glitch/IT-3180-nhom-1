@@ -18,7 +18,7 @@ Là Ban quản trị, tôi muốn xem bảng tổng quan để nắm nhanh tình
 
 ### US24 – Thống kê theo khoản thu
 
-Là kế toán, tôi muốn thống kê theo khoản thu để biết tổng tiền và số hộ đã đóng hoặc chưa đóng.
+Là Quản trị viên, tôi muốn thống kê theo khoản thu để biết tổng tiền và số hộ đã đóng hoặc chưa đóng.
 
 - [ ] **S05-T04** — API tổng hợp theo khoản thu và loại phí từ dữ liệu khoản phải thu, giao dịch; không hard-code danh sách loại phí v1.0.
 - [ ] **S05-T05** — Tính tổng số tiền đã thu, số hộ đã nộp/chưa nộp.
@@ -26,7 +26,7 @@ Là kế toán, tôi muốn thống kê theo khoản thu để biết tổng ti�
 
 ### US25 – Thống kê theo hộ
 
-Là kế toán, tôi muốn thống kê theo hộ gia đình để đối chiếu tình hình đóng phí và đóng góp của từng hộ.
+Là Quản trị viên, tôi muốn thống kê theo hộ gia đình để đối chiếu tình hình đóng phí và đóng góp của từng hộ.
 
 - [ ] **S05-T07** — API thống kê từng hộ.
 - [ ] **S05-T08** — Tổng hợp lịch sử đóng góp.

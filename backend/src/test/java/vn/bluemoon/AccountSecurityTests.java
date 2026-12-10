@@ -87,6 +87,7 @@ class AccountSecurityTests {
         assertFalse(get(manager, "/api/account/me").body().contains("password"));
         assertEquals(400, change(manager, "/api/account/password", "POST", "{\"currentPassword\":\"incorrect\",\"newPassword\":\"newpassword123\"}").statusCode());
         assertEquals(200, change(administrator, "/api/auth/login", "POST", login(admin, "password123")).statusCode());
+        assertEquals(400, change(administrator, "/api/admin/users/" + memberId, "PUT", "{\"status\":\"ACTIVE\",\"roles\":[\"ACCOUNTANT\"]}").statusCode());
         assertEquals(200, get(administrator, "/api/admin/users").statusCode());
         assertFalse(get(administrator, "/api/admin/users").body().contains("password"));
         assertEquals(400, change(administrator, "/api/admin/users/" + adminId, "PUT", "{\"status\":\"LOCKED\",\"roles\":[\"ADMIN\"]}").statusCode());

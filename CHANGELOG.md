@@ -17,6 +17,10 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 
 ## Unreleased
 
+### Thay đổi
+
+- Loại bỏ vai trò Kế toán, chuyển tài khoản cũ sang Quản trị viên và cập nhật kế hoạch nghiệp vụ cho hai vai trò.
+
 ### Sửa lỗi
 
 - Giữ nguyên CCCD khi sửa thông tin nhân khẩu mà không gửi trường giấy tờ; chặn cache cũ khi nhân khẩu chuyển hộ đồng thời và tắt thông báo SQL constraint có thể chứa CCCD.

@@ -67,7 +67,7 @@ class AccountController {
     }
     @PutMapping("/admin/users/{id}") @Transactional
     void updateUser(@PathVariable long id, @Valid @RequestBody AdminUpdate input, Principal principal) {
-        if (!List.of("PENDING", "ACTIVE", "LOCKED").contains(input.status()) || input.roles() == null || input.roles().stream().anyMatch(r -> r == null || !List.of("ADMIN", "ACCOUNTANT", "MANAGER").contains(r)) || input.roles().stream().distinct().count() != input.roles().size() || (input.status().equals("ACTIVE") && input.roles().isEmpty())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái hoặc vai trò không hợp lệ.");
+        if (!List.of("PENDING", "ACTIVE", "LOCKED").contains(input.status()) || input.roles() == null || input.roles().stream().anyMatch(r -> r == null || !List.of("ADMIN", "MANAGER").contains(r)) || input.roles().stream().distinct().count() != input.roles().size() || (input.status().equals("ACTIVE") && input.roles().isEmpty())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái hoặc vai trò không hợp lệ.");
         var targets = jdbc.query("SELECT username FROM users WHERE id = ? FOR UPDATE", (rs,n) -> rs.getString(1), id);
         if (targets.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         if (targets.get(0).equals(principal.getName())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể thay đổi tài khoản của chính mình.");

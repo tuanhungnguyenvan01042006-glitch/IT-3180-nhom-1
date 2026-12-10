@@ -257,7 +257,7 @@ try {
   // End the real session outside the app, then trigger the shared client's 401 handling.
   assert.equal((await api('/api/auth/logout', 'POST', {})).status, 200)
   await click('Căn hộ'); await wait(`!!document.querySelector('#login-phone')`)
-  await login('accountant'); await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
+  await login('viewer'); await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
   assert.equal(await evaluate(`!!document.querySelector('[aria-label="Điều hướng dân cư"]')`), false)
   assert.equal((await api('/api/apartments')).status, 403)
   assert.equal((await api('/api/households')).status, 403)
