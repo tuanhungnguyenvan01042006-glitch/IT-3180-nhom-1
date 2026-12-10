@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 2026-12-11 — Rà soát nhỏ UI Khoản thu
+
+- Thay prompt/confirm của browser trong sửa tên, đổi đơn giá, xóa và phát hành bằng modal có nhãn, trạng thái xử lý và hỗ trợ focus/bàn phím.
+- Chuẩn hóa cỡ chữ, khoảng cách và padding trong trang Khoản thu; thông báo lưu thành công có thể đóng tại góc màn hình.
+
 ## 2026-12-11 — Skill UI/UX cho agent
 
 - Tích hợp UI UX Pro Max và skill BlueMoon UI consistency trong `.agents/skills`; chuẩn hóa hướng dẫn typography, spacing, modal và thông báo cho công việc UI tiếp theo. Chưa thay đổi giao diện chạy thực tế.

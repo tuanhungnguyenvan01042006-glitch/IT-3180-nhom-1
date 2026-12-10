@@ -1,5 +1,11 @@
 # Trạng thái dự án
 
+## Rà soát nhỏ UI Khoản thu — 2026-12-11
+
+- Áp dụng hai skill UI/UX: chuẩn hóa typography/spacing cục bộ và thay native prompt/confirm bằng dialog giữa màn hình cho sửa tên, đơn giá, xóa và phát hành. Không thay API/backend.
+- Frontend lint/build và 23 kiểm thử đạt. Kiểm tra bằng trình duyệt với dữ liệu giả lập: sửa/lưu tên, xác nhận xóa có focus tại Hủy, Escape, dialog đơn giá và trả focus khi đóng; đã xem modal ở viewport nhỏ. Chưa chạy lại browser integration với backend thật; script `frontend/tests/fee-browser.mjs` đã cập nhật thao tác theo dialog mới.
+- Phạm vi chỉ trang Khoản thu; chưa rà soát toàn frontend. Khu vực xem trước theo hộ và bản thông báo in vẫn hiện trong trang. Chưa chuẩn hóa tải font toàn ứng dụng. Thay đổi trên nhánh `sprint03`, cần review và kiểm thử tích hợp trước khi nghiệm thu; chưa triển khai production.
+
 ## Skill UI/UX — 2026-12-11
 
 - Đã tích hợp `.agents/skills/ui-ux-pro-max` và `.agents/skills/bluemoon-ui-consistency`, liên kết từ AGENTS.md. Hai manifest qua validator; script tra cứu UX chạy được với tình huống modal/focus.
