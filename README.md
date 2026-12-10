@@ -16,6 +16,8 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 
 Các thao tác ngừng sử dụng giữ dữ liệu lịch sử. Giao diện hỗ trợ tra cứu hộ theo mã/chủ hộ/căn hộ, quản lý nhân khẩu theo hộ, đăng ký/kết thúc/hủy tạm trú và tạm vắng, thêm/chuyển đến/chuyển đi/chuyển hộ, đổi chủ hộ/tách hộ và xem lịch sử. Chỉ hộ nháp được thêm/ngừng nhân khẩu qua CRUD; hộ ACTIVE dùng màn hình Biến động nhân khẩu. Xem [báo cáo 11 task còn lại và hướng dẫn manual](docs/planning/sprints/Sprint_02_Remaining_Report.md), [API cư dân](docs/api/Sprint_02_Resident_API.md) và [trạng thái](docs/STATE.md).
 
+V11 thêm số căn hộ; số được chuẩn hóa chữ hoa, duy nhất, dùng để tra cứu, còn mã nội bộ được tạo tự động. Tầng hợp lệ 6–30, diện tích 40–350 m². Trước khi áp dụng V11, cần xử lý các căn hộ hiện hữu ngoài khoảng này; migration kiểm tra và dừng trước khi thay đổi schema, không tự xóa dữ liệu. Các căn hộ cũ hợp lệ được giữ nguyên và chưa có số căn hộ; cần cập nhật số đã xác minh.
+
 Migration V8/V9 được kiểm tra trên database test riêng; khi khởi động lại backend với profile `apartments`, Flyway tự nâng schema trước đó. Không dùng `clean`, `repair`, `outOfOrder` hoặc sửa migration cũ. Các phiên đang chạy trước thay đổi cần khởi động lại để dùng mã mới; không có triển khai production trong lượt này.
 
 ### Kiểm thử tích hợp local

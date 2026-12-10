@@ -26,22 +26,22 @@ class ApartmentApiTests {
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test void crudKeepsIdentityAndDeactivationHistory() throws Exception {
-        var create = send(port,"POST","/api/apartments","{\"code\":\" api-01 \",\"floor\":2,\"area\":\"75.50\"}","write");
+        var create = send(port,"POST","/api/apartments","{\"apartmentNumber\":\" api-01 \",\"floor\":6,\"area\":\"75.50\"}","write");
         assertEquals(201,create.statusCode(),create.body());
         var value = json.readTree(create.body());
         String path = "/api/apartments/" + value.get("id").asString();
         assertEquals(path,create.headers().firstValue("location").orElseThrow());
-        assertEquals("API-01",value.get("code").asString());
+        assertEquals("API-01",value.get("apartmentNumber").asString());
         assertEquals("75.50",value.get("area").asString());
         assertEquals(200,send(port,"GET",path,null,"read").statusCode());
-        var update = send(port,"PUT",path,"{\"floor\":3,\"area\":\"80.25\",\"version\":0}","write");
+        var update = send(port,"PUT",path,"{\"apartmentNumber\":\"API-01\",\"floor\":7,\"area\":\"80.25\",\"version\":0}","write");
         assertEquals(200,update.statusCode(),update.body());
         assertEquals("80.25",json.readTree(update.body()).get("area").asString());
-        assertEquals(409,send(port,"PUT",path,"{\"floor\":4,\"area\":\"81\",\"version\":0}","write").statusCode());
+        assertEquals(409,send(port,"PUT",path,"{\"apartmentNumber\":\"API-01\",\"floor\":8,\"area\":\"81\",\"version\":0}","write").statusCode());
         assertEquals(204,send(port,"DELETE",path+"?expectedVersion=1",null,"write").statusCode());
         var after = send(port,"GET",path,null,"read");
         assertEquals("INACTIVE",json.readTree(after.body()).get("status").asString());
-        assertEquals(409,send(port,"POST","/api/apartments","{\"code\":\"API-01\",\"floor\":2,\"area\":\"10\"}","write").statusCode());
+        assertEquals(409,send(port,"POST","/api/apartments","{\"apartmentNumber\":\"API-01\",\"floor\":6,\"area\":\"40\"}","write").statusCode());
     }
     @Test void permissionChecksPrecedeValidationAndLookup() throws Exception {
         assertEquals(401,send(port,"POST","/api/apartments","invalid json",null).statusCode());
@@ -54,7 +54,7 @@ class ApartmentApiTests {
         assertEquals(404,send(port,"GET","/api/apartments/9223372036854775807",null,"read").statusCode());
     }
     @Test void referencesBlockDeactivationWithoutDeletingAnything() throws Exception {
-        var created = send(port,"POST","/api/apartments","{\"code\":\"API-REF\",\"floor\":1,\"area\":\"10\"}","write");
+        var created = send(port,"POST","/api/apartments","{\"apartmentNumber\":\"API-REF\",\"floor\":6,\"area\":\"40\"}","write");
         long id = Long.parseLong(json.readTree(created.body()).get("id").asString());
         ApartmentTestSupport.REFERENCED.add(id);
         try {
@@ -80,25 +80,25 @@ class ApartmentApiTests {
             assertEquals(400,response.statusCode(),response.body()); assertTrue(response.body().contains("fieldErrors"));
         }
         assertEquals(before,json.readTree(send(port,"GET","/api/apartments",null,"read").body()).get("totalElements").asLong());
-        var created = send(port,"POST","/api/apartments","{\"code\":\"IMMUTABLE\",\"floor\":1,\"area\":\"10\"}","write");
+        var created = send(port,"POST","/api/apartments","{\"apartmentNumber\":\"IMMUTABLE\",\"floor\":6,\"area\":\"40\"}","write");
         String path = "/api/apartments/" + json.readTree(created.body()).get("id").asString();
-        assertEquals(400,send(port,"PUT",path,"{\"code\":\"API-01\",\"floor\":2,\"area\":\"11\",\"version\":0}","write").statusCode());
-        assertEquals("IMMUTABLE",json.readTree(send(port,"GET",path,null,"read").body()).get("code").asString());
+        assertEquals(400,send(port,"PUT",path,"{\"code\":\"FORGED\",\"apartmentNumber\":\"IMMUTABLE\",\"floor\":7,\"area\":\"41\",\"version\":0}","write").statusCode());
+        assertEquals("IMMUTABLE",json.readTree(send(port,"GET",path,null,"read").body()).get("apartmentNumber").asString());
     }
     @Test void concurrentDuplicateCreatesCommitExactlyOnce() throws Exception {
         var gate = new CountDownLatch(1);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            Callable<Integer> action = () -> { gate.await(); return send(port,"POST","/api/apartments","{\"code\":\"race-01\",\"floor\":1,\"area\":\"10\"}","write").statusCode(); };
+            Callable<Integer> action = () -> { gate.await(); return send(port,"POST","/api/apartments","{\"apartmentNumber\":\"race-01\",\"floor\":6,\"area\":\"40\"}","write").statusCode(); };
             var first = executor.submit(action); var second = executor.submit(action); gate.countDown();
             assertEquals(List.of(201,409),java.util.stream.Stream.of(first.get(20,TimeUnit.SECONDS),second.get(20,TimeUnit.SECONDS)).sorted().toList());
         }
     }
     @Test void concurrentUpdatesRejectStaleVersion() throws Exception {
-        var created = send(port,"POST","/api/apartments","{\"code\":\"RACE-UPDATE\",\"floor\":1,\"area\":\"10\"}","write");
+        var created = send(port,"POST","/api/apartments","{\"apartmentNumber\":\"RACE-UPDATE\",\"floor\":6,\"area\":\"40\"}","write");
         String path = "/api/apartments/" + json.readTree(created.body()).get("id").asString();
         var gate = new CountDownLatch(1);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            Callable<Integer> action = () -> { gate.await(); return send(port,"PUT",path,"{\"floor\":2,\"area\":\"11\",\"version\":0}","write").statusCode(); };
+            Callable<Integer> action = () -> { gate.await(); return send(port,"PUT",path,"{\"apartmentNumber\":\"RACE-UPDATE\",\"floor\":7,\"area\":\"41\",\"version\":0}","write").statusCode(); };
             var first = executor.submit(action); var second = executor.submit(action); gate.countDown();
             assertEquals(List.of(200,409),java.util.stream.Stream.of(first.get(20,TimeUnit.SECONDS),second.get(20,TimeUnit.SECONDS)).sorted().toList());
         }

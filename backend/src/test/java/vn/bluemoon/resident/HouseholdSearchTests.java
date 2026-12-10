@@ -36,7 +36,7 @@ class HouseholdSearchTests {
     @Test void filtersCombineWithCorrectCountsLiteralWildcardsAndStablePages() throws Exception {
         String prefix = "SEARCH-" + System.nanoTime();
         for (int i = 0; i < 3; i++) {
-            var a = apartments.saveAndFlush(new Apartment(prefix + i, (short) 2, new BigDecimal("75.50")));
+            var a = apartments.saveAndFlush(new Apartment(prefix + i, prefix + i, (short) 6, new BigDecimal("75.50")));
             var h = households.saveAndFlush(new Household(prefix + i, a.getId(), null));
             var r = residents.saveAndFlush(new Resident(h.getId(), "Nguyễn Văn Ánh", LocalDate.of(1990, 1, 1),
                     Resident.Gender.OTHER, null, Resident.Relationship.OTHER));

@@ -25,13 +25,15 @@ public class HouseholdService {
     private final ApartmentRepository apartments;
     private final ApartmentAccess access;
     private final ResidentRepository residents;
+    private final HouseholdCodeGenerator codes;
 
     public HouseholdService(HouseholdRepository households, ApartmentRepository apartments, ResidentRepository residents,
-                            ApartmentAccess access) {
+                            ApartmentAccess access, HouseholdCodeGenerator codes) {
         this.households = households;
         this.apartments = apartments;
         this.residents = residents;
         this.access = access;
+        this.codes = codes;
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +85,27 @@ public class HouseholdService {
         return HouseholdView.from(households.saveAndFlush(new Household(input.code(), apartment.getId(), input.note())));
     }
 
+    public HouseholdView createOfficial(HouseholdRequests.Official input) {
+        access.requireWrite();
+        Apartment apartment = lockActiveApartment(input.apartmentId());
+        var occupying = households.findLockedByApartmentIdAndStatus(apartment.getId(), Household.Status.ACTIVE);
+        if (!occupying.isEmpty())
+            throw conflict("ACTIVE_HOUSEHOLD_EXISTS", "Căn hộ đang được sử dụng bởi hộ gia đình mã: " + occupying.getFirst().getCode());
+        var head = input.head();
+        if (head.identityNumber() != null && residents.existsByIdentityNumber(head.identityNumber()))
+            throw conflict("DUPLICATE_IDENTITY", "Số CCCD đã được sử dụng.");
+        String code = codes.next();
+        Household household = households.saveAndFlush(new Household(code, apartment.getId(), input.note()));
+        Resident resident = residents.saveAndFlush(new Resident(household.getId(), head.fullName(), head.dateOfBirth(),
+                head.gender(), head.identityNumber(), head.relationship()));
+        resident.markAsHead();
+        residents.flush();
+        household.activate(resident.getId(), java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+        households.flush();
+        return HouseholdView.from(household);
+    }
+
+
     public HouseholdView update(long id, HouseholdRequests.Update input) {
         access.requireWrite();
         Household snapshot = households.findById(id).orElseThrow(this::notFound);
@@ -110,8 +133,9 @@ public class HouseholdService {
             throw conflict("STALE_VERSION", "Căn hộ của hộ đã thay đổi. Vui lòng tải lại.");
         if (household.getStatus() != Household.Status.DRAFT)
             throw conflict("INVALID_STATE", "Chỉ hộ nháp mới được kích hoạt.");
-        if (!households.findLockedByApartmentIdAndStatus(apartment.getId(), Household.Status.ACTIVE).isEmpty())
-            throw conflict("ACTIVE_HOUSEHOLD_EXISTS", "Căn hộ đã có hộ đang hoạt động.");
+        var occupying = households.findLockedByApartmentIdAndStatus(apartment.getId(), Household.Status.ACTIVE);
+        if (!occupying.isEmpty())
+            throw conflict("ACTIVE_HOUSEHOLD_EXISTS", "Căn hộ đang được sử dụng bởi hộ gia đình mã: " + occupying.getFirst().getCode());
 
         Resident head = residents.findLockedById(input.headResidentId()).orElseThrow(this::notFound);
         if (!head.getHouseholdId().equals(household.getId()))

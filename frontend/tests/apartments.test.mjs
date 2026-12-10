@@ -4,11 +4,11 @@ import { request, ApiError } from '../src/api.ts'
 import { apartmentApi, validateDraft } from '../src/apartments/apartmentApi.ts'
 
 test('form validation preserves exact decimal strings', () => {
-  assert.deepEqual(validateDraft({ code: ' a-01 ', floor: '100', area: '99999999.99' }), {})
-  assert.deepEqual(validateDraft({ code: 'A1', floor: '1', area: '0.01' }), {})
-  for (const area of ['0', '-1', '1.001', '1e3', '100000000', '01.2']) assert.ok(validateDraft({ code: 'A1', floor: '1', area }).area)
-  assert.ok(validateDraft({ code: 'A_1', floor: '0', area: '1' }).code)
-  assert.ok(validateDraft({ code: 'A1', floor: '1.5', area: '1' }).floor)
+  assert.deepEqual(validateDraft({ apartmentNumber: ' a-01 ', floor: '30', area: '350' }), {})
+  assert.deepEqual(validateDraft({ apartmentNumber: 'A1', floor: '6', area: '40.00' }), {})
+  for (const area of ['39.99', '350.01', '-1', '40.001', '1e3', '100000000', '040']) assert.ok(validateDraft({ apartmentNumber: 'A1', floor: '6', area }).area)
+  assert.ok(validateDraft({ apartmentNumber: 'A_1', floor: '6', area: '40' }).apartmentNumber)
+  for (const floor of ['5', '31', '6.5']) assert.ok(validateDraft({ apartmentNumber: 'A1', floor, area: '40' }).floor)
 })
 
 test('write obtains CSRF and sends exact area, ID and current version', async () => {
@@ -19,12 +19,27 @@ test('write obtains CSRF and sends exact area, ID and current version', async ()
     return new Response(JSON.stringify(path === '/api/auth/csrf' ? { token: 'test-csrf', headerName: 'X-CSRF-TOKEN' } : { id: '9223372036854775807' }))
   }
   try {
-    await apartmentApi.update({ id: '9223372036854775807', version: 7 }, { floor: '2', area: '75.50' })
+    await apartmentApi.update({ id: '9223372036854775807', version: 7 }, { apartmentNumber: '601', floor: '6', area: '75.50' })
     assert.equal(calls[0].path, '/api/auth/csrf')
     assert.equal(calls[1].path, '/api/apartments/9223372036854775807')
     assert.equal(calls[1].options.headers['X-CSRF-TOKEN'], 'test-csrf')
-    assert.deepEqual(JSON.parse(calls[1].options.body), { floor: 2, area: '75.50', version: 7 })
+    assert.deepEqual(JSON.parse(calls[1].options.body), { apartmentNumber: '601', floor: 6, area: '75.50', version: 7 })
     assert.equal(calls[1].options.credentials, 'same-origin')
+  } finally { globalThis.fetch = oldFetch }
+})
+
+test('apartment filters are encoded together', async () => {
+  const oldFetch = globalThis.fetch
+  let url
+  globalThis.fetch = async path => { url = path; return new Response(JSON.stringify({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 })) }
+  try {
+    await apartmentApi.list(0, undefined, { apartmentNumber: 'A-601', floor: '6', minArea: '40', maxArea: '99.50', status: 'ACTIVE' })
+    const params = new URL(url, 'http://localhost').searchParams
+    assert.equal(params.get('apartmentNumber'), 'A-601')
+    assert.equal(params.get('floor'), '6')
+    assert.equal(params.get('minArea'), '40')
+    assert.equal(params.get('maxArea'), '99.50')
+    assert.equal(params.get('status'), 'ACTIVE')
   } finally { globalThis.fetch = oldFetch }
 })
 

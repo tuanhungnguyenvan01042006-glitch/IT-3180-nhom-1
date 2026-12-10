@@ -24,7 +24,7 @@ class ApartmentPersistenceTests {
     @Autowired ApartmentRepository repository;
     @Autowired jakarta.persistence.EntityManager entityManager;
     @Test void savesExactAreaAndStableIdentity() {
-        var saved = repository.saveAndFlush(new Apartment("PERSIST-01", (short) 1, new BigDecimal("75.50")));
+        var saved = repository.saveAndFlush(new Apartment("PERSIST-01", null, (short) 6, new BigDecimal("75.50")));
         assertNotNull(saved.getId());
         assertEquals(new BigDecimal("75.50"), saved.getArea());
         assertEquals(Apartment.Status.ACTIVE, saved.getStatus());
@@ -39,7 +39,7 @@ class ApartmentPersistenceTests {
                 "UTC instant must survive DATETIME(6) round-trip within microsecond precision");
     }
     @Test void deactivationPreservesRowAndCode() {
-        var saved = repository.saveAndFlush(new Apartment("PERSIST-02", (short) 100, new BigDecimal("0.01")));
+        var saved = repository.saveAndFlush(new Apartment("PERSIST-02", null, (short) 6, new BigDecimal("40.00")));
         saved.deactivate(); repository.flush();
         assertEquals(Apartment.Status.INACTIVE, repository.findById(saved.getId()).orElseThrow().getStatus());
         assertTrue(repository.existsByCode("PERSIST-02"));

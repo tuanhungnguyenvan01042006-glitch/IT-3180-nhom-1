@@ -1,6 +1,22 @@
 # Quyết định dự án
 
+## Tạo hộ cùng chủ hộ
+
+- **Bổ sung 2026-12-10:** Mã hộ sinh theo thứ tự `H0001`, `H0002`, ...; bộ đếm khóa theo giao dịch và tăng không tái sử dụng sau khi xóa hộ. Bỏ qua mã trùng dữ liệu đã có, không sửa mã cũ qua migration.
+
+- **Ngày:** 2026-12-10. **Trạng thái:** đang phát triển, chờ review.
+- Mã hộ mới sinh ở backend, giữ mã hiện có; CCCD chủ hộ là bắt buộc khi tạo hộ mới. Các luồng quản lý nhân khẩu khác và dữ liệu cũ không bị thay đổi.
+- Tạo hộ mới và chủ hộ trong cùng giao dịch, sau đó hộ ở trạng thái hoạt động. Mỗi căn hộ chỉ có một hộ hoạt động; nhân khẩu bổ sung dùng luồng biến động để lưu lịch sử.
+- Không tạo hộ nháp mới qua API; vẫn giữ khả năng xử lý hộ nháp cũ. Khi cả hộ chuyển đi, ngừng hộ và các thành viên đang cư trú trong một giao dịch, ghi lịch sử từng người; hồ sơ cư trú chưa kết thúc cần được xử lý trước. Cần cập nhật các client, kiểm thử cũ theo hợp đồng API mới.
+
 Ghi các quyết định kiến trúc hoặc nghiệp vụ có ảnh hưởng lâu dài. Với mỗi quyết định mới, nêu ngày, trạng thái, bối cảnh, lựa chọn và hệ quả; dẫn Issue/PR hoặc tài liệu liên quan nếu có. Khi thay thế một quyết định, giữ lại lịch sử và liên kết đến quyết định mới.
+
+## Số căn hộ và giới hạn dữ liệu
+
+- **Ngày ghi nhận:** 2026-12-10
+- **Trạng thái:** Đang thực hiện trên nhánh tích hợp, chờ kiểm thử và review.
+- **Quyết định:** Dùng số căn hộ duy nhất làm định danh hiển thị và tra cứu, tạo mã nội bộ tự động; tầng 6–30, diện tích 40–350 m².
+- **Hệ quả:** Giữ khóa ID và liên kết hộ gia đình. V11 không xóa dữ liệu: dữ liệu cũ ngoài giới hạn phải được xử lý trước migration, căn hộ cũ hợp lệ cần bổ sung số sau nâng cấp.
 
 ## Thứ tự migration khi tích hợp Sprint 1 và Sprint 2
 

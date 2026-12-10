@@ -49,9 +49,9 @@ public class HouseholdController {
     }
 
     @PostMapping
-    @Operation(summary = "Tạo hộ nháp gắn với căn hộ đang sử dụng")
-    public ResponseEntity<HouseholdView> create(@RequestBody HouseholdRequests.Create input) {
-        HouseholdView value = service.create(input);
+    @Operation(summary = "Tạo hộ đang hoạt động cùng chủ hộ")
+    public ResponseEntity<HouseholdView> create(@RequestBody HouseholdRequests.Official input) {
+        HouseholdView value = service.createOfficial(input);
         return ResponseEntity.created(URI.create("/api/households/" + value.id())).body(value);
     }
 

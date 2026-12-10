@@ -9,8 +9,17 @@ import static vn.bluemoon.resident.dto.ResidentInput.*;
 
 public final class ChangeRequests {
     private ChangeRequests() {}
-    public sealed interface Command permits Movement, Head, Split {
+    public sealed interface Command permits Movement, Head, Split, CloseHousehold {
         Type type(); LocalDate effectiveOn(); String reason(); Map<String, Long> expectedVersions();
+    }
+    public record CloseHousehold(long householdId, LocalDate effectiveOn, String reason,
+            Map<String, Long> expectedVersions) implements Command {
+        public Type type() { return Type.MOVE_OUT; }
+    }
+    public static CloseHousehold closeHousehold(long householdId, Map<String, Object> body) {
+        allow(body, Set.of("effectiveOn", "reason", "expectedVersions"));
+        return new CloseHousehold(householdId, date(body.get("effectiveOn"), "effectiveOn", true),
+                text(body.get("reason"), "reason", 500, true), versions(body.get("expectedVersions")));
     }
     public record Movement(Type type, Long residentId, Long fromHouseholdId, Long toHouseholdId,
             Resident.Relationship relationship, ResidentRequests.Create newResident,
@@ -58,9 +67,7 @@ public final class ChangeRequests {
             throw ApartmentException.invalid("residentIds", "Chọn từ 1 đến 1000 nhân khẩu để tách.");
         List<Long> ids = rawIds.stream().map(id -> HouseholdRequests.id(id, "residentIds")).sorted().toList();
         if (new HashSet<>(ids).size() != ids.size()) throw ApartmentException.invalid("residentIds", "Nhân khẩu bị lặp.");
-        String code = text(body.get("newHouseholdCode"), "newHouseholdCode", 32, true);
-        if (!code.matches("[A-Za-z0-9][A-Za-z0-9-]{0,31}")) throw ApartmentException.invalid("newHouseholdCode", "Mã hộ không hợp lệ.");
-        return new Split(householdId, ids, code.toUpperCase(Locale.ROOT), HouseholdRequests.id(body.get("apartmentId"), "apartmentId"),
+        return new Split(householdId, ids, "", HouseholdRequests.id(body.get("apartmentId"), "apartmentId"),
                 HouseholdRequests.id(body.get("sourceHeadId"), "sourceHeadId"), HouseholdRequests.id(body.get("targetHeadId"), "targetHeadId"),
                 relations(body.get("sourceRelationships"), "sourceRelationships"), relations(body.get("targetRelationships"), "targetRelationships"),
                 date(body.get("effectiveOn"), "effectiveOn", true), text(body.get("reason"), "reason", 500, true), versions(body.get("expectedVersions")));

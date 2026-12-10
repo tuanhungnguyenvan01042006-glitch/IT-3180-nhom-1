@@ -12,6 +12,8 @@ public class Apartment {
     private Long id;
     @Column(nullable = false, length = 32, unique = true, updatable = false)
     private String code;
+    @Column(name = "apartment_number", length = 32, unique = true)
+    private String apartmentNumber;
     @Column(nullable = false)
     private Short floor;
     @Column(nullable = false, precision = 10, scale = 2)
@@ -25,8 +27,8 @@ public class Apartment {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
     protected Apartment() {}
-    public Apartment(String code, short floor, BigDecimal area) {
-        this.code = code; this.floor = floor; this.area = area; this.status = Status.ACTIVE;
+    public Apartment(String code, String apartmentNumber, short floor, BigDecimal area) {
+        this.code = code; this.apartmentNumber = apartmentNumber; this.floor = floor; this.area = area; this.status = Status.ACTIVE;
     }
     @PrePersist
     void created() { createdAt = Instant.now(); updatedAt = createdAt; }
@@ -34,12 +36,13 @@ public class Apartment {
     void updated() { updatedAt = Instant.now(); }
     public Long getId() { return id; }
     public String getCode() { return code; }
+    public String getApartmentNumber() { return apartmentNumber; }
     public Short getFloor() { return floor; }
     public BigDecimal getArea() { return area; }
     public Status getStatus() { return status; }
     public long getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
-    public void update(short floor, BigDecimal area) { this.floor = floor; this.area = area; }
+    public void update(String apartmentNumber, short floor, BigDecimal area) { this.apartmentNumber = apartmentNumber; this.floor = floor; this.area = area; }
     public void deactivate() { status = Status.INACTIVE; }
 }

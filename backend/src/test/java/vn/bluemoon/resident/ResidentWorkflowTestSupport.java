@@ -26,6 +26,7 @@ abstract class ResidentWorkflowTestSupport {
     private java.net.http.HttpClient workflowManager;
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired vn.bluemoon.resident.repository.HouseholdRepository fixtureHouseholds;
     final JsonMapper json = JsonMapper.builder().build();
     synchronized java.net.http.HttpClient manager() throws Exception {
         if (workflowManager == null) workflowManager = ApartmentTestSupport.account(port, "ACTIVE", "MANAGER");
@@ -55,10 +56,11 @@ abstract class ResidentWorkflowTestSupport {
         return response.body().isEmpty() ? null : json.readTree(response.body());
     }
     String apartment() throws Exception {
-        return ok(201, "POST", "/api/apartments", Map.of("code", "WF-" + UUID.randomUUID().toString().substring(0, 18), "floor", 2, "area", "75.50")).get("id").asString();
+        return ok(201, "POST", "/api/apartments", Map.of("apartmentNumber", "WF-" + UUID.randomUUID().toString().substring(0, 18), "floor", 6, "area", "75.50")).get("id").asString();
     }
     String draft(String apartmentId) throws Exception {
-        return ok(201, "POST", "/api/households", Map.of("code", "WF-" + UUID.randomUUID().toString().substring(0, 18), "apartmentId", apartmentId)).get("id").asString();
+        return fixtureHouseholds.saveAndFlush(new vn.bluemoon.resident.entity.Household(
+                "WF-" + UUID.randomUUID().toString().substring(0, 18), Long.parseLong(apartmentId), null)).getId().toString();
     }
     String resident(String householdId) throws Exception {
         return ok(201, "POST", "/api/residents", Map.of("householdId", householdId, "fullName", "Workflow resident", "dateOfBirth", "1990-01-01", "gender", "OTHER", "relationship", "OTHER")).get("id").asString();

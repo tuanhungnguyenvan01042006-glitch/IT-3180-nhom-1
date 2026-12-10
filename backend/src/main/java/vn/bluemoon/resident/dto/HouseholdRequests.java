@@ -11,6 +11,26 @@ import vn.bluemoon.resident.service.ApartmentException;
 public final class HouseholdRequests {
     private HouseholdRequests() {}
 
+    public record Official(long apartmentId, String note, ResidentRequests.Create head) {
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static Official from(Map<String, Object> body) {
+            allow(body, Set.of("apartmentId", "note", "head"));
+            Object rawHead = body.get("head");
+            if (!(rawHead instanceof Map<?, ?> head)) throw ApartmentException.invalid("head", "Cần nhập thông tin chủ hộ.");
+            Map<String, Object> personal = new java.util.HashMap<>();
+            for (var entry : head.entrySet()) {
+                if (!(entry.getKey() instanceof String key)) throw ApartmentException.invalid("head", "Thông tin chủ hộ không hợp lệ.");
+                personal.put(key, entry.getValue());
+            }
+            personal.put("householdId", "1");
+            personal.put("relationship", "OTHER");
+            ResidentRequests.Create parsedHead = ResidentRequests.Create.from(personal);
+            if (parsedHead.identityNumber() == null)
+                throw ApartmentException.invalid("identityNumber", "CCCD của chủ hộ là bắt buộc và gồm 12 chữ số.");
+            return new Official(id(body.get("apartmentId"), "apartmentId"), HouseholdRequests.note(body.get("note")), parsedHead);
+        }
+    }
+
     public record Create(String code, long apartmentId, String note) {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public static Create from(Map<String, Object> body) {

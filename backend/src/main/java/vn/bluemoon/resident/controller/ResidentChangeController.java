@@ -27,4 +27,7 @@ public class ResidentChangeController {
     @PostMapping("/api/households/{id}/split") public ChangeView.Operation split(@PathVariable String id, @RequestBody Map<String, Object> body, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return service.execute(ChangeRequests.split(HouseholdRequests.id(id, "id"), body), key);
     }
+    @PostMapping("/api/households/{id}/close") public ChangeView.Operation close(@PathVariable String id, @RequestBody Map<String, Object> body, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return service.execute(ChangeRequests.closeHousehold(HouseholdRequests.id(id, "id"), body), key);
+    }
 }

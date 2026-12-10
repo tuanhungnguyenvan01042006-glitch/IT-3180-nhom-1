@@ -28,7 +28,7 @@ class HouseholdPersistenceTests {
 
     @Test
     void draftHouseholdReferencesExistingApartmentAndHasNoHead() {
-        var apartment = apartments.saveAndFlush(new Apartment("HOUSEHOLD-PARENT", (short) 2,
+        var apartment = apartments.saveAndFlush(new Apartment("HOUSEHOLD-PARENT", null, (short) 6,
                 new java.math.BigDecimal("75.50")));
         var household = households.saveAndFlush(new Household("HOUSEHOLD-01", apartment.getId(), null));
 
@@ -47,8 +47,8 @@ class HouseholdPersistenceTests {
 
     @Test
     void databaseRejectsDuplicateCode() {
-        var apartment = apartments.saveAndFlush(new Apartment("HOUSEHOLD-DUP-PARENT", (short) 1,
-                new java.math.BigDecimal("10.00")));
+        var apartment = apartments.saveAndFlush(new Apartment("HOUSEHOLD-DUP-PARENT", null, (short) 6,
+                new java.math.BigDecimal("40.00")));
         households.saveAndFlush(new Household("HOUSEHOLD-DUP", apartment.getId(), null));
         assertThrows(DataIntegrityViolationException.class,
                 () -> households.saveAndFlush(new Household("HOUSEHOLD-DUP", apartment.getId(), null)));

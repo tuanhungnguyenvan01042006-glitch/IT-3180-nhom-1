@@ -2,16 +2,17 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api'
 import type { Apartment } from '../apartments/apartmentApi'
 import ResidentSelector from '../households/ResidentSelector'
+import { memberRelationships, relationshipLabels } from '../households/relationshipLabels'
 import { householdApi, validateResidentDraft, type Household, type Resident, type ResidentDraft } from '../households/householdApi'
 import { businessToday } from '../residence/residenceApi'
 import { allHouseholds, changeApi, expectedVersions, PendingChange, type ChangePage, type ChangeState, type ChangeType } from './changeApi'
 import '../households/households.css'
 
 const labels: Record<ChangeType, string> = { ADD: 'Thêm nhân khẩu', MOVE_IN: 'Chuyển đến', MOVE_OUT: 'Chuyển đi', TRANSFER: 'Chuyển hộ', HEAD_CHANGE: 'Đổi chủ hộ', SPLIT: 'Tách hộ' }
-const relationLabels: Record<string, string> = { HEAD: 'Chủ hộ', SPOUSE: 'Vợ/chồng', CHILD: 'Con', PARENT: 'Cha/mẹ', SIBLING: 'Anh/chị/em', GRANDPARENT: 'Ông/bà', GRANDCHILD: 'Cháu', OTHER: 'Khác' }
-const relations = Object.keys(relationLabels).filter(key => key !== 'HEAD')
+const relationLabels: Record<string, string> = relationshipLabels
+const relations = memberRelationships
 function stateText(state: ChangeState | null) {
-  return state ? `Hộ ${state.householdCode} · ${state.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã ngừng cư trú'} · ${relationLabels[state.relationship] ?? state.relationship} · Chủ hộ ID ${state.headResidentId}` : 'Chưa có nhân khẩu'
+  return state ? `Hộ ${state.householdCode} · ${state.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã ngừng cư trú'} · ${relationLabels[state.relationship] ?? 'Không xác định'} · Chủ hộ ID ${state.headResidentId}` : 'Chưa có nhân khẩu'
 }
 export default function ChangesPage() {
   const [householdId, setHouseholdId] = useState('')
@@ -31,7 +32,6 @@ export default function ChangesPage() {
   const [sourceHead, setSourceHead] = useState('')
   const [targetHead, setTargetHead] = useState('')
   const [relationships, setRelationships] = useState<Record<string, string>>({})
-  const [newCode, setNewCode] = useState('')
   const [apartmentId, setApartmentId] = useState('')
   const [error, setError] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({})
@@ -85,7 +85,7 @@ export default function ChangesPage() {
       const versions = expectedVersions([source], values)
       const relationshipMap = (values: Resident[], head: string) => Object.fromEntries(values.filter(r => r.id !== head).map(r => [r.id, relationships[r.id] ?? 'OTHER']))
       if (type === 'HEAD_CHANGE') return { path: `/api/households/${householdId}/change-head`, body: { ...common, newHeadResidentId: residentId, relationships: relationshipMap(values, residentId), expectedVersions: versions } }
-      return { path: `/api/households/${householdId}/split`, body: { ...common, residentIds: selectedIds, newHouseholdCode: newCode.trim(), apartmentId,
+      return { path: `/api/households/${householdId}/split`, body: { ...common, residentIds: selectedIds, apartmentId,
         sourceHeadId: sourceHead, targetHeadId: targetHead, sourceRelationships: relationshipMap(values.filter(r => !selectedIds.includes(r.id)), sourceHead),
         targetRelationships: relationshipMap(values.filter(r => selectedIds.includes(r.id)), targetHead), expectedVersions: versions } }
     }
@@ -116,12 +116,11 @@ export default function ChangesPage() {
       if (!selectedIds.length || selectedIds.length >= members.length) errors.residentIds = 'Chỉ chọn một phần thành viên của hộ nguồn.'
       if (!sourceHead || !targetHead) errors.head = 'Chọn chủ hộ cho cả hai hộ.'
       if (!apartmentId) errors.apartmentId = 'Chọn căn hộ đích.'
-      if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/.test(newCode.trim())) errors.newHouseholdCode = 'Mã hộ mới gồm 1–32 ký tự chữ, số, gạch ngang.'
     }
     setFields(errors); setError(''); setNotice('')
     if (Object.keys(errors).length || !window.confirm(`Xác nhận ${labels[type].toLowerCase()}?`)) return
     submitting.current = true; setBusy(true)
-    const signature = JSON.stringify({ householdId, residentId, type, targetId, reason, personal, selectedIds, sourceHead, targetHead, relationships, newCode, apartmentId })
+    const signature = JSON.stringify({ householdId, residentId, type, targetId, reason, personal, selectedIds, sourceHead, targetHead, relationships, apartmentId })
     try {
       const command = await pending.current.prepare(signature, build)
       const result = await changeApi.execute(command.path, command.body, command.key)
@@ -164,7 +163,7 @@ export default function ChangesPage() {
         <fieldset><legend>Thành viên chuyển sang hộ mới</legend>{members.map(member => <label className="role-option" key={member.id}><input type="checkbox" checked={selectedIds.includes(member.id)} onChange={event => { setSelectedIds(event.target.checked ? [...selectedIds, member.id] : selectedIds.filter(id => id !== member.id)); setSourceHead(''); setTargetHead('') }} />{member.fullName} (ID {member.id})</label>)}</fieldset>
         <div className="field"><label htmlFor="change-source-head">Chủ hộ nguồn sau tách</label><select id="change-source-head" value={sourceHead} onChange={event => setSourceHead(event.target.value)}><option value="">Chọn chủ hộ nguồn</option>{members.filter(r => !selectedIds.includes(r.id)).map(r => <option key={r.id} value={r.id}>{r.fullName} · {r.id}</option>)}</select></div>
         <div className="field"><label htmlFor="change-target-head">Chủ hộ mới</label><select id="change-target-head" value={targetHead} onChange={event => setTargetHead(event.target.value)}><option value="">Chọn chủ hộ mới</option>{members.filter(r => selectedIds.includes(r.id)).map(r => <option key={r.id} value={r.id}>{r.fullName} · {r.id}</option>)}</select></div>
-        <div className="field"><label htmlFor="change-new-code">Mã hộ mới</label><input id="change-new-code" value={newCode} maxLength={32} onChange={event => setNewCode(event.target.value)} /></div>
+        <p className="field-help">Mã hộ mới sẽ được hệ thống tự tạo.</p>
         <div className="field"><label htmlFor="change-apartment">Căn hộ đích</label><select id="change-apartment" value={apartmentId} onChange={event => setApartmentId(event.target.value)}><option value="">Chọn căn hộ đích</option>{apartments.map(a => <option key={a.id} value={a.id}>{a.code}</option>)}</select></div>
         {members.filter(r => r.id !== sourceHead && r.id !== targetHead).map(relationSelect)}
       </>}

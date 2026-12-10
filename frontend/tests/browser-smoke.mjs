@@ -83,7 +83,7 @@ try {
   }
   const addApartment = async code => {
     await click('Thêm căn hộ')
-    await fill('#apartment-code', code); await fill('#apartment-floor', '2'); await fill('#apartment-area', '75.50')
+    await fill('#apartment-apartmentNumber', code); await fill('#apartment-floor', '6'); await fill('#apartment-area', '75.50')
     await click('Lưu căn hộ')
     await wait(`!!document.querySelector('tr[data-code="${code}"]')`)
   }
@@ -107,13 +107,13 @@ try {
   await openApartments()
   const code = `UI-${Date.now().toString(36).toUpperCase()}`
   await addApartment(code)
-  await click('Thêm căn hộ'); await fill('#apartment-code', code); await fill('#apartment-floor', '2'); await fill('#apartment-area', '75.50'); await click('Lưu căn hộ')
+  await click('Thêm căn hộ'); await fill('#apartment-apartmentNumber', code); await fill('#apartment-floor', '6'); await fill('#apartment-area', '75.50'); await click('Lưu căn hộ')
   await wait(`document.querySelector('form [role="alert"]')?.textContent.includes('đã tồn tại')`)
   assert.equal(await evaluate(`document.querySelector('#apartment-area').value`), '75.50')
   await click('Hủy')
   await evaluate(`document.querySelector('tr[data-code="${code}"] button').click()`)
-  assert.equal(await evaluate(`document.querySelector('#apartment-code').readOnly`), true)
-  await fill('#apartment-floor', '3'); await fill('#apartment-area', '80.25'); await click('Lưu căn hộ')
+  assert.equal(await evaluate(`document.querySelector('#apartment-apartmentNumber').readOnly`), false)
+  await fill('#apartment-floor', '7'); await fill('#apartment-area', '80.25'); await click('Lưu căn hộ')
   await wait(`document.querySelector('tr[data-code="${code}"]')?.textContent.includes('80.25')`)
   await evaluate(`document.querySelector('tr[data-code="${code}"] button.danger-link').click()`)
   await wait(`document.querySelector('dialog')?.open`); await click('Xác nhận ngừng sử dụng')
@@ -127,7 +127,7 @@ try {
 
   const apartmentCode = code + '-H'
   await addApartment(apartmentCode)
-  const apartment = (await api('/api/apartments?size=100')).value.items.find(a => a.code === apartmentCode)
+  const apartment = (await api('/api/apartments?size=100')).value.items.find(a => a.apartmentNumber === apartmentCode)
   assert.ok(apartment)
   await click('Hộ gia đình và nhân khẩu')
   await wait(`document.querySelector('[aria-label="Danh sách hộ gia đình"]')?.getAttribute('aria-busy')==='false'`)
@@ -204,8 +204,8 @@ try {
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
 
   // Target households/apartments are setup via the same authenticated APIs; every change command below uses the form.
-  const destinationApartment = (await api('/api/apartments', 'POST', { code: code + '-DST', floor: 3, area: '65.00' })).value
-  const splitApartment = (await api('/api/apartments', 'POST', { code: code + '-SPL', floor: 3, area: '65.00' })).value
+  const destinationApartment = (await api('/api/apartments', 'POST', { apartmentNumber: code + '-DST', floor: 6, area: '65.00' })).value
+  const splitApartment = (await api('/api/apartments', 'POST', { apartmentNumber: code + '-SPL', floor: 6, area: '65.00' })).value
   const destination = (await api('/api/households', 'POST', { code: code + '-DST', apartmentId: destinationApartment.id })).value
   const destinationHead = (await api('/api/residents', 'POST', { householdId: destination.id, fullName: 'Chu Ho Dich', dateOfBirth: '1980-01-01', gender: 'OTHER', relationship: 'OTHER' })).value
   assert.equal((await api('/api/households/' + destination.id + '/activate', 'POST', { headResidentId: destinationHead.id, startedOn: '2026-01-01', version: 0 })).status, 200)

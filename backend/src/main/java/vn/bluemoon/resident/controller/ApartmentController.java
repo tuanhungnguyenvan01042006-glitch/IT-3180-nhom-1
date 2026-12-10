@@ -20,10 +20,10 @@ public class ApartmentController {
     public ApartmentController(ApartmentService service) { this.service = service; }
     @GetMapping @Operation(summary = "Danh sách căn hộ, phân trang từ 0, tối đa 100 dòng")
     public ApartmentView.Page list(@RequestParam MultiValueMap<String,String> query) {
-        for (String key : query.keySet()) if (!Set.of("page","size","sort").contains(key) || query.get(key).size() != 1)
+        for (String key : query.keySet()) if (!Set.of("page","size","sort","apartmentNumber","floor","minArea","maxArea","status").contains(key) || query.get(key).size() != 1)
             throw ApartmentException.invalid("query","Tham số không hợp lệ hoặc bị lặp.");
         try { return service.list(Integer.parseInt(query.getOrDefault("page",java.util.List.of("0")).getFirst()),
-                Integer.parseInt(query.getOrDefault("size",java.util.List.of("20")).getFirst()),query.getOrDefault("sort",java.util.List.of("id,asc")).getFirst()); }
+                Integer.parseInt(query.getOrDefault("size",java.util.List.of("20")).getFirst()),query.getOrDefault("sort",java.util.List.of("id,asc")).getFirst(), query.getFirst("apartmentNumber"), query.getFirst("floor"), query.getFirst("minArea"), query.getFirst("maxArea"), query.getFirst("status")); }
         catch (NumberFormatException ex) { throw ApartmentException.invalid("page","Trang và số dòng phải là số nguyên."); }
     }
     @GetMapping("/{id}") @Operation(summary = "Chi tiết căn hộ")

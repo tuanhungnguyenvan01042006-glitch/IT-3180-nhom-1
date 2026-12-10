@@ -4,13 +4,21 @@ Ngày 2026-12-09. Session cookie/CSRF dùng chung Sprint 01. ADMIN/MANAGER đọ
 
 ID JSON là chuỗi BIGINT, version là số nguyên an toàn, ngày `YYYY-MM-DD`, timestamp UTC ISO-8601. Mọi POST/PUT/DELETE cần token từ `GET /api/auth/csrf` qua header được response chỉ định. Unknown/repeated field/query bị từ chối.
 
+## Căn hộ
+
+`POST /api/apartments` nhận `apartmentNumber`, `floor`, `area`; số căn hộ duy nhất, chuẩn hóa chữ hoa, 1–32 ký tự ASCII chữ/số/gạch ngang, tầng nguyên 6–30, diện tích chuỗi thập phân 40–350 m² và tối đa hai chữ số lẻ. Mã nội bộ `code` do server sinh. `PUT /api/apartments/{id}` nhận các trường trên và `version`. ID dùng trong đường dẫn và liên kết hộ gia đình không thay đổi.
+
+`GET /api/apartments` hỗ trợ các filter `apartmentNumber` (tìm chứa), `floor`, `minArea`, `maxArea`, `status` (`ACTIVE`/`INACTIVE`), cùng `page`, `size`, `sort`. Các filter kết hợp AND; giá trị diện tích là chuỗi thập phân. `apartmentNumber` hiển thị có thể null cho dữ liệu cũ hợp lệ chưa được bổ sung số.
+
 ## Tra cứu và nhân khẩu
+
+`POST /api/households` nhận `apartmentId`, `note` (tùy chọn) và `head` gồm `fullName`, `dateOfBirth`, `gender`, `identityNumber`. CCCD chủ hộ bắt buộc đúng 12 chữ số, duy nhất; backend tự tạo `code` theo thứ tự `H0001`, `H0002`, ..., lưu hộ cùng chủ hộ và trả hộ ACTIVE. Không gửi `code` trong request. Dữ liệu cũ không bị cập nhật.
 
 `GET /api/households?code=&headName=&apartmentCode=&status=&page=&size=&sort=`
 
 - Mã tìm prefix, tên tìm chứa; trim, bỏ lọc khi trống, tối đa 120 ký tự. Các filter kết hợp AND. `%`, `_`, `!` là literal. MySQL test dùng collation `utf8mb4_0900_ai_ci`, đã kiểm tra tiếng Việt có/không dấu; database triển khai cần collation tương ứng.
 - status DRAFT/ACTIVE/INACTIVE. Sort id/code/status/apartmentId/headName/apartmentCode và asc/desc; ID phá hòa ổn định. Join apartment/head một lần, không join danh sách thành viên gây nhân hàng/count sai.
-- Summary thêm apartmentCode/headName; GET detail giữ DTO hiện có, hai field summary có thể null. Không trả giấy tờ.
+- Tên trường `apartmentCode` trong tra cứu hộ được giữ vì tương thích API, nhưng giá trị và bộ lọc nay là **số căn hộ**, không phải mã nội bộ. Summary thêm apartmentCode/headName; GET detail giữ DTO hiện có, hai field summary có thể null. Không trả giấy tờ.
 - page từ 0; size 1–100, mặc định 20. Envelope `{items,page,size,totalElements,totalPages}`. Trang ngoài kết quả vẫn trả tổng đúng.
 
 `PUT /api/residents/{id}` giữ contract thông tin cá nhân hiện có: fullName/dateOfBirth/gender/version bắt buộc. **Bỏ identityNumber giữ CCCD cũ**, null/rỗng xóa, chuỗi đúng 12 số thay thế. UI không đọc giấy tờ cũ. Chỉ sửa quan hệ trong hộ DRAFT; HEAD, chuyển hộ và thêm người vào hộ ACTIVE dùng command biến động.

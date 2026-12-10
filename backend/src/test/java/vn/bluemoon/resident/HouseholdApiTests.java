@@ -40,8 +40,7 @@ class HouseholdApiTests {
     private long apartmentNumber;
 
     private Apartment apartment() {
-        return apartments.saveAndFlush(new Apartment("HH-API-" + (++apartmentNumber) + "-" + System.nanoTime(),
-                (short) 2, new java.math.BigDecimal("75.50")));
+        return apartments.saveAndFlush(new Apartment("HH-API-" + (++apartmentNumber) + "-" + System.nanoTime(), null, (short) 6, new java.math.BigDecimal("75.50")));
     }
 
     private String createHousehold(Apartment apartment, String code) throws Exception {

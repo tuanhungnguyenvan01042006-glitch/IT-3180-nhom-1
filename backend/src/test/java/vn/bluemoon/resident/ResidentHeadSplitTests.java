@@ -39,6 +39,7 @@ class ResidentHeadSplitTests extends ResidentWorkflowTestSupport {
         var response = change("/api/households/" + h[0] + "/split", body, key);
         assertEquals(200, response.statusCode(), response.body());
         String target = json.readTree(response.body()).get("targetHouseholdId").asString();
+        assertTrue(jdbc.queryForObject("SELECT code FROM households WHERE id=?", String.class, target).matches("H[0-9]{4,}"));
         assertNotEquals(h[0], target);
         assertEquals(h[2], jdbc.queryForObject("SELECT head_resident_id FROM households WHERE id=?", String.class, h[0]));
         assertEquals(h[1], jdbc.queryForObject("SELECT head_resident_id FROM households WHERE id=?", String.class, target));
@@ -47,14 +48,12 @@ class ResidentHeadSplitTests extends ResidentWorkflowTestSupport {
         assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM resident_changes WHERE operation_id=?", Integer.class, key));
         assertEquals(response.body(), change("/api/households/" + h[0] + "/split", body, key).body());
     }
-    @Test void rejectsForeignHeadIncompleteRelationsWholeHouseholdAndDuplicateCode() throws Exception {
+    @Test void rejectsForeignHeadIncompleteRelationsAndWholeHousehold() throws Exception {
         var h = activeHousehold(4); var other = activeHousehold(1);
         assertEquals(409, change("/api/households/" + h[0] + "/change-head", head(h, other[1]), UUID.randomUUID().toString()).statusCode());
         var relations = head(h, h[2]); relations.put("relationships", Map.of());
         assertEquals(409, change("/api/households/" + h[0] + "/change-head", relations, UUID.randomUUID().toString()).statusCode());
         var body = split(h, apartment(), "SPLIT-INVALID-" + System.nanoTime()); body.put("residentIds", List.of(h[1], h[2], h[3], h[4]));
-        assertEquals(409, change("/api/households/" + h[0] + "/split", body, UUID.randomUUID().toString()).statusCode());
-        body = split(h, apartment(), jdbc.queryForObject("SELECT code FROM households WHERE id=?", String.class, other[0]));
         assertEquals(409, change("/api/households/" + h[0] + "/split", body, UUID.randomUUID().toString()).statusCode());
         body = split(h, apartment(), "SPLIT-INVALID-" + System.nanoTime()); body.put("residentIds", List.of(h[1], other[1]));
         assertEquals(409, change("/api/households/" + h[0] + "/split", body, UUID.randomUUID().toString()).statusCode());

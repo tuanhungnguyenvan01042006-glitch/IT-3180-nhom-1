@@ -30,7 +30,7 @@ class ApartmentSchemaTests {
         }
         Flyway.configure().dataSource(pool).locations(locations).target("4").load().migrate();
         try (var c = pool.getConnection(); var s = c.createStatement()) {
-            s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('UPGRADE-APARTMENT',2,75.50,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
+            s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('UPGRADE-APARTMENT',6,75.50,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
         }
         assertEquals(3, Flyway.configure().dataSource(pool).locations(locations).target("7").load().migrate().migrationsExecuted);
         try (var c = pool.getConnection(); var s = c.createStatement()) {
@@ -43,7 +43,7 @@ class ApartmentSchemaTests {
         }
         assertEquals(1, Flyway.configure().dataSource(pool).locations(locations).target("9").load().migrate().migrationsExecuted);
         var flyway = Flyway.configure().dataSource(pool).locations(locations).load();
-        assertEquals(1, flyway.migrate().migrationsExecuted);
+        assertEquals(2, flyway.migrate().migrationsExecuted);
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted);
         try (var c = DriverManager.getConnection(url,user,password); var s = c.createStatement()) {
@@ -60,7 +60,7 @@ class ApartmentSchemaTests {
             try (var rs = s.executeQuery("SELECT note FROM upgrade_marker WHERE id=91")) {
                 assertTrue(rs.next()); assertEquals("preserve-before-v4", rs.getString(1));
             }
-            s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('HOUSEHOLD-PARENT',1,75.50,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
+            s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('HOUSEHOLD-PARENT',6,75.50,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
             s.execute("INSERT INTO households(code,apartment_id,status,created_at,updated_at) SELECT 'SCHEMA-HOUSEHOLD', id, 'DRAFT', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM apartments WHERE code='HOUSEHOLD-PARENT'");
             s.execute("INSERT INTO households(code,apartment_id,status,created_at,updated_at) SELECT 'SCHEMA-HOUSEHOLD-2', id, 'DRAFT', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM apartments WHERE code='HOUSEHOLD-PARENT'");
             assertThrows(SQLException.class, () -> s.execute("INSERT INTO households(code,apartment_id,status,created_at,updated_at) VALUES ('ORPHAN-HOUSEHOLD',987654321,'DRAFT',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"));
@@ -89,8 +89,8 @@ class ApartmentSchemaTests {
                 statement.setLong(1, residentId);
                 assertThrows(SQLException.class, statement::executeUpdate);
             }
-            s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('SCHEMA-01',1,75.50,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
-            assertThrows(SQLException.class, () -> s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('SCHEMA-01',1,10,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"));
+            s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('SCHEMA-01',6,75.50,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
+            assertThrows(SQLException.class, () -> s.execute("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES ('SCHEMA-01',6,40,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"));
             assertThrows(SQLException.class, () -> s.execute("UPDATE apartments SET area=0 WHERE code='SCHEMA-01'"));
             assertThrows(SQLException.class, () -> s.execute("UPDATE apartments SET area=-1 WHERE code='SCHEMA-01'"));
             assertThrows(SQLException.class, () -> s.execute("UPDATE apartments SET floor=0 WHERE code='SCHEMA-01'"));

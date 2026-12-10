@@ -32,13 +32,15 @@ public class ResidentChangeService {
     private final ApartmentAccess access;
     private final AuthenticatedActor actors;
     private final Clock clock;
+    private final HouseholdCodeGenerator codes;
     private final TransactionTemplate transaction;
     private final JsonMapper json = JsonMapper.builder().build();
     public ResidentChangeService(ApartmentRepository apartments, HouseholdRepository households, ResidentRepository residents,
             ResidenceRecordRepository records, ResidentChangeRepository changes, ApartmentAccess access,
-            AuthenticatedActor actors, Clock clock, PlatformTransactionManager manager) {
+            AuthenticatedActor actors, Clock clock, PlatformTransactionManager manager, HouseholdCodeGenerator codes) {
         this.apartments = apartments; this.households = households; this.residents = residents; this.records = records;
         this.changes = changes; this.access = access; this.actors = actors; this.clock = clock;
+        this.codes = codes;
         transaction = new TransactionTemplate(manager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -62,6 +64,7 @@ public class ResidentChangeService {
                     case ChangeRequests.Movement move -> movement(move, actor, key, hash);
                     case ChangeRequests.Head head -> changeHead(head, actor, key, hash);
                     case ChangeRequests.Split split -> split(split, actor, key, hash);
+                    case ChangeRequests.CloseHousehold close -> closeHousehold(close, actor, key, hash);
                 };
             });
         } catch (DataIntegrityViolationException failure) {
@@ -70,6 +73,29 @@ public class ResidentChangeService {
             if (previous != null) return previous;
             throw failure;
         }
+    }
+
+    private ChangeView.Operation closeHousehold(ChangeRequests.CloseHousehold c, long actor, String key, String hash) {
+        Context context = lock(Set.of(c.householdId()), null);
+        var previous = replay(key, hash, actor); if (previous != null) return previous;
+        Household household = context.households.get(c.householdId());
+        active(household, context);
+        List<Resident> members = activeMembers(context, household.getId());
+        versions(c, List.of(household), members);
+        if (members.isEmpty() || members.stream().noneMatch(r -> r.getId().equals(household.getHeadResidentId())))
+            throw conflict("INVALID_STATE", "Hộ phải có chủ hộ đang cư trú để ngừng hoạt động.");
+        members.forEach(this::unfinished);
+        Map<Long, String> before = snapshots(members, household);
+        members.forEach(Resident::deactivate);
+        household.close(c.effectiveOn());
+        residents.flush(); households.flush();
+        boolean first = true;
+        for (Resident member : members) {
+            append(c, member, household.getId(), null, actor, key, hash, before.get(member.getId()), snapshot(member, household), first);
+            first = false;
+        }
+        changes.flush();
+        return operation(key);
     }
 
     private ChangeView.Operation movement(ChangeRequests.Movement c, long actor, String key, String hash) {
@@ -166,13 +192,12 @@ public class ResidentChangeService {
         validateRelations(remaining, c.sourceHeadId(), c.sourceRelationships());
         validateRelations(moved, c.targetHeadId(), c.targetRelationships());
         moved.forEach(this::unfinished);
-        if (households.existsByCode(c.newHouseholdCode())) throw conflict("DUPLICATE_CODE", "Mã hộ đã tồn tại.");
         Apartment targetApartment = context.apartments.get(c.apartmentId());
         if (targetApartment.getStatus() != Apartment.Status.ACTIVE) throw conflict("INVALID_STATE", "Căn hộ đích đã ngừng sử dụng.");
         if (!households.findLockedByApartmentIdAndStatus(c.apartmentId(), Household.Status.ACTIVE).isEmpty())
             throw conflict("ACTIVE_HOUSEHOLD_EXISTS", "Căn hộ đích đã có hộ đang hoạt động.");
         Map<Long, String> before = snapshots(members, source);
-        Household target = households.saveAndFlush(new Household(c.newHouseholdCode(), c.apartmentId(), null));
+        Household target = households.saveAndFlush(new Household(codes.next(), c.apartmentId(), null));
         // Move the source FK off any departing head before changing resident membership.
         source.changeHead(c.sourceHeadId()); households.flush();
         for (Resident member : moved) member.moveTo(target.getId(), member.getRelationship());

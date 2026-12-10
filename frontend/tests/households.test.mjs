@@ -8,7 +8,7 @@ test('household and resident forms validate values before sending', () => {
     fullName: 'Nguyen Van A', dateOfBirth: '1990-02-28', gender: 'OTHER',
     identityNumber: '012345678901', relationship: 'CHILD',
   }), {})
-  assert.ok(validateHouseholdDraft({ code: 'bad code', apartmentId: '', note: 'x'.repeat(501) }).code)
+  assert.ok(validateHouseholdDraft({ code: '', apartmentId: '', note: 'x'.repeat(501) }).note)
   assert.ok(validateHouseholdDraft({ code: 'A1', apartmentId: '', note: '' }).apartmentId)
   for (const dateOfBirth of ['2025-02-30', '2099-01-01', '']) {
     assert.ok(validateResidentDraft({

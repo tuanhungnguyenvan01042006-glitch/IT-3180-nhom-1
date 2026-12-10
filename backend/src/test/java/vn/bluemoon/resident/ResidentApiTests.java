@@ -32,8 +32,7 @@ class ResidentApiTests {
     private final JsonMapper json = JsonMapper.builder().build();
 
     private Household household() {
-        Apartment apartment = apartments.saveAndFlush(new Apartment("RAPI-" + System.nanoTime(),
-                (short) 2, new java.math.BigDecimal("75.50")));
+        Apartment apartment = apartments.saveAndFlush(new Apartment("RAPI-" + System.nanoTime(), null, (short) 6, new java.math.BigDecimal("75.50")));
         return households.saveAndFlush(new Household("RHH-" + System.nanoTime(), apartment.getId(), null));
     }
 

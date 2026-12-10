@@ -31,7 +31,7 @@ class ResidentChangeRollbackTests extends ResidentWorkflowTestSupport {
         assertEquals(h[1], jdbc.queryForObject("SELECT head_resident_id FROM households WHERE id=?", String.class, h[0]));
         assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM residents WHERE household_id=?", Integer.class, h[0]));
         assertEquals("HEAD", jdbc.queryForObject("SELECT relationship FROM residents WHERE id=?", String.class, h[1]));
-        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM households WHERE code=?", Integer.class, code));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM households WHERE apartment_id=?", Integer.class, targetApartment));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM resident_changes WHERE from_household_id=?", Integer.class, h[0]));
     }
     @Test void failedAuditInsertRollsBackAddedResident() throws Exception {

@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành — hộ gia đình
+
+- Gộp danh sách nhân khẩu trùng lặp vào mục quản lý và thống nhất nhãn quan hệ với chủ hộ bằng tiếng Việt.
+
+- Mã hộ mới theo số thứ tự ngắn `H0001`, `H0002`, ...; bộ đếm được khóa trong giao dịch để tránh cấp trùng.
+
+- Mã hộ mới do backend tự sinh; CCCD chủ hộ bắt buộc khi tạo hộ, giữ nguyên dữ liệu cũ.
+
+- Cho phép ngừng hộ và các nhân khẩu đang cư trú cùng lúc, ghi lịch sử; khi căn hộ đã có hộ hoạt động, thông báo mã hộ đang sử dụng.
+
+- Thu gọn tra cứu; tạo hộ hoạt động cùng thông tin chủ hộ, chặn hộ hoạt động thứ hai tại cùng căn hộ và cho thêm nhân khẩu trong mục quản lý.
+- Thay đổi hợp đồng `POST /api/households`: yêu cầu thông tin `head`; không còn tạo hộ nháp mới bằng API này.
+
 Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi phát hành. Khi phát hành, chuyển các mục liên quan sang phiên bản và ngày phát hành đã xác nhận.
 
 ## Unreleased
@@ -19,6 +32,7 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 
 ### Bổ sung
 
+- Quản lý căn hộ bằng số căn hộ duy nhất; mã nội bộ tự sinh, tầng 6–30, diện tích 40–350 m²; hỗ trợ lọc số, tầng, diện tích và trạng thái.
 - Hoàn thiện T09/T10/T14: tra cứu hộ theo mã/chủ hộ/căn hộ, bộ lọc/phân trang ổn định, giao diện sửa/ngừng nhân khẩu phù hợp vòng đời hộ.
 - Hoàn thiện T19–T22: migration V8, hồ sơ tạm trú/tạm vắng, ngày mở/khoảng đóng, trạng thái theo giờ Việt Nam, chống overlap, kết thúc và hủy có lý do.
 - Hoàn thiện T15–T18: migration V9, actor từ account port, thêm/chuyển đến/chuyển đi/chuyển hộ/đổi chủ hộ/tách hộ, lịch sử trước/sau, optimistic versions và UUID idempotency. Mở rộng browser thật cho toàn bộ nghiệp vụ; [API](docs/api/Sprint_02_Resident_API.md), [bằng chứng và hướng dẫn](docs/planning/sprints/Sprint_02_Remaining_Report.md). Chưa nghiệm thu toàn Sprint hoặc triển khai production.

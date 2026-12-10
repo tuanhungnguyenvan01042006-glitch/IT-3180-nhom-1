@@ -1,5 +1,14 @@
 # Trạng thái dự án
 
+## Điều chỉnh tạo hộ — 2026-12-10
+
+- Mã hộ mới chuyển sang `H0001`, `H0002`, ... với bộ đếm trong V12; mã đã cấp không được tái sử dụng khi xóa hộ. Việc xóa dữ liệu hộ trên database thử nghiệm local là thao tác vận hành riêng, không nằm trong migration.
+
+- Tạo hộ mới không nhập mã: backend sinh mã duy nhất và yêu cầu CCCD chủ hộ gồm 12 chữ số. Không thay đổi mã hoặc CCCD của hộ cũ.
+
+- Đang phát triển trên `integration/sprint-01-02`: tra cứu hộ thu gọn; tạo hộ đang hoạt động cùng chủ hộ trong một giao dịch; thêm nhân khẩu từ màn hình quản lý qua API biến động. Một căn hộ không thể có hai hộ đang hoạt động.
+- Có thể ngừng toàn bộ hộ cùng nhân khẩu đang cư trú; thao tác ghi lý do và lịch sử biến động, yêu cầu xử lý hồ sơ cư trú chưa kết thúc trước. API tạo hộ đã thay đổi hợp đồng; hộ nháp cũ vẫn được giữ. Các kiểm thử cũ dùng API tạo hộ nháp cần cập nhật.
+
 Cập nhật lần cuối: 2026-12-09.
 
 ## Hoàn thiện 11 task Sprint 02 — 2026-12-09
@@ -38,6 +47,7 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Đang thực hiện
 
+- Đã cập nhật local quản lý căn hộ: số căn hộ thay mã nội bộ ở giao diện, mã tự sinh; giới hạn tầng 6–30, diện tích 40–350 m² và lọc theo số, tầng, diện tích, trạng thái. Hồi quy MySQL đạt 97/97 gồm browser; frontend 22/22, lint và build đạt. Database thử nghiệm local đã được làm sạch dữ liệu cư dân theo yêu cầu, giữ tài khoản và áp dụng V11; thay đổi còn chờ review. Trên database khác, V11 yêu cầu xử lý dữ liệu cũ ngoài giới hạn trước khi chạy.
 - Nhánh local `integration/sprint-01-02` tích hợp Sprint 1 dùng số điện thoại với Sprint 2 trên `main`; giữ migration căn hộ/cư dân V4–V9 và chuyển migration số điện thoại sang V10. Hồi quy MySQL tạm đạt 93/93, bao gồm browser và nâng cấp V9 lên V10; frontend đạt 21/21, lint và build. Cần review trước khi tích hợp vào `main`. Database đã áp dụng V4 số điện thoại từ nhánh Sprint 1 có lịch sử Flyway khác và cần kế hoạch chuyển dữ liệu riêng; không chạy trực tiếp nhánh tích hợp lên database đó.
 - Đang thực hiện [#29](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/29): thêm số điện thoại khi đăng ký và đăng nhập bằng số điện thoại; cần bổ sung số đã xác minh cho các tài khoản cũ trước khi đăng nhập.
 - Giao diện tài khoản đang được làm mới trên nhánh `feature/ui-enterprise-dashboard` theo hướng dẫn UI/UX: đã cập nhật đăng nhập, đăng ký, hồ sơ và quản lý tài khoản; frontend đã qua kiểm thử, lint và build. Chưa kiểm tra trực quan trên trình duyệt do công cụ truy cập trình duyệt không khả dụng.

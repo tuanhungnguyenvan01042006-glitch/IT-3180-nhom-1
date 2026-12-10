@@ -40,8 +40,7 @@ class HouseholdActivationRollbackTests {
 
     @Test
     void rollsBackHeadRelationWhenHouseholdWriteFails() throws Exception {
-        Apartment apartment = apartments.saveAndFlush(new Apartment("HH-ROLLBACK-" + System.nanoTime(),
-                (short) 2, new BigDecimal("75.50")));
+        Apartment apartment = apartments.saveAndFlush(new Apartment("HH-ROLLBACK-" + System.nanoTime(), null, (short) 6, new BigDecimal("75.50")));
         Household household = households.saveAndFlush(new Household("HH-RB-" + System.nanoTime(),
                 apartment.getId(), null));
         Resident resident = residents.saveAndFlush(new Resident(household.getId(), "Resident",

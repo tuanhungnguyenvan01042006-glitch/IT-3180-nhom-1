@@ -38,7 +38,7 @@ export type ResidentPage = {
   totalElements: number
   totalPages: number
 }
-export type HouseholdDraft = { code: string; apartmentId: string; note: string }
+export type HouseholdDraft = { apartmentId: string; note: string }
 export type HouseholdFilters = { code: string; headName: string; apartmentCode: string; status: string }
 export type ResidentDraft = {
   fullName: string
@@ -50,8 +50,6 @@ export type ResidentDraft = {
 
 export function validateHouseholdDraft(draft: HouseholdDraft): Record<string, string> {
   const errors: Record<string, string> = {}
-  if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/.test(draft.code.trim()))
-    errors.code = 'Mã hộ gồm 1–32 ký tự chữ, số hoặc dấu gạch ngang.'
   if (!draft.apartmentId) errors.apartmentId = 'Chọn căn hộ đang sử dụng.'
   if (draft.note.trim().length > 500) errors.note = 'Ghi chú không được quá 500 ký tự.'
   return errors
@@ -90,10 +88,10 @@ export const householdApi = {
   },
   get: (id: string, signal?: AbortSignal) =>
     request<Household>(`/api/households/${encodeURIComponent(id)}`, 'GET', undefined, signal),
-  create: (draft: HouseholdDraft) => request<Household>('/api/households', 'POST', {
-    code: draft.code.trim(),
+  create: (draft: HouseholdDraft, head: ResidentDraft) => request<Household>('/api/households', 'POST', {
     apartmentId: draft.apartmentId,
     note: draft.note.trim() || null,
+    head: { fullName: head.fullName.trim(), dateOfBirth: head.dateOfBirth, gender: head.gender, identityNumber: head.identityNumber.trim() || null },
   }),
   update: (household: Household, apartmentId: string, note: string) =>
     request<Household>(`/api/households/${encodeURIComponent(household.id)}`, 'PUT', {

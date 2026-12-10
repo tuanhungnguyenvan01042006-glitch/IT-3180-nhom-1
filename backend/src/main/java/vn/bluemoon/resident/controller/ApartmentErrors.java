@@ -22,7 +22,7 @@ public class ApartmentErrors {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     ResponseEntity<Error> missing() { return reply(HttpStatus.BAD_REQUEST,"VALIDATION_ERROR","Thiếu tham số bắt buộc.",List.of()); }
     @ExceptionHandler(DataIntegrityViolationException.class)
-    ResponseEntity<Error> integrity() { return reply(HttpStatus.CONFLICT,"DUPLICATE_CODE","Mã căn hộ đã tồn tại hoặc dữ liệu đang được tham chiếu.",List.of()); }
+    ResponseEntity<Error> integrity() { return reply(HttpStatus.CONFLICT,"DATA_CONFLICT","Số căn hộ đã tồn tại hoặc dữ liệu không hợp lệ.",List.of()); }
     @ExceptionHandler({OptimisticLockingFailureException.class,PessimisticLockingFailureException.class})
     ResponseEntity<Error> concurrent() { return reply(HttpStatus.CONFLICT,"STALE_VERSION","Dữ liệu đang thay đổi. Vui lòng tải lại.",List.of()); }
     private ResponseEntity<Error> reply(HttpStatus status,String code,String message,List<ApartmentException.FieldError> fields) {
