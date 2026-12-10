@@ -26,12 +26,13 @@ class AccountSecurityTests {
         return client.send(HttpRequest.newBuilder(URI.create(path(endpoint))).header("Content-Type", "application/json").header("X-CSRF-TOKEN", token).method(method, HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
     }
     long create(String username, String status, String role) {
-        jdbc.update("INSERT INTO users (username, full_name, password_hash, status) VALUES (?, ?, ?, ?)", username, "Test", new BCryptPasswordEncoder().encode("password123"), status);
+        jdbc.update("INSERT INTO users (username, full_name, password_hash, status, phone_number) VALUES (?, ?, ?, ?, ?)", username, "Test", new BCryptPasswordEncoder().encode("password123"), status, phone(username));
         long id = jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
         if (role != null) jdbc.update("INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = ?", id, role);
         return id;
     }
-    String login(String name, String password) { return "{\"username\":\"" + name + "\",\"password\":\"" + password + "\"}"; }
+    String phone(String name) { return String.format("%010d", Integer.toUnsignedLong(name.hashCode())); }
+    String login(String name, String password) { return "{\"phoneNumber\":\"" + (name.equals("' OR 1=1 --") ? name : phone(name)) + "\",\"password\":\"" + password + "\"}"; }
     @Test void passwordRejectionsExplainTheProblemWithoutChangingCredentials() throws Exception {
         String name = "pw" + UUID.randomUUID().toString().replace("-", "");
         long id = create(name, "ACTIVE", "MANAGER");
@@ -67,16 +68,21 @@ class AccountSecurityTests {
         assertEquals(401, change(anonymous, "/api/auth/login", "POST", login(pending, "password123")).statusCode());
         assertEquals(401, change(anonymous, "/api/auth/login", "POST", login(noRole, "password123")).statusCode());
         assertEquals(401, change(manager, "/api/auth/login", "POST", login(member, "wrongpass")).statusCode());
+        assertEquals(400, change(manager, "/api/auth/login", "POST", "{\"username\":\"" + member + "\",\"password\":\"password123\"}").statusCode());
         assertEquals(401, change(manager, "/api/auth/login", "POST", login("' OR 1=1 --", "password123")).statusCode());
         String oldSession = ((CookieManager) manager.cookieHandler().orElseThrow()).getCookieStore().getCookies().stream().filter(c -> c.getName().equals("JSESSIONID")).findFirst().orElseThrow().getValue();
         assertEquals(200, change(manager, "/api/auth/login", "POST", login(member, "password123")).statusCode());
+        assertTrue(get(manager, "/api/account/me").body().contains("\"phone_number\":\"" + phone(member) + "\""));
+        assertFalse(get(manager, "/api/account/me").body().contains(phone(admin)));
         String newSession = ((CookieManager) manager.cookieHandler().orElseThrow()).getCookieStore().getCookies().stream().filter(c -> c.getName().equals("JSESSIONID")).findFirst().orElseThrow().getValue();
         assertNotEquals(oldSession, newSession);
         assertEquals(200, change(secondSession, "/api/auth/login", "POST", login(member, "password123")).statusCode());
         assertEquals(403, get(manager, "/api/admin/users").statusCode());
         assertEquals(403, change(manager, "/api/admin/users/" + memberId, "PUT", "{\"status\":\"ACTIVE\",\"roles\":[\"ADMIN\"]}").statusCode());
         assertEquals(403, manager.send(HttpRequest.newBuilder(URI.create(path("/api/account/me"))).header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString("{\"fullName\":\"CSRF\"}")).build(), HttpResponse.BodyHandlers.ofString()).statusCode());
-        assertEquals(200, change(manager, "/api/account/me", "PUT", "{\"fullName\":\"New Name\"}").statusCode());
+        var updatedProfile = change(manager, "/api/account/me", "PUT", "{\"fullName\":\"New Name\"}");
+        assertEquals(200, updatedProfile.statusCode());
+        assertTrue(updatedProfile.body().contains("\"phone_number\":\"" + phone(member) + "\""));
         assertTrue(get(manager, "/api/account/me").body().contains("New Name"));
         assertFalse(get(manager, "/api/account/me").body().contains("password"));
         assertEquals(400, change(manager, "/api/account/password", "POST", "{\"currentPassword\":\"incorrect\",\"newPassword\":\"newpassword123\"}").statusCode());

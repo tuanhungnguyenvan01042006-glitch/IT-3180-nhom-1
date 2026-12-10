@@ -2,6 +2,14 @@
 
 Ghi các quyết định kiến trúc hoặc nghiệp vụ có ảnh hưởng lâu dài. Với mỗi quyết định mới, nêu ngày, trạng thái, bối cảnh, lựa chọn và hệ quả; dẫn Issue/PR hoặc tài liệu liên quan nếu có. Khi thay thế một quyết định, giữ lại lịch sử và liên kết đến quyết định mới.
 
+## Thứ tự migration khi tích hợp Sprint 1 và Sprint 2
+
+- **Ngày ghi nhận:** 2026-12-10
+- **Trạng thái:** Đề xuất trên nhánh tích hợp, chờ review.
+- **Bối cảnh:** Nhánh Sprint 1 dùng V4 cho số điện thoại; `main` đã dùng V4–V9 cho căn hộ và cư dân.
+- **Quyết định:** Giữ nguyên các migration V4–V9 của `main`, đưa thay đổi số điện thoại vào V10 và luôn nạp hai thư mục migration theo cùng thứ tự.
+- **Hệ quả:** Có thể kiểm thử database sạch và nâng cấp từ chuỗi của `main`. Database đã áp dụng V4 số điện thoại không dùng chung lịch sử Flyway và cần kế hoạch chuyển dữ liệu riêng; không tự sửa lịch sử, xóa dữ liệu hay chạy repair.
+
 ## Định danh và bảo vệ mật khẩu đăng ký
 
 - **Ngày ghi nhận:** 2026-12-09

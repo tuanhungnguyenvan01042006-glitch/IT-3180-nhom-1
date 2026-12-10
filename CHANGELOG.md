@@ -13,6 +13,7 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 
 ### Tích hợp
 
+- Kết hợp giao diện và đăng nhập bằng số điện thoại với các màn hình và API cư dân; thống nhất V4–V9 cho Sprint 2 và V10 cho số điện thoại. Database đã dùng V4 số điện thoại cần được chuyển đổi theo kế hoạch riêng trước khi nâng cấp.
 - Nối quyền quản lý cư dân với session thật Sprint 1: `ADMIN`/`MANAGER` đọc/ghi, `ACCOUNTANT` bị từ chối; profile `apartments` bật API/dữ liệu và migration V1–V7. Khôi phục điều hướng Sprint 2, dùng chung client cookie/CSRF, xử lý hết phiên và phản hồi rỗng của API tài khoản. Thêm kiểm thử auth thật, browser CRUD và script khởi động local; xem [báo cáo tích hợp](docs/planning/sprints/Sprint_02_Integration_Report.md).
 - Giải quyết 6 vùng conflict khi đưa `origin/sprint-01` vào `feature/sprint-02`, giữ Incoming Change và bảo toàn nội dung ngoài conflict. Lượt kiểm tra ngay sau merge còn lỗi; [báo cáo merge](docs/planning/sprints/Sprint_02_Merge_Report.md) giữ bằng chứng lịch sử trước đợt sửa tích hợp bên trên. Chưa commit merge.
 
@@ -22,6 +23,10 @@ Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi
 - Hoàn thiện T19–T22: migration V8, hồ sơ tạm trú/tạm vắng, ngày mở/khoảng đóng, trạng thái theo giờ Việt Nam, chống overlap, kết thúc và hủy có lý do.
 - Hoàn thiện T15–T18: migration V9, actor từ account port, thêm/chuyển đến/chuyển đi/chuyển hộ/đổi chủ hộ/tách hộ, lịch sử trước/sau, optimistic versions và UUID idempotency. Mở rộng browser thật cho toàn bộ nghiệp vụ; [API](docs/api/Sprint_02_Resident_API.md), [bằng chứng và hướng dẫn](docs/planning/sprints/Sprint_02_Remaining_Report.md). Chưa nghiệm thu toàn Sprint hoặc triển khai production.
 
+- Hiển thị số điện thoại đăng nhập ở hồ sơ cá nhân thay cho tên đăng nhập; số điện thoại hiện chỉ đọc.
+- Thêm ảnh nền chung cư làm mờ và giản lược phần giới thiệu trên màn hình đăng nhập, đăng ký.
+- Bổ sung số điện thoại duy nhất khi đăng ký và dùng số điện thoại để đăng nhập; tài khoản cũ cần được cập nhật số điện thoại.
+- Cập nhật giao diện đăng nhập, đăng ký, hồ sơ và quản lý tài khoản theo phong cách quản trị BlueMoon; bổ sung xác nhận trước khi thay đổi quyền.
 - Bổ sung kiểm thử bảo mật tài khoản, CSRF và render tên người dùng; ghi báo cáo phạm vi và các rủi ro còn lại.
 - Đăng nhập, đăng xuất, quản lý tài khoản theo vai trò, cập nhật hồ sơ và đổi mật khẩu; bảo vệ phiên và CSRF.
 - Giao diện đăng ký kết nối API, kiểm tra thông tin và hiển thị trạng thái chờ Admin phê duyệt.

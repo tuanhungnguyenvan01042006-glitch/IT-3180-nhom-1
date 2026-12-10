@@ -20,7 +20,8 @@ public class RegistrationService {
         }
         String username = request.username().toLowerCase(Locale.ROOT);
         if (users.existsByUsername(username)) throw new DuplicateUsernameException();
-        User user = new User(username, request.fullName().trim(), encoder.encode(request.password()));
+        if (users.existsByPhoneNumber(request.phoneNumber())) throw new DuplicatePhoneNumberException();
+        User user = new User(username, request.fullName().trim(), request.phoneNumber(), encoder.encode(request.password()));
         return users.saveAndFlush(user).getId();
     }
 }

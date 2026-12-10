@@ -1,4 +1,4 @@
-export type Registration = { username: string; fullName: string; password: string }
+export type Registration = { username: string; fullName: string; phoneNumber: string; password: string }
 
 export async function registerAccount(data: Registration): Promise<void> {
   try {

@@ -32,10 +32,11 @@ class ApartmentBrowserTests {
     private Map<String, String> account(String role, String status) {
         String username = "browser" + UUID.randomUUID().toString().replace("-", "");
         String password = UUID.randomUUID().toString();
-        jdbc.update("INSERT INTO users(username,full_name,password_hash,status) VALUES (?,?,?,?)",
-                username, "Browser integration test", new BCryptPasswordEncoder().encode(password), status);
+        String phoneNumber = String.format("%010d", Integer.toUnsignedLong(username.hashCode()));
+        jdbc.update("INSERT INTO users(username,full_name,password_hash,status,phone_number) VALUES (?,?,?,?,?)",
+                username, "Browser integration test", new BCryptPasswordEncoder().encode(password), status, phoneNumber);
         jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username=? AND r.name=?", username, role);
-        return Map.of("username", username, "password", password);
+        return Map.of("phoneNumber", phoneNumber, "password", password);
     }
 
     @Test void browserCrudAgainstRealBackendAndDatabase() throws Exception {

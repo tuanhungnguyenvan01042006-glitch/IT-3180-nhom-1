@@ -73,9 +73,9 @@ try {
   const screenshot = async name => { const value = await call('Page.captureScreenshot', { format: 'png' }); await writeFile(join(artifacts, name), Buffer.from(value.data, 'base64')) }
   const api = (path, method = 'GET', body) => evaluate(`(async()=>{const headers={'Content-Type':'application/json'};if('${method}'!=='GET'){const csrf=await fetch('/api/auth/csrf').then(r=>r.json());headers[csrf.headerName]=csrf.token}const response=await fetch(${JSON.stringify(path)},{method:'${method}',headers,body:${body === undefined ? 'undefined' : JSON.stringify(JSON.stringify(body))}});const text=await response.text();return {status:response.status,value:text?JSON.parse(text):null}})()`)
   const login = async role => {
-    await wait(`!!document.querySelector('#login-name')`)
-    await fill('#login-name', accounts[role].username); await fill('#login-password', accounts[role].password)
-    await evaluate(`document.querySelector('#login-name').form.querySelector('button').click()`)
+    await wait(`!!document.querySelector('#login-phone')`)
+    await fill('#login-phone', accounts[role].phoneNumber); await fill('#login-password', accounts[role].password)
+    await evaluate(`document.querySelector('#login-phone').form.querySelector('button').click()`)
   }
   const openApartments = async () => {
     await click('Căn hộ')
@@ -100,7 +100,7 @@ try {
   await fill('#current-password', accounts.manager.password)
   await fill('#new-password', changedPassword)
   await evaluate(`document.querySelector('#current-password').form.querySelector('button').click()`)
-  await wait(`!!document.querySelector('#login-name') && document.body.innerText.includes('Đã đổi mật khẩu.')`)
+  await wait(`!!document.querySelector('#login-phone') && document.body.innerText.includes('Đã đổi mật khẩu.')`)
   accounts.manager.password = changedPassword
   await login('manager')
   await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
@@ -256,17 +256,17 @@ try {
 
   // End the real session outside the app, then trigger the shared client's 401 handling.
   assert.equal((await api('/api/auth/logout', 'POST', {})).status, 200)
-  await click('Căn hộ'); await wait(`!!document.querySelector('#login-name')`)
+  await click('Căn hộ'); await wait(`!!document.querySelector('#login-phone')`)
   await login('accountant'); await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
   assert.equal(await evaluate(`!!document.querySelector('[aria-label="Điều hướng dân cư"]')`), false)
   assert.equal((await api('/api/apartments')).status, 403)
   assert.equal((await api('/api/households')).status, 403)
   assert.equal((await api('/api/residents?householdId=' + household.id)).status, 403)
-  await click('Đăng xuất'); await wait(`!!document.querySelector('#login-name')`)
+  await click('Đăng xuất'); await wait(`!!document.querySelector('#login-phone')`)
   for (const role of ['pending', 'locked']) {
     await login(role)
     await wait(`document.querySelector('[role="alert"]')?.textContent.includes('chưa được cấp quyền')`)
-    assert.ok(await evaluate(`!!document.querySelector('#login-name')`))
+    assert.ok(await evaluate(`!!document.querySelector('#login-phone')`))
   }
   await login('admin'); await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
   await openApartments(); await click('Quản lý tài khoản')

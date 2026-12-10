@@ -3,7 +3,6 @@ package vn.bluemoon.account;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -24,23 +23,23 @@ class AccountController {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     AccountController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    record Login(@NotBlank @Size(max=50) String username, @NotBlank @Size(max=72) String password) { @Override public String toString() { return "Login[redacted]"; } }
+    record Login(@NotBlank @Size(max=15) String phoneNumber, @NotBlank @Size(max=72) String password) { @Override public String toString() { return "Login[redacted]"; } }
     record Profile(@NotBlank @Size(max=100) String fullName) {}
     record PasswordChange(@NotBlank @Size(max=72) String currentPassword, @NotBlank @Size(min=8, max=72) String newPassword) { @Override public String toString() { return "PasswordChange[redacted]"; } }
     record AdminUpdate(@NotBlank String status, List<String> roles) {}
-    record Credentials(long id, String hash, String status, long version) {}
+    record Credentials(long id, String username, String hash, String status, long version) {}
 
     @GetMapping("/auth/csrf") Map<String, String> csrf(CsrfToken token) { return Map.of("token", token.getToken(), "headerName", token.getHeaderName()); }
 
     @PostMapping("/auth/login")
     Map<String, Object> login(@Valid @RequestBody Login input, HttpServletRequest req) {
-        var found = jdbc.query("SELECT id, password_hash, status, auth_version FROM users WHERE username = ?", (rs,n) -> new Credentials(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4)), input.username().toLowerCase(Locale.ROOT));
+        var found = jdbc.query("SELECT id, username, password_hash, status, auth_version FROM users WHERE phone_number = ?", (rs,n) -> new Credentials(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getLong(5)), input.phoneNumber());
         if (found.isEmpty() || input.password().getBytes(StandardCharsets.UTF_8).length > 72 || !encoder.matches(input.password(), found.get(0).hash()) || !found.get(0).status().equals("ACTIVE") || roles(found.get(0).id()).isEmpty()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không hợp lệ hoặc tài khoản chưa được cấp quyền.");
         var session = req.getSession(true);
         req.changeSessionId();
         session.setAttribute(AccountSecurity.USER_ID, found.get(0).id());
         session.setAttribute(AccountSecurity.VERSION, found.get(0).version());
-        return profile(input.username().toLowerCase(Locale.ROOT));
+        return profile(found.get(0).username());
     }
 
     @PostMapping("/auth/logout") void logout(HttpServletRequest req) { var session = req.getSession(false); if (session != null) session.invalidate(); }
@@ -78,7 +77,11 @@ class AccountController {
     }
     private List<String> roles(long id) { return jdbc.query("SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = ? ORDER BY r.name", (rs,n) -> rs.getString(1), id); }
     private Map<String,Object> profile(String username) {
-        var result = jdbc.queryForObject("SELECT id, username, full_name, status FROM users WHERE username = ?", (rs,n) -> accountRow(rs), username);
+        var result = jdbc.queryForObject("SELECT id, username, full_name, status, phone_number FROM users WHERE username = ?", (rs,n) -> {
+            var account = accountRow(rs);
+            account.put("phone_number", rs.getString("phone_number"));
+            return account;
+        }, username);
         if (result == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         result.put("roles", roles(((Number) result.get("id")).longValue()));
         return result;

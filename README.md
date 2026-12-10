@@ -35,11 +35,17 @@ Nếu PowerShell 5 chạy Maven Wrapper gặp lỗi `.Target[0]` null, có thể
 
 ## API đăng ký tài khoản
 
-Gửi `POST /api/accounts/register` với JSON gồm `username`, `fullName`, `password`. Tên đăng nhập dài 3–50 ký tự ASCII chữ, số, dấu chấm hoặc gạch dưới và được lưu chữ thường; họ tên không rỗng, tối đa 100 ký tự; mật khẩu từ 8 ký tự, tối đa 72 byte UTF-8. Thành công trả `201` với `id` và `status: PENDING`; dữ liệu không hợp lệ trả `400`, tên đăng nhập đã tồn tại trả `409`. Tài khoản mới không có vai trò và cần Admin kích hoạt, cấp quyền.
+Gửi `POST /api/accounts/register` với JSON gồm `username`, `fullName`, `phoneNumber`, `password`. Số điện thoại bắt buộc, gồm 10–15 chữ số và không trùng tài khoản khác. Tên đăng nhập dài 3–50 ký tự ASCII chữ, số, dấu chấm hoặc gạch dưới và được lưu chữ thường; họ tên không rỗng, tối đa 100 ký tự; mật khẩu từ 8 ký tự, tối đa 72 byte UTF-8. Thành công trả `201` với `id` và `status: PENDING`; dữ liệu không hợp lệ trả `400`, tên đăng nhập hoặc số điện thoại đã tồn tại trả `409`. Tài khoản mới không có vai trò và cần Admin kích hoạt, cấp quyền.
 
 ## Xác thực và quản lý tài khoản
 
-Các API dùng phiên cookie cùng origin. Lấy `GET /api/auth/csrf`, gửi giá trị `token` qua header được chỉ định (`X-CSRF-TOKEN`) cùng cookie phiên cho mỗi yêu cầu thay đổi dữ liệu, kể cả đăng ký và đăng nhập. `POST /api/auth/login` nhận `username`, `password`; `POST /api/auth/logout` kết thúc phiên. `GET`/`PUT /api/account/me` xem hoặc cập nhật `fullName`; `POST /api/account/password` nhận `currentPassword`, `newPassword` và yêu cầu đăng nhập lại sau khi đổi. Chỉ `ADMIN` có quyền `GET /api/admin/users` và `PUT /api/admin/users/{id}` với `status` và danh sách `roles`. Trạng thái là `PENDING`, `ACTIVE`, `LOCKED`; tài khoản `ACTIVE` phải có ít nhất một vai trò. Admin không tự sửa trạng thái hay vai trò của chính mình.
+Các API dùng phiên cookie cùng origin. Lấy `GET /api/auth/csrf`, gửi giá trị `token` qua header được chỉ định (`X-CSRF-TOKEN`) cùng cookie phiên cho mỗi yêu cầu thay đổi dữ liệu, kể cả đăng ký và đăng nhập. `POST /api/auth/login` nhận `phoneNumber`, `password`; `POST /api/auth/logout` kết thúc phiên. `GET`/`PUT /api/account/me` xem hoặc cập nhật `fullName`; `POST /api/account/password` nhận `currentPassword`, `newPassword` và yêu cầu đăng nhập lại sau khi đổi. Chỉ `ADMIN` có quyền `GET /api/admin/users` và `PUT /api/admin/users/{id}` với `status` và danh sách `roles`. Trạng thái là `PENDING`, `ACTIVE`, `LOCKED`; tài khoản `ACTIVE` phải có ít nhất một vai trò. Admin không tự sửa trạng thái hay vai trò của chính mình.
+
+Các tài khoản tạo trước migration V10 giữ nguyên dữ liệu nhưng chưa có số điện thoại, vì vậy chưa thể đăng nhập sau khi cập nhật. Người quản trị cơ sở dữ liệu cần xác minh danh tính và bổ sung số điện thoại hợp lệ, duy nhất cho từng tài khoản; không tự gán số điện thoại chưa được xác minh.
+
+**Lưu ý tích hợp:** nhánh Sprint 1 trước tích hợp đã dùng V4 cho số điện thoại, còn nhánh Sprint 2 dùng V4 cho căn hộ. Chuỗi tích hợp giữ V4–V9 của Sprint 2 và thêm số điện thoại ở V10. Database đã áp dụng V4 số điện thoại từ nhánh cũ không tương thích với lịch sử này: không chạy trực tiếp, không dùng `repair`, `clean` hoặc sửa lịch sử Flyway. Cần sao lưu và xây dựng, kiểm thử kế hoạch chuyển dữ liệu riêng trước khi sử dụng; liên hệ nhóm phụ trách database. Việc nâng cấp database đã có V4–V9 của Sprint 2 và việc tạo database sạch phải được kiểm thử trước khi triển khai.
+
+Thông tin hồ sơ của tài khoản đang đăng nhập trả thêm `phone_number` để hiển thị số điện thoại; trường này hiện chỉ đọc trên giao diện hồ sơ.
 
 Các vai trò hiện có là `ADMIN`, `ACCOUNTANT`, `MANAGER`. Quản trị tài khoản chỉ dành cho `ADMIN`; quản lý căn hộ/hộ/nhân khẩu dành cho `ADMIN` và `MANAGER`, `ACCOUNTANT` bị từ chối đọc/ghi. Thay đổi trạng thái hoặc vai trò, và đổi mật khẩu, làm vô hiệu phiên hiện có. Khi triển khai HTTPS, đặt `SESSION_COOKIE_SECURE=true` và cấu hình proxy cùng origin.
 

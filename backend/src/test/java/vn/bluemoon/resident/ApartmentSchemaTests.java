@@ -41,6 +41,7 @@ class ApartmentSchemaTests {
         try (var c = pool.getConnection(); var s = c.createStatement()) {
             s.execute("INSERT INTO residence_records(resident_id,household_id,type,start_date,created_at,updated_at) SELECT r.id,r.household_id,'TEMPORARY_STAY','2026-01-01',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM residents r WHERE identity_number='000000000099'");
         }
+        assertEquals(1, Flyway.configure().dataSource(pool).locations(locations).target("9").load().migrate().migrationsExecuted);
         var flyway = Flyway.configure().dataSource(pool).locations(locations).load();
         assertEquals(1, flyway.migrate().migrationsExecuted);
         flyway.validate();
@@ -49,9 +50,9 @@ class ApartmentSchemaTests {
             try (var rs = s.executeQuery("SELECT r.full_name,rr.end_date FROM residents r JOIN residence_records rr ON rr.resident_id=r.id WHERE identity_number='000000000099'")) {
                 assertTrue(rs.next()); assertEquals("Pre V8 resident", rs.getString(1)); assertNull(rs.getDate(2));
             }
-            try (var rs = s.executeQuery("SELECT status,password_hash,auth_version FROM users WHERE username='upgrade_account'")) {
+            try (var rs = s.executeQuery("SELECT status,password_hash,auth_version,phone_number FROM users WHERE username='upgrade_account'")) {
                 assertTrue(rs.next()); assertEquals("PENDING",rs.getString(1));
-                assertEquals("preserved-hash",rs.getString(2)); assertEquals(0,rs.getLong(3));
+                assertEquals("preserved-hash",rs.getString(2)); assertEquals(0,rs.getLong(3)); assertNull(rs.getString(4));
             }
             try (var rs = s.executeQuery("SELECT area FROM apartments WHERE code='UPGRADE-APARTMENT'")) {
                 assertTrue(rs.next()); assertEquals(new java.math.BigDecimal("75.50"),rs.getBigDecimal(1));
