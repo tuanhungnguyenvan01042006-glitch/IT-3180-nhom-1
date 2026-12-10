@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+### Sprint 03 — khoản thu và kiểm thử
+
+- Hoàn thiện cấu hình loại phí, kỳ thu bắt buộc và đóng góp tự nguyện, xem trước và phát hành theo hộ, quản lý khoản thu và in thông báo; sửa URL của các thao tác giao diện.
+- Phí quản lý mặc định 7.000 đồng/m², không áp đặt mức tối thiểu ngoài yêu cầu. Tranh chấp khóa trả 409; bổ sung kiểm thử rollback và xác nhận đồng thời.
+
 ## Chưa phát hành — hộ gia đình
 
 - Gộp danh sách nhân khẩu trùng lặp vào mục quản lý và thống nhất nhãn quan hệ với chủ hộ bằng tiếng Việt.
@@ -16,6 +21,11 @@
 Các thay đổi đáng chú ý được ghi dưới `Unreleased` cho đến khi phát hành. Khi phát hành, chuyển các mục liên quan sang phiên bản và ngày phát hành đã xác nhận.
 
 ## Unreleased
+
+### Bổ sung
+
+- Cấu hình loại phí, tạo khoản thu tháng và đợt đóng góp tự nguyện theo US11–US13.
+- Xem trước và phát hành khoản phải thu theo hộ; tra cứu, quản lý khoản thu chưa phát hành và in thông báo.
 
 ### Thay đổi
 

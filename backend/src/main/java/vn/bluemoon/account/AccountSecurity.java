@@ -27,6 +27,7 @@ class AccountSecurity {
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/accounts/register", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/fees", "/api/fees/**").hasAnyRole("ADMIN", "MANAGER")
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.authenticationEntryPoint((req, res, ex) -> res.sendError(401)))
             .addFilterBefore(new SessionAccountFilter(jdbc), AnonymousAuthenticationFilter.class)

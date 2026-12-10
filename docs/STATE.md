@@ -1,5 +1,11 @@
 # Trạng thái dự án
 
+## Sprint 03 — nhánh sprint03, 2026-12-10
+
+- Đã triển khai US11–US16: cấu hình loại phí, tạo khoản bắt buộc/tự nguyện, xem trước và phát hành theo hộ ACTIVE, lưu snapshot, lọc, sửa/xóa khoản nháp và in thông báo. Khoản đã phát hành bị khóa sửa/xóa; khoản tự nguyện không tạo công nợ. Hợp đồng tại [API Sprint 03](api/Sprint_03_Fee_API.md).
+- Kiểm thử tập trung H2 và MySQL 8.4 cô lập bao gồm tính phí, snapshot, trùng kỳ, rollback và hai yêu cầu phát hành đồng thời; nâng cấp V13→V15 và bảo toàn dữ liệu đạt trên MySQL. Frontend 23 kiểm thử, lint và build đạt. Kiểm thử Edge headless dùng phiên và backend thật cho luồng khoản thu.
+- Đã đối chiếu GitHub Project/Issues: chưa có Issue Sprint 03; chưa review độc lập. Theo yêu cầu chỉ chạy kiểm thử cần thiết; regression backend toàn bộ không chạy lại, các lỗi kiểm thử hộ cũ vẫn ghi bên dưới. Tiếp theo: review và tích hợp nhánh trước khi triển khai; Sprint 04 có thể tiếp tục dựa trên hợp đồng khoản phải thu.
+
 ## Database phát triển local — 2026-12-10
 
 - Máy này dùng MySQL riêng `bluemoon-dev-mysql` tại `127.0.0.1:13317`, volume `bluemoon_dev_mysql`; schema sạch đã chạy V1–V13 và có hai vai trò `ADMIN`, `MANAGER`. Backend profile `apartments` và frontend đã trả HTTP 200 qua proxy.
