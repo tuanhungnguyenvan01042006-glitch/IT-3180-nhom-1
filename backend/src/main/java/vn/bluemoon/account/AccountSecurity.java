@@ -29,6 +29,7 @@ class AccountSecurity {
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/fees", "/api/fees/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/payments", "/api/payments/**").hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers("/api/statistics", "/api/statistics/**").hasAnyRole("ADMIN", "MANAGER")
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors.authenticationEntryPoint((req, res, ex) -> res.sendError(401)))
             .addFilterBefore(new SessionAccountFilter(jdbc), AnonymousAuthenticationFilter.class)

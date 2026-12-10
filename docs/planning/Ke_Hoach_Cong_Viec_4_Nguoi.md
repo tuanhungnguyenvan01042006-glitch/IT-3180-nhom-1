@@ -262,9 +262,9 @@
 - **S05-T14** — Giao diện thống kê dân cư.
 #### Sprint 5 — US28 – Xuất báo cáo
 
-- **S05-T15** — Xây dựng chức năng xuất Excel.
-- **S05-T16** — Xuất danh sách công nợ và đóng góp.
-- **S05-T17** — Xuất báo cáo nhân khẩu theo quyền hạn.
+- [x] **S05-T15** — Xây dựng chức năng xuất Excel — IMPLEMENTED — NOT TESTED.
+- [x] **S05-T16** — Xuất danh sách công nợ và đóng góp — IMPLEMENTED — NOT TESTED.
+- [x] **S05-T17** — Xuất báo cáo nhân khẩu theo quyền hạn — IMPLEMENTED — NOT TESTED.
 #### Sprint 5 — Kiểm thử chung của Sprint
 
 - **S05-T18** — Kiểm thử: Đối chiếu số liệu với MySQL, khoảng thời gian, dữ liệu rỗng, không tính trùng giao dịch, kiểm tra file xuất.

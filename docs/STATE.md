@@ -1,5 +1,46 @@
 # Trạng thái dự án
 
+## Sprint 05 — Xác minh local, 2026-12-11
+
+- S05-T01–T18 đã triển khai và **VERIFIED LOCAL**; phần đóng góp tự nguyện T08/T16 đã có nguồn giao dịch thực, thống kê/lịch sử theo hộ và Excel, không tạo công nợ. Các mục Phase bên dưới giữ trạng thái lịch sử.
+- V18 mở rộng nguồn trong sổ payment chung; phát hành đợt tự nguyện, ghi nhận/điều chỉnh/hủy dùng phiên/quyền/audit hiện có. Sửa lỗi SQL ghép điều kiện, ngày UTC+7, lặp nhân khẩu, tìm kiếm literal và precision/CellStyle Excel.
+- MySQL 8.4 cô lập **10/10 PASS** gồm integration, Edge headless và nâng cấp V17→V18; frontend **23/23 PASS**, lint/build PASS. H2 không qua migration V17 sẵn có; không sửa lịch sử migration. Bằng chứng/phạm vi tại [báo cáo nghiệm thu local](planning/sprints/Sprint_05_Acceptance_Report.md).
+- Đã sao lưu database local và khởi động lại backend với schema V18; 8 API thống kê/Excel qua frontend trả HTTP 200 bằng phiên Admin thật. Frontend tiếp tục tại `http://localhost:5173`.
+- **Không commit/push/merge theo yêu cầu.** Chưa review độc lập hoặc xác minh/cập nhật GitHub Issue/Project; tiếp theo là review diff và quy trình GitHub khi người dùng cho phép. Không coi kiểm thử local là GitHub Done hoặc phát hành v1.0.
+
+## Sprint 05 — Phase 05, 2026-12-10
+
+- S05-T15–T17: **IMPLEMENTED — NOT TESTED**. Đã bổ sung cơ chế xuất `.xlsx` bằng Apache POI, API công nợ/đóng góp/nhân khẩu và nút xuất tại ba trang thống kê phù hợp.
+- Báo cáo công nợ dùng bộ lọc và nguồn số liệu cùng trang thống kê; báo cáo nhân khẩu không xuất CCCD/giấy tờ và có sheet nhân khẩu/biến động theo quyền/backend. Đóng góp tự nguyện không có nguồn giao dịch theo hộ nên file ghi rõ dữ liệu chưa theo dõi thay vì tạo số giả.
+- Backend compile, frontend lint/build đạt. Không viết/chạy test; chưa xác minh file Excel, HTTP download, MySQL, quyền runtime hoặc trình duyệt. S05-T18 PENDING. Xem [báo cáo Phase 05](planning/sprints/Sprint_05_Phase_05_Report.md) và [API xuất Excel](api/Sprint_05_Excel_Export_API.md).
+
+## Sprint 05 — Phase 04, 2026-12-10
+
+- S05-T01–T03: **IMPLEMENTED — NOT TESTED**. Tích hợp Dashboard vào điều hướng hiện có; API `/api/statistics/dashboard` tổng hợp các service khoản thu bắt buộc, xu hướng thời gian và dân cư.
+- KPI gồm hộ/cư dân hiện tại, tổng phải thu bắt buộc, đã thu hợp lệ và còn thiếu. Biểu đồ gồm tình hình thanh toán, xu hướng phải thu/đã thu, phân bố giới tính/độ tuổi; kèm chỉ số tạm trú/tạm vắng và biến động.
+- Tài chính dùng cùng phạm vi với `GET /api/statistics/fees?mandatory=true`; không tính khoản tự nguyện. Bộ lọc ngày áp dụng cho xu hướng và biến động; ảnh chụp dân cư vẫn hiện tại. API không trả PII.
+- Không thêm migration/dependency, không sửa nghiệp vụ Sprint 01–04. Không viết/chạy test; chưa kiểm tra runtime/API với DB hoặc giao diện trình duyệt. Đóng góp tự nguyện vẫn chưa có nguồn giao dịch theo hộ. Xem [báo cáo Phase 04](planning/sprints/Sprint_05_Phase_04_Report.md) và [API Dashboard](api/Sprint_05_Dashboard_API.md).
+
+## Sprint 05 — Phase 03, 2026-12-10
+
+- S05-T12–T14: **IMPLEMENTED — NOT TESTED**. Thêm API `/api/statistics/residents` và trang thống kê dân cư: hộ/cư dân hiện tại, giới tính, nhóm tuổi, tạm trú/tạm vắng và biến động theo loại/khoảng ngày.
+- Số cư dân đếm distinct từ các hộ ACTIVE; trạng thái tạm trú/tạm vắng theo ngày nghiệp vụ `Asia/Ho_Chi_Minh`; filter ngày chỉ áp dụng lịch sử `effective_on`. Dữ liệu API/UI là số tổng hợp, không chứa PII.
+- Nhóm tuổi mặc định `0-17`, `18-59`, `60+`, cấu hình qua `bluemoon.statistics.resident.age-bands`; quyết định tại [DECISIONS.md](DECISIONS.md), API contract tại [API thống kê dân cư](api/Sprint_05_Resident_Statistics_API.md).
+- Không sửa nghiệp vụ, API hoặc schema quản lý cư dân Sprint 02; không migration/dependency. Không viết/chạy test theo yêu cầu; chưa xác minh MySQL, phiên HTTP hoặc browser. Không tìm thấy Issue task phù hợp; Project riêng tư chưa xác minh/cập nhật. [Báo cáo Phase 03](planning/sprints/Sprint_05_Phase_03_Report.md).
+
+## Sprint 05 — Phase 02, 2026-12-10
+
+- S05-T07–T11: **IMPLEMENTED — NOT TESTED**. API thống kê theo hộ/khoản thu, lịch sử giao dịch nghĩa vụ bắt buộc; API theo thời gian tách ngày phát sinh nghĩa vụ và ngày ghi nhận thanh toán. Giao diện có bộ lọc hộ/khoản thu, ngày/tháng/năm/khoảng tùy chọn, biểu đồ và bảng số liệu.
+- T08 còn giới hạn nguồn dữ liệu: đóng góp tự nguyện không liên kết được với hộ hoặc giao dịch từ schema Sprint 03/04; API/UI ghi rõ `NOT_TRACKED`, không suy diễn và không tạo công nợ. Không thay đổi nghiệp vụ hộ, khoản thu, thanh toán hoặc công nợ; không thêm migration/dependency.
+- Không viết/chạy test theo yêu cầu. Chưa xác minh MySQL, API phiên thật hoặc giao diện trình duyệt. Tìm Issue S05-T07/T10 không thấy kết quả phù hợp; GitHub Project riêng tư chưa xác minh/cập nhật. [Báo cáo Phase 02](planning/sprints/Sprint_05_Phase_02_Report.md), [API mới](api/Sprint_05_Household_Time_Statistics_API.md).
+
+## Sprint 05 — Phase 01, 2026-12-10
+
+- S05-T04/T05/T06: **IMPLEMENTED — NOT TESTED**. Bổ sung `GET /api/statistics/fees` và `/options`, báo cáo theo từng khoản thu/kỳ/loại động; giao diện có KPI, bảng và bộ lọc, dùng API thật. Quyền backend chỉ `ADMIN`/`MANAGER`.
+- Tổng hợp tại database từ các khoản đã phát hành: `household_fees`, `payments` hợp lệ (không gồm `CANCELLED`, dùng số tiền hiệu lực `amount`), số liệu tiền qua `BigDecimal`/`DECIMAL`; khoản tự nguyện không tạo công nợ. Không thay đổi business logic Sprint 03/04, migration hoặc dependency.
+- **Blocker:** `payments` chỉ liên kết với `household_fees`, trong khi khoản tự nguyện không tạo nghĩa vụ này. Không thể xác định số tiền/hộ đã đóng góp; API đánh dấu `NOT_TRACKED`, các chỉ số tiền/số hộ trả `null`; KPI chỉ cộng khoản bắt buộc. Cần thống nhất nguồn dữ liệu riêng trước khi thống kê đóng góp.
+- Тест бичээгүй/ажиллуулаагүй. HTTP, DB, browser баталгаажуулалт хийгдээгүй. Issue тохирох үр дүн олдоогүй; GitHub Project хувийн учир шалгаж шинэчлээгүй. Хүргэлт ба файлын жагсаалт: [Phase 01 тайлан](planning/sprints/Sprint_05_Phase_01_Report.md), API contract: [Sprint 05 API](api/Sprint_05_Fee_Statistics_API.md).
+
 ## Khởi động local — 2026-12-10
 
 - Đã khởi động MySQL Compose tại `127.0.0.1:3306`, backend profile `apartments` tại `http://localhost:8080` và Vite tại `http://localhost:5173` bằng cấu hình `.env` hiện có. Container/database riêng ở cổng 13317 và `.env.bluemoon-dev` ghi trong mục lịch sử không còn hiện diện tại lần kiểm tra này.

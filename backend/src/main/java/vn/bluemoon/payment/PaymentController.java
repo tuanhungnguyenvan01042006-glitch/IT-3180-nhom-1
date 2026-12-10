@@ -80,6 +80,13 @@ public class PaymentController {
         return service.record(request, idempotencyKey, principal.getName());
     }
 
+    @PostMapping("/contributions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ContributionView contribute(@RequestHeader("Idempotency-Key") UUID key,
+            @Valid @RequestBody ContributionRequest request, Principal principal) {
+        return service.recordContribution(request, key, principal.getName());
+    }
+
     @PatchMapping("/history/{id}")
     public PaymentAdjustmentView adjust(
             @PathVariable String id,

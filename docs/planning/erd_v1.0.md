@@ -14,8 +14,10 @@ erDiagram
     fee_types ||--o{ fees : classifies
     collection_periods ||--o{ fees : groups
     fees ||--o{ household_fees : creates
-    households ||--o{ household_fees : owes_or_contributes
-    household_fees ||--o{ payments : records
+    households ||--o{ household_fees : owes
+    household_fees o|--o{ payments : mandatory_receipt
+    fees o|--o{ payments : voluntary_receipt
+    households o|--o{ payments : contributes
     users ||--o{ payments : records
     payments ||--o{ payment_adjustments : audits
     users ||--o{ payment_adjustments : performs
@@ -91,6 +93,8 @@ erDiagram
     payments {
       bigint id PK
       bigint household_fee_id FK
+      bigint voluntary_fee_id FK
+      bigint voluntary_household_id FK
       decimal amount
       decimal original_amount
       datetime recorded_at
@@ -135,7 +139,7 @@ erDiagram
 | `fee_types` | `id`, mã và tên loại phí, tính bắt buộc, phương thức tính, đơn giá cấu hình | Mã duy nhất; tính bắt buộc tách khỏi phương thức tính; đơn giá không âm và tuân theo giới hạn nghiệp vụ tương ứng. |
 | `collection_periods`, `fees` | Kỳ thu có `id`, thông tin tháng hoặc đợt; khoản thu có `id`, `fee_type_id`, `collection_period_id`, tên, hạn đóng, đơn giá | Khóa ngoại tới loại phí và kỳ thu; ngăn tạo trùng kỳ thu theo quy tắc nghiệp vụ từng loại. Khoản tự nguyện không tạo công nợ bắt buộc. |
 | `household_fees` | `id`, `household_id`, `fee_id`, số tiền, diện tích và đơn giá tại thời điểm phát hành | Khóa ngoại tới hộ và khoản thu; duy nhất theo hộ/khoản thu; số tiền DECIMAL không âm, lưu căn cứ theo cách tính. |
-| `payments` | **Đã triển khai V16/V17:** `id`, `household_fee_id`, `amount`, `original_amount`, `recorded_at`, `recorded_by`, `idempotency_key`, `request_hash`, `status`, `adjusted_at?`, `adjusted_by?` | FK RESTRICT tới `household_fees` và `users`; `amount`/`original_amount` DECIMAL dương, ngoại trừ `amount=0` khi `status=CANCELLED`; status `ACTIVE/ADJUSTED/CANCELLED`; unique `(recorded_by, idempotency_key)` và index theo nghĩa vụ/thời điểm. |
+| `payments` | **Đã triển khai V16–V18:** `id`, `household_fee_id`, `amount`, `original_amount`, `recorded_at`, `recorded_by`, `idempotency_key`, `request_hash`, `status`, `adjusted_at?`, `adjusted_by?` | V18: đúng một nguồn nghĩa vụ `household_fee_id` hoặc cặp `voluntary_fee_id`/`voluntary_household_id`; FK RESTRICT tới nghĩa vụ/đợt/hộ và `users`; `amount`/`original_amount` DECIMAL dương, ngoại trừ `amount=0` khi `status=CANCELLED`; status `ACTIVE/ADJUSTED/CANCELLED`; unique `(recorded_by, idempotency_key)` và index theo nghĩa vụ/thời điểm. |
 | `payment_adjustments` | **Đã triển khai V17:** `id`, `payment_id`, action, lý do, actor, thời gian, số tiền/trạng thái trước-sau và JSON before/after | FK RESTRICT tới `payments` và `users`; action `ADJUST/CANCEL`; lý do không rỗng; audit lịch sử điều chỉnh/hủy, không xóa cứng. |
 
 Các trường tiền và diện tích sử dụng `DECIMAL` với độ chính xác được lựa chọn trong migration theo nhu cầu nghiệp vụ; xử lý tiền trong Java bằng `BigDecimal`. Không tự động xóa dây chuyền dữ liệu tài chính hoặc lịch sử cư trú. Một số ràng buộc phụ thuộc nhiều hàng, đặc biệt chủ hộ thuộc hộ và đối chiếu thanh toán, cần được thực thi trong service và transaction ngoài các khóa ngoại. Sơ đồ đã phản ánh phần thanh toán đang triển khai tại V16/V17; nội dung này chưa phải xác nhận migration đã được kiểm thử trên MySQL.

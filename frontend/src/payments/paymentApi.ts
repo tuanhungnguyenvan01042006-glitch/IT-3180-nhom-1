@@ -40,7 +40,7 @@ export type ReceivableFilters = {
 
 export type PaymentHistory = {
   id: string
-  householdFeeId: string
+  householdFeeId: string | null
   householdId: string
   householdCode: string
   headName: string | null
@@ -49,7 +49,7 @@ export type PaymentHistory = {
   feeName: string
   feeTypeName: string
   collectionPeriodId: string
-  periodMonth: string
+  periodMonth: string | null
   amount: string
   recordedAt: string
   recordedBy: string
@@ -63,14 +63,14 @@ export type PaymentHistory = {
 
 export type PaymentAdjustment = {
   id: string
-  householdFeeId: string
+  householdFeeId: string | null
   originalAmount: string
   amount: string
   status: 'ACTIVE' | 'ADJUSTED' | 'CANCELLED'
   amountDue: string
   paidAmount: string
   remainingAmount: string
-  paymentStatus: 'UNPAID' | 'PARTIALLY_PAID' | 'PAID'
+  paymentStatus: 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'CONTRIBUTED'
 }
 
 export type PaymentHistoryPage = {
@@ -83,7 +83,7 @@ export type PaymentHistoryPage = {
 
 export type PaymentHistoryOptions = {
   households: Array<{ id: string; code: string; headName: string | null; apartmentNumber: string | null }>
-  fees: Array<{ id: string; name: string; periodMonth: string }>
+  fees: Array<{ id: string; name: string; periodMonth: string | null }>
 }
 
 export type PaymentHistoryFilters = {
@@ -152,7 +152,8 @@ export function formatVnd(value: string): string {
   return `${formattedWhole}${significantFraction ? `,${significantFraction}` : ''} đ`
 }
 
-export function formatPeriod(value: string): string {
+export function formatPeriod(value: string | null): string {
+  if (!value) return 'Đợt đóng góp'
   const [year, month] = value.slice(0, 7).split('-')
   return `${month}/${year}`
 }

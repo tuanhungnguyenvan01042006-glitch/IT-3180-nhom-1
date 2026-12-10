@@ -20,11 +20,11 @@ public class PaymentHistoryService {
                    p.amount, p.recorded_at, u.id, u.full_name,
                    p.original_amount, p.status, p.adjusted_at, ua.id, ua.full_name
             FROM payments p
-            JOIN household_fees hf ON hf.id = p.household_fee_id
-            JOIN households h ON h.id = hf.household_id
+            LEFT JOIN household_fees hf ON hf.id = p.household_fee_id
+            JOIN households h ON h.id = COALESCE(hf.household_id, p.voluntary_household_id)
             JOIN apartments a ON a.id = h.apartment_id
             LEFT JOIN residents r ON r.id = h.head_resident_id
-            JOIN fees f ON f.id = hf.fee_id
+            JOIN fees f ON f.id = COALESCE(hf.fee_id, p.voluntary_fee_id)
             JOIN fee_types ft ON ft.id = f.fee_type_id
             JOIN collection_periods cp ON cp.id = f.collection_period_id
             JOIN users u ON u.id = p.recorded_by
@@ -67,19 +67,19 @@ public class PaymentHistoryService {
         }
         if (fromDate != null) {
             where.append(" AND p.recorded_at >= ?");
-            parameters.add(LocalDateTime.of(fromDate, LocalTime.MIN));
+            parameters.add(LocalDateTime.of(fromDate, LocalTime.MIN).minusHours(7));
         }
         if (toDate != null) {
             where.append(" AND p.recorded_at < ?");
-            parameters.add(LocalDateTime.of(toDate.plusDays(1), LocalTime.MIN));
+            parameters.add(LocalDateTime.of(toDate.plusDays(1), LocalTime.MIN).minusHours(7));
         }
 
         long total = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM payments p "
-                        + "JOIN household_fees hf ON hf.id = p.household_fee_id "
-                        + "JOIN households h ON h.id = hf.household_id "
+                        + "LEFT JOIN household_fees hf ON hf.id = p.household_fee_id "
+                        + "JOIN households h ON h.id = COALESCE(hf.household_id, p.voluntary_household_id) "
                         + "JOIN apartments a ON a.id = h.apartment_id "
-                        + "JOIN fees f ON f.id = hf.fee_id "
+                        + "JOIN fees f ON f.id = COALESCE(hf.fee_id, p.voluntary_fee_id) "
                         + "JOIN fee_types ft ON ft.id = f.fee_type_id "
                         + "JOIN collection_periods cp ON cp.id = f.collection_period_id "
                         + "JOIN users u ON u.id = p.recorded_by"
@@ -113,8 +113,8 @@ public class PaymentHistoryService {
                 """
                         SELECT DISTINCT h.id, h.code, r.full_name, a.apartment_number
                         FROM payments p
-                        JOIN household_fees hf ON hf.id = p.household_fee_id
-                        JOIN households h ON h.id = hf.household_id
+                        LEFT JOIN household_fees hf ON hf.id = p.household_fee_id
+                        JOIN households h ON h.id = COALESCE(hf.household_id, p.voluntary_household_id)
                         JOIN apartments a ON a.id = h.apartment_id
                         LEFT JOIN residents r ON r.id = h.head_resident_id
                         ORDER BY h.code
@@ -125,8 +125,8 @@ public class PaymentHistoryService {
                 """
                         SELECT DISTINCT f.id, f.name, cp.period_month
                         FROM payments p
-                        JOIN household_fees hf ON hf.id = p.household_fee_id
-                        JOIN fees f ON f.id = hf.fee_id
+                        LEFT JOIN household_fees hf ON hf.id = p.household_fee_id
+                        JOIN fees f ON f.id = COALESCE(hf.fee_id, p.voluntary_fee_id)
                         JOIN collection_periods cp ON cp.id = f.collection_period_id
                         ORDER BY cp.period_month DESC, f.name ASC
                         """,
@@ -140,7 +140,7 @@ public class PaymentHistoryService {
         LocalDateTime recordedAt = rs.getObject(13, LocalDateTime.class);
         return new PaymentHistoryView(
                 Long.toString(rs.getLong(1)),
-                Long.toString(rs.getLong(2)),
+                rs.getString(2),
                 Long.toString(rs.getLong(3)),
                 rs.getString(4),
                 rs.getString(5),

@@ -1,0 +1,39 @@
+.fee-statistics-page { display: grid; gap: 20px; min-width: 0; }
+.fee-statistics-page .page-heading { margin-bottom: 0; }
+.fee-statistics-filters { padding: 22px 24px; }
+.fee-statistics-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.fee-statistics-filter-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.fee-statistics-warning { margin: 0; padding: 13px 15px; border: 1px solid #f1d4a7; border-radius: 8px; background: #fff8eb; color: #825314; font-size: .79rem; line-height: 1.55; }
+.fee-statistics-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.fee-statistics-metric { display: grid; gap: 9px; min-width: 0; padding: 18px 20px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.fee-statistics-metric span { color: #75849a; font-size: .75rem; line-height: 1.4; }
+.fee-statistics-metric strong { color: #17365d; font-size: clamp(1.05rem, 1.8vw, 1.35rem); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.fee-statistics-metric.metric-collected strong { color: #188656; }
+.fee-statistics-metric.metric-outstanding strong { color: #a45b11; }
+.fee-statistics-table-card { overflow: hidden; min-width: 0; }
+.fee-statistics-table-card .list-heading { align-items: flex-start; }
+.fee-statistics-table-card .list-heading p { max-width: 640px; }
+.fee-statistics-table-scroll { width: 100%; overflow-x: auto; border-top: 1px solid #e8edf3; }
+.fee-statistics-table { width: 100%; min-width: 1020px; border-collapse: collapse; text-align: left; }
+.fee-statistics-table th, .fee-statistics-table td { padding: 13px 12px; border-bottom: 1px solid #edf1f5; color: #34445b; font-size: .74rem; vertical-align: middle; white-space: nowrap; }
+.fee-statistics-table thead th { background: #f8fafc; color: #718198; font-size: .67rem; font-weight: 700; }
+.fee-statistics-table tbody th { min-width: 185px; font-weight: 500; white-space: normal; }
+.fee-statistics-table tbody th strong, .fee-statistics-table tbody th small { display: block; }
+.fee-statistics-table tbody th strong { color: #263a57; font-size: .77rem; }
+.fee-statistics-table tbody th small { margin-top: 4px; color: #8794a5; font-size: .68rem; }
+.fee-statistics-badge { display: inline-flex; margin-top: 7px; padding: 4px 7px; border-radius: 16px; font-size: .64rem; font-weight: 700; }
+.badge-mandatory { color: #365fba; background: #eef4ff; }
+.badge-voluntary { color: #825314; background: #fff4dc; }
+.fee-statistics-remaining { color: #a45b11 !important; font-weight: 750; }
+.fee-statistics-state { margin: 0; padding: 38px 20px; border-top: 1px solid #e8edf3; color: #8290a2; font-size: .82rem; text-align: center; }
+@media (max-width: 950px) {
+  .fee-statistics-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fee-statistics-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .fee-statistics-filters { padding: 19px 17px; }
+  .fee-statistics-filter-grid, .fee-statistics-metrics { grid-template-columns: 1fr; }
+  .fee-statistics-filter-actions { justify-content: stretch; }
+  .fee-statistics-filter-actions button { flex: 1; padding-inline: 8px; }
+  .fee-statistics-table-card .list-heading { padding: 19px 17px; }
+}

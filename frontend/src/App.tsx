@@ -8,6 +8,11 @@ import ResidencePage from './residence/ResidencePage'
 import ChangesPage from './changes/ChangesPage'
 import FeePage from './fees/FeePage'
 import PaymentPage from './payments/PaymentPage'
+import FeeStatisticsPage from './statistics/FeeStatisticsPage'
+import HouseholdStatisticsPage from './statistics/HouseholdStatisticsPage'
+import TimeStatisticsPage from './statistics/TimeStatisticsPage'
+import ResidentStatisticsPage from './statistics/ResidentStatisticsPage'
+import DashboardPage from './statistics/DashboardPage'
 
 const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên' }
 const statusNames: Record<string, string> = { PENDING: 'Chờ duyệt', ACTIVE: 'Hoạt động', LOCKED: 'Đã khóa' }
@@ -34,7 +39,7 @@ function Brand({ light = false }: { light?: boolean }) {
 function App() {
   const [account, setAccount] = useState<Account | null>(null)
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState<'login' | 'register' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'fees' | 'payments'>('login')
+  const [page, setPage] = useState<'login' | 'register' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'fees' | 'payments' | 'statistics' | 'household-statistics' | 'time-statistics' | 'resident-statistics' | 'dashboard'>('login')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [users, setUsers] = useState<Account[]>([])
@@ -44,7 +49,7 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const pageTitle: Record<typeof page, string> = { login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', fees: 'Khoản thu', payments: 'Thu phí và công nợ' }
+  const pageTitle: Record<typeof page, string> = { login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', fees: 'Khoản thu', payments: 'Thu phí và công nợ', statistics: 'Thống kê khoản thu', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
   const canManageResidents = account?.roles.some(role => role === 'ADMIN' || role === 'MANAGER') ?? false
 
   useEffect(() => {
@@ -53,9 +58,9 @@ function App() {
     return () => window.removeEventListener('bluemoon:unauthenticated', expired)
   }, [account])
 
-  useEffect(() => { api<Account>('/api/account/me').then(a => { setAccount(a); setFullName(a.full_name); setPage('profile') }).catch(() => {}).finally(() => setLoading(false)) }, [])
+  useEffect(() => { api<Account>('/api/account/me').then(a => { setAccount(a); setFullName(a.full_name); setPage('dashboard') }).catch(() => {}).finally(() => setLoading(false)) }, [])
   async function run(action: () => Promise<void>) { if (busy) return; setBusy(true); setError(''); setNotice(''); try { await action() } catch (e) { setError(e instanceof Error ? e.message : 'Không thể kết nối máy chủ.') } finally { setBusy(false) } }
-  async function login(e: FormEvent) { e.preventDefault(); await run(async () => { if (!/^[0-9]{10,15}$/.test(phoneNumber)) throw new Error('Số điện thoại cần gồm 10–15 chữ số.'); const a = await api<Account>('/api/auth/login', 'POST', { phoneNumber, password }); setAccount(a); setFullName(a.full_name); setPassword(''); setPage('profile') }) }
+  async function login(e: FormEvent) { e.preventDefault(); await run(async () => { if (!/^[0-9]{10,15}$/.test(phoneNumber)) throw new Error('Số điện thoại cần gồm 10–15 chữ số.'); const a = await api<Account>('/api/auth/login', 'POST', { phoneNumber, password }); setAccount(a); setFullName(a.full_name); setPassword(''); setPage('dashboard') }) }
   async function logout() { await run(async () => { await api('/api/auth/logout', 'POST'); setAccount(null); setPage('login') }) }
   async function openUsers() { await run(async () => { setUsers(await api<Account[]>('/api/admin/users')); setPage('users') }) }
   async function updateUser(user: Account) { await run(async () => { await api(`/api/admin/users/${user.id}`, 'PUT', { status: user.status, roles: user.roles }); setUsers(await api<Account[]>('/api/admin/users')); setNotice('Đã cập nhật tài khoản.') }) }
@@ -74,13 +79,17 @@ function App() {
   </main>
 
   return <div className="app-shell">
-    <aside className="sidebar"><Brand light/><div className="sidebar-section">KHÔNG GIAN LÀM VIỆC</div><nav aria-label="Điều hướng chính" className="sidebar-nav"><button className={page === 'profile' ? 'nav-item active' : 'nav-item'} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}><Icon name="profile"/> Hồ sơ cá nhân</button>{account.roles.includes('ADMIN') && <button className={page === 'users' ? 'nav-item active' : 'nav-item'} aria-current={page === 'users' ? 'page' : undefined} onClick={openUsers} disabled={busy}><Icon name="users"/> Quản lý tài khoản</button>}{canManageResidents && <>
+    <aside className="sidebar"><Brand light/><div className="sidebar-section">KHÔNG GIAN LÀM VIỆC</div><nav aria-label="Điều hướng chính" className="sidebar-nav">{canManageResidents && <button className={page === 'dashboard' ? 'nav-item active' : 'nav-item'} aria-current={page === 'dashboard' ? 'page' : undefined} onClick={() => { setPage('dashboard'); setError(''); setNotice('') }}><Icon name="users"/> Tổng quan</button>}<button className={page === 'profile' ? 'nav-item active' : 'nav-item'} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}><Icon name="profile"/> Hồ sơ cá nhân</button>{account.roles.includes('ADMIN') && <button className={page === 'users' ? 'nav-item active' : 'nav-item'} aria-current={page === 'users' ? 'page' : undefined} onClick={openUsers} disabled={busy}><Icon name="users"/> Quản lý tài khoản</button>}{canManageResidents && <>
       <button className={page === 'apartments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'apartments' ? 'page' : undefined} onClick={() => { setPage('apartments'); setError(''); setNotice('') }}><Icon name="users"/> Căn hộ</button>
       <button className={page === 'households' ? 'nav-item active' : 'nav-item'} aria-current={page === 'households' ? 'page' : undefined} onClick={() => { setPage('households'); setError(''); setNotice('') }}><Icon name="users"/> Hộ gia đình và nhân khẩu</button>
       <button className={page === 'residence' ? 'nav-item active' : 'nav-item'} aria-current={page === 'residence' ? 'page' : undefined} onClick={() => { setPage('residence'); setError(''); setNotice('') }}><Icon name="users"/> Tạm trú, tạm vắng</button>
       <button className={page === 'changes' ? 'nav-item active' : 'nav-item'} aria-current={page === 'changes' ? 'page' : undefined} onClick={() => { setPage('changes'); setError(''); setNotice('') }}><Icon name="users"/> Biến động nhân khẩu</button>
       <button className={page === 'fees' ? 'nav-item active' : 'nav-item'} aria-current={page === 'fees' ? 'page' : undefined} onClick={() => { setPage('fees'); setError(''); setNotice('') }}><Icon name="users"/> Khoản thu</button>
       <button className={page === 'payments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payments' ? 'page' : undefined} onClick={() => { setPage('payments'); setError(''); setNotice('') }}><Icon name="users"/> Thu phí và công nợ</button>
+      <button className={page === 'statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'statistics' ? 'page' : undefined} onClick={() => { setPage('statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê khoản thu</button>
+      <button className={page === 'household-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'household-statistics' ? 'page' : undefined} onClick={() => { setPage('household-statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê theo hộ</button>
+      <button className={page === 'time-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'time-statistics' ? 'page' : undefined} onClick={() => { setPage('time-statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê theo thời gian</button>
+      <button className={page === 'resident-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'resident-statistics' ? 'page' : undefined} onClick={() => { setPage('resident-statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê dân cư</button>
     </>}</nav><div className="sidebar-bottom"><span className="sidebar-badge"><Icon name="shield" size={16}/></span><div><strong>BlueMoon v1.0</strong><small>Cổng thông tin quản trị</small></div></div></aside>
     <div className="workspace"><header className="topbar"><div className="breadcrumb"><span>BlueMoon</span><span className="breadcrumb-slash">/</span><strong>{pageTitle[page]}</strong></div><div className="topbar-actions"><div className="topbar-user"><span className="avatar">{initials(account.full_name)}</span><span className="user-meta"><strong>{account.full_name}</strong><small>{account.roles.map(roleLabel).join(', ')}</small></span></div><button className="logout-button" onClick={logout} disabled={busy} aria-label="Đăng xuất"><Icon name="logout"/><span>Đăng xuất</span></button></div></header>
       <main className="main-content">{(page === 'users' || page === 'profile') && <div className="page-heading"><div><p className="eyebrow">QUẢN LÝ TÀI KHOẢN</p><h1>{pageTitle[page]}</h1><p>{page === 'users' ? 'Xem và quản lý quyền truy cập của các thành viên.' : page === 'profile' ? 'Quản lý thông tin cá nhân và bảo mật tài khoản của bạn.' : ''}</p></div><div className="page-heading-icon"><Icon name={page === 'users' ? 'users' : 'profile'} size={23}/></div></div>}
@@ -93,6 +102,11 @@ function App() {
         {canManageResidents && page === 'changes' && <ChangesPage />}
         {canManageResidents && page === 'fees' && <FeePage />}
         {canManageResidents && page === 'payments' && <PaymentPage />}
+        {canManageResidents && page === 'statistics' && <FeeStatisticsPage />}
+        {canManageResidents && page === 'household-statistics' && <HouseholdStatisticsPage />}
+        {canManageResidents && page === 'time-statistics' && <TimeStatisticsPage />}
+        {canManageResidents && page === 'resident-statistics' && <ResidentStatisticsPage />}
+        {canManageResidents && page === 'dashboard' && <DashboardPage onNavigate={setPage} />}
       </main><footer className="workspace-footer"><span>BlueMoon · Hệ thống quản lý chung cư</span><span>Không gian quản trị</span></footer></div>
   </div>
 }

@@ -6,6 +6,8 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 
 ## Môi trường phát triển
 
+Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, thống kê khoản thu/hộ/thời gian/dân cư và xuất Excel. Nguồn đóng góp tự nguyện được bổ sung qua V18, không tạo công nợ; xem [báo cáo xác minh](docs/planning/sprints/Sprint_05_Acceptance_Report.md). Profile `apartments` hiện nạp chuỗi V1–V18; sao lưu database trước khi nâng cấp. Các mô tả từng sprint và giới hạn H2 bên dưới được đối chiếu theo báo cáo mới nhất.
+
 - Java 25, Node.js 24 và npm; backend có Maven Wrapper. Để dùng MySQL qua Compose cần Docker Engine đang chạy.
 - Sao chép `.env.example` thành `.env`, đặt mật khẩu riêng và không commit file này. Chạy `docker compose up -d` tại thư mục gốc để khởi động MySQL; dữ liệu được giữ trong volume `mysql_data`.
 - Trên Windows, tại root chạy `.\scripts\Start-BackendLocal.ps1`: script đọc `MYSQL_USER`/`MYSQL_PASSWORD` dạng giá trị literal trong `.env` (có thể bao quanh bằng nháy), dùng database `bluemoon` tại `127.0.0.1:3306` và bật profile `apartments`. Các biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` đã đặt được ưu tiên. Script không in mật khẩu.

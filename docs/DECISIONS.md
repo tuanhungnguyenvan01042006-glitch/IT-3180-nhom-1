@@ -2,6 +2,27 @@
 
 > Cập nhật 2026-12-10: quyết định hai vai trò bên dưới thay thế các mô tả ba vai trò trong lịch sử tài liệu.
 
+## Sprint 05 — Nguồn đóng góp tự nguyện và độ chính xác báo cáo
+
+- **Ngày:** 2026-12-11. **Phạm vi:** hoàn thiện các phụ thuộc cần thiết cho S05-T08/T16 theo yêu cầu hoàn thành Sprint 05, giữ thay đổi local, không commit.
+- **Quyết định:** V18 mở rộng sổ `payments` hiện có. Một giao dịch có đúng một nguồn: `household_fee_id` của nghĩa vụ bắt buộc, hoặc cặp `voluntary_fee_id`/`voluntary_household_id` của đóng góp tự nguyện. FK RESTRICT và CHECK bảo vệ liên kết; không tạo `household_fees` hoặc công nợ cho đóng góp.
+- Phát hành đợt tự nguyện với danh sách nghĩa vụ rỗng, khóa sửa/xóa sau phát hành. Payment Service chung ghi nhận, chống trùng theo actor/key, điều chỉnh và hủy cùng audit V17; số tiền luôn dùng `BigDecimal`/`DECIMAL`. Quyết định này thay thế giới hạn nguồn dữ liệu tự nguyện trong các mục Sprint 04/05 bên dưới.
+- Thống kê theo khoản thu cộng tiền đóng góp thực; số hộ đã góp đếm distinct theo từng đợt. Công nợ và Dashboard tài chính bắt buộc không cộng khoản tự nguyện. Báo cáo theo hộ có lịch sử/tổng đóng góp riêng; giao dịch hủy giữ trong lịch sử nhưng loại khỏi tổng và Excel.
+- Ngày thu tiền dùng lịch Việt Nam (UTC+7), dữ liệu thời điểm lưu UTC và trả ISO có `Z`. Excel lưu tiền dạng chuỗi thập phân chính xác để tránh giới hạn 15 chữ số của số Excel; không chuyển tiền sang `double`. Mỗi nhân khẩu xuất một hàng với hồ sơ cư trú đang hiệu lực; ngày lọc chỉ áp dụng biến động.
+- Báo cáo và bằng chứng nghiệm thu local: [Sprint 05 Acceptance](planning/sprints/Sprint_05_Acceptance_Report.md). Trạng thái review/merge/GitHub tách khỏi kết quả kiểm thử local.
+
+## Sprint 05 — Xuất báo cáo Excel
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Dùng Apache POI `poi-ooxml` để tạo `.xlsx` chung; công nợ xuất từ cùng nghĩa vụ/payment hiện có, nhân khẩu xuất dữ liệu được phép xem nhưng không kèm CCCD/giấy tờ hoặc JSON audit.
+- **Hệ quả:** Endpoint `/api/statistics/reports/**` bảo vệ bởi quyền `ADMIN`/`MANAGER`, bám bộ lọc tương ứng và loại chuỗi công thức nguy hiểm. Khoản đóng góp tự nguyện không có nguồn giao dịch theo hộ nên sheet báo cáo được trả rỗng kèm ghi chú, không suy diễn số tiền. Xem [API xuất Excel](api/Sprint_05_Excel_Export_API.md) và [báo cáo Phase 05](planning/sprints/Sprint_05_Phase_05_Report.md).
+
+## Sprint 05 — Nhóm tuổi thống kê dân cư
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Tuổi tính theo số năm tròn tại ngày thống kê (`Asia/Ho_Chi_Minh`); nhóm mặc định là `0-17`, `18-59`, `60+`. Cấu hình qua `bluemoon.statistics.resident.age-bands`; các nhóm phải liên tục từ 0, không chồng lấn và kết thúc bằng nhóm tuổi mở.
+- **Hệ quả:** Số tuổi phản ánh ảnh chụp hiện tại, không bị lọc theo ngày biến động. Bộ lọc thời gian chỉ áp dụng `resident_changes.effective_on`. Không lưu thêm dữ liệu hoặc thay đổi nghiệp vụ Sprint 02. Xem [API](api/Sprint_05_Resident_Statistics_API.md) và [báo cáo Phase 03](planning/sprints/Sprint_05_Phase_03_Report.md).
+
 ## Sprint 04 — Biên nhận thanh toán Phase 05
 
 - **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.

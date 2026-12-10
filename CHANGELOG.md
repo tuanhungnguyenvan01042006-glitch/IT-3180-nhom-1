@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Hoàn thiện Sprint 05 và xác minh local: đóng góp tự nguyện có nguồn payment V18, phát hành không tạo nghĩa vụ/công nợ, ghi nhận/điều chỉnh/hủy và báo cáo thực theo hộ/khoản/Excel. Sửa SQL thống kê, lọc ngày Việt Nam, lặp nhân khẩu, tìm kiếm và độ chính xác file xuất. MySQL/Edge/migration 10/10 và frontend 23/23 đạt; chưa commit/review/merge. Chi tiết tại `docs/planning/sprints/Sprint_05_Acceptance_Report.md`.
+- Bổ sung Phase 05 Sprint 05: cơ chế xuất Excel chung bằng Apache POI cho công nợ, đóng góp và nhân khẩu; thêm API dưới `/api/statistics/reports/**`, nút xuất tại trang thống kê và bảo vệ bằng vai trò ADMIN/MANAGER. Báo cáo nhân khẩu không xuất CCCD; đóng góp tự nguyện được ghi rõ NOT_TRACKED do thiếu nguồn dữ liệu theo hộ. IMPLEMENTED — NOT TESTED; S05-T18 PENDING.
+- Bổ sung Phase 04 Sprint 05: Dashboard quản trị và API tổng hợp KPI tài chính bắt buộc, hộ/cư dân, trạng thái thanh toán, xu hướng thu phí và phân bố dân cư từ các service thống kê hiện có. Bộ lọc thời gian cho xu hướng/biến động; không tính khoản tự nguyện. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 03 Sprint 05: API và trang thống kê dân cư tổng hợp hộ, nhân khẩu hiện tại, giới tính/độ tuổi, tạm trú/tạm vắng và biến động theo khoảng ngày. Nhóm tuổi cấu hình được; không trả thông tin cá nhân. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 01 Sprint 05: API và giao diện thống kê khoản thu theo loại/kỳ, tổng hợp khoản bắt buộc từ nghĩa vụ và giao dịch còn hiệu lực; đóng góp tự nguyện được đánh dấu chưa theo dõi do Sprint 04 chưa có nguồn giao dịch phù hợp. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 02 Sprint 05: API và giao diện thống kê chi tiết theo hộ, lịch sử giao dịch hiệu lực và xu hướng theo thời gian; phân biệt kỳ phát sinh nghĩa vụ với ngày ghi nhận thanh toán. Đóng góp tự nguyện tiếp tục NOT_TRACKED do thiếu nguồn dữ liệu. IMPLEMENTED — NOT TESTED.
 - Sửa lỗi backend không khởi động do `PaymentService` yêu cầu ObjectMapper của Jackson 2; chuyển sang Jackson 3 đang được Spring Boot cấu hình.
 - Sửa lỗi backend không khởi động do `PaymentService` yêu cầu ObjectMapper của Jackson 2; chuyển sang Jackson 3 đang được Spring Boot cấu hình.
 - Hoàn thiện Phase 05 Sprint 04: mẫu biên nhận thanh toán xem trước/in từ dữ liệu giao dịch thực; thể hiện trạng thái hiệu lực/điều chỉnh, chặn in giao dịch đã hủy và tối ưu trang in. Cập nhật báo cáo bàn giao cho toàn bộ 20 task; S04-T20 vẫn PENDING. IMPLEMENTED — NOT TESTED.

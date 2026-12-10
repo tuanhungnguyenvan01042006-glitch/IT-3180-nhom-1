@@ -281,52 +281,52 @@ Là Quản trị viên, tôi muốn tạo và in biên nhận để xác nhận 
 
 Là Ban quản trị, tôi muốn xem bảng tổng quan để nắm nhanh tình hình chung cư và thu phí.
 
-- [ ] **S05-T01** — API tổng hợp dữ liệu Dashboard.
-- [ ] **S05-T02** — Hiển thị số hộ, cư dân, số tiền đã thu và còn thiếu.
-- [ ] **S05-T03** — Xây dựng biểu đồ tổng quan.
+- [x] **S05-T01** — API tổng hợp dữ liệu Dashboard. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T02** — Hiển thị số hộ, cư dân, số tiền đã thu và còn thiếu. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T03** — Xây dựng biểu đồ tổng quan. — IMPLEMENTED — VERIFIED LOCAL.
 
 #### US24 – Thống kê theo khoản thu
 
 Là Quản trị viên, tôi muốn thống kê theo khoản thu để biết tổng tiền và số hộ đã đóng hoặc chưa đóng.
 
-- [ ] **S05-T04** — API tổng hợp theo khoản thu và loại phí từ dữ liệu khoản phải thu, giao dịch; không hard-code danh sách loại phí v1.0.
-- [ ] **S05-T05** — Tính tổng số tiền đã thu, số hộ đã nộp/chưa nộp.
-- [ ] **S05-T06** — Giao diện thống kê.
+- [x] **S05-T04** — API tổng hợp theo khoản thu và loại phí từ dữ liệu khoản phải thu, giao dịch; không hard-code danh sách loại phí v1.0. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T05** — Tính tổng số tiền đã thu, số hộ đã nộp/chưa nộp. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T06** — Giao diện thống kê. — IMPLEMENTED — VERIFIED LOCAL.
 
 #### US25 – Thống kê theo hộ
 
 Là Quản trị viên, tôi muốn thống kê theo hộ gia đình để đối chiếu tình hình đóng phí và đóng góp của từng hộ.
 
-- [ ] **S05-T07** — API thống kê từng hộ.
-- [ ] **S05-T08** — Tổng hợp lịch sử đóng góp.
-- [ ] **S05-T09** — Giao diện chi tiết.
+- [x] **S05-T07** — API thống kê từng hộ. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T08** — Tổng hợp lịch sử đóng góp. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T09** — Giao diện chi tiết. — IMPLEMENTED — VERIFIED LOCAL.
 
 #### US26 – Thống kê theo thời gian
 
 Là Ban quản trị, tôi muốn thống kê theo khoảng thời gian để so sánh tình hình thu phí giữa các kỳ.
 
-- [ ] **S05-T10** — API thống kê theo khoảng thời gian.
-- [ ] **S05-T11** — Xây dựng bộ lọc và biểu đồ.
+- [x] **S05-T10** — API thống kê theo khoảng thời gian. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T11** — Xây dựng bộ lọc và biểu đồ. — IMPLEMENTED — VERIFIED LOCAL.
 
 #### US27 – Thống kê dân cư
 
 Là Ban quản trị, tôi muốn thống kê dân cư và biến động để nắm tình hình cư trú.
 
-- [ ] **S05-T12** — Thống kê giới tính và độ tuổi.
-- [ ] **S05-T13** — Thống kê tạm trú, tạm vắng, biến động nhân khẩu.
-- [ ] **S05-T14** — Giao diện thống kê dân cư.
+- [x] **S05-T12** — Thống kê giới tính và độ tuổi. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T13** — Thống kê tạm trú, tạm vắng, biến động nhân khẩu. — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T14** — Giao diện thống kê dân cư. — IMPLEMENTED — VERIFIED LOCAL.
 
 #### US28 – Xuất báo cáo
 
 Là Ban quản trị, tôi muốn xuất báo cáo theo quyền hạn để phục vụ tổng hợp và cung cấp thông tin khi cần.
 
-- [ ] **S05-T15** — Xây dựng chức năng xuất Excel.
-- [ ] **S05-T16** — Xuất danh sách công nợ và đóng góp.
-- [ ] **S05-T17** — Xuất báo cáo nhân khẩu theo quyền hạn.
+- [x] **S05-T15** — Xây dựng chức năng xuất Excel — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T16** — Xuất danh sách công nợ và đóng góp — IMPLEMENTED — VERIFIED LOCAL.
+- [x] **S05-T17** — Xuất báo cáo nhân khẩu theo quyền hạn — IMPLEMENTED — VERIFIED LOCAL.
 
 #### Kiểm thử chung của Sprint
 
-- [ ] **S05-T18** — Kiểm thử: Đối chiếu số liệu với MySQL, khoảng thời gian, dữ liệu rỗng, không tính trùng giao dịch, kiểm tra file xuất.
+- [x] **S05-T18** — Kiểm thử: Đối chiếu số liệu với MySQL, khoảng thời gian, dữ liệu rỗng, không tính trùng giao dịch, kiểm tra file xuất. — IMPLEMENTED — VERIFIED LOCAL.
 
 ---
 

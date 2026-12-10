@@ -1,0 +1,57 @@
+.household-statistics-page { display: grid; gap: 20px; min-width: 0; }
+.household-statistics-page .page-heading { margin-bottom: 0; }
+.household-statistics-filters { padding: 22px 24px; }
+.household-statistics-filter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.household-statistics-filter-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.household-statistics-summary { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.household-statistics-summary-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px; }
+.household-statistics-summary-heading .eyebrow { margin: 0 0 6px; }
+.household-statistics-summary-heading h2 { margin: 0; color: #17365d; font-size: 1.15rem; }
+.household-statistics-summary-heading p:last-child { margin: 5px 0 0; color: #75849a; font-size: .78rem; }
+.household-statistics-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #edf1f5; }
+.household-statistics-metrics article { display: grid; gap: 7px; padding: 16px 22px; }
+.household-statistics-metrics article + article { border-left: 1px solid #edf1f5; }
+.household-statistics-metrics span { color: #75849a; font-size: .74rem; }
+.household-statistics-metrics strong { color: #17365d; font-size: clamp(1rem, 1.8vw, 1.28rem); overflow-wrap: anywhere; }
+.household-statistics-metrics .household-statistics-collected strong { color: #188656; }
+.household-statistics-metrics .household-statistics-outstanding strong { color: #a45b11; }
+.household-statistics-status-counts { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 12px 22px; border-top: 1px solid #edf1f5; color: #64748b; font-size: .75rem; }
+.household-statistics-status-counts strong { color: #263a57; }
+.household-statistics-warning { margin: 0; padding: 13px 15px; border: 1px solid #f1d4a7; border-radius: 8px; background: #fff8eb; color: #825314; font-size: .79rem; line-height: 1.55; }
+.household-statistics-list { overflow: hidden; min-width: 0; }
+.household-statistics-list .list-heading { align-items: flex-start; }
+.household-statistics-list .list-heading p { max-width: 670px; }
+.household-statistics-table-scroll { width: 100%; overflow-x: auto; border-top: 1px solid #e8edf3; }
+.household-statistics-table { width: 100%; min-width: 1050px; border-collapse: collapse; text-align: left; }
+.household-statistics-table th, .household-statistics-table td { padding: 13px 12px; border-bottom: 1px solid #edf1f5; color: #34445b; font-size: .74rem; vertical-align: top; white-space: nowrap; }
+.household-statistics-table thead th { background: #f8fafc; color: #718198; font-size: .67rem; font-weight: 700; }
+.household-statistics-table tbody th { min-width: 190px; white-space: normal; font-weight: 500; }
+.household-statistics-table tbody th strong, .household-statistics-table tbody th small { display: block; }
+.household-statistics-table tbody th strong { color: #263a57; font-size: .77rem; }
+.household-statistics-table tbody th small { margin-top: 4px; color: #8794a5; font-size: .68rem; }
+.household-statistics-remaining { color: #a45b11 !important; font-weight: 750; }
+.household-statistics-status { display: inline-flex; padding: 5px 8px; border-radius: 16px; font-size: .66rem; font-weight: 700; }
+.status-paid { background: #e9f8f0; color: #147247; }
+.status-partially_paid { background: #fff4dc; color: #825314; }
+.status-unpaid { background: #fff0ef; color: #a53d36; }
+.household-statistics-transactions { display: grid; gap: 7px; min-width: 200px; margin: 0; padding: 0; list-style: none; white-space: normal; }
+.household-statistics-transactions li { display: grid; grid-template-columns: auto 1fr; gap: 2px 9px; padding-bottom: 7px; border-bottom: 1px dashed #e2e8f0; }
+.household-statistics-transactions li:last-child { padding-bottom: 0; border-bottom: 0; }
+.household-statistics-transactions strong { color: #188656; }
+.household-statistics-transactions span { color: #75849a; font-size: .68rem; }
+.household-statistics-transactions .transaction-cancelled { color: #a53d36; font-weight: 700; }
+.household-statistics-no-payments { color: #8794a5; }
+.household-statistics-state, .household-statistics-placeholder { margin: 0; padding: 36px 20px; border-top: 1px solid #e8edf3; color: #8290a2; font-size: .82rem; text-align: center; }
+@media (max-width: 750px) {
+  .household-statistics-filter-grid { grid-template-columns: 1fr; }
+  .household-statistics-metrics article { padding-inline: 14px; }
+}
+@media (max-width: 600px) {
+  .household-statistics-filters { padding: 19px 17px; }
+  .household-statistics-filter-actions { justify-content: stretch; }
+  .household-statistics-filter-actions button { flex: 1; padding-inline: 8px; }
+  .household-statistics-summary-heading { padding: 18px 17px; }
+  .household-statistics-metrics article { padding: 14px 12px; }
+  .household-statistics-status-counts { padding-inline: 17px; }
+  .household-statistics-list .list-heading { padding: 19px 17px; }
+}

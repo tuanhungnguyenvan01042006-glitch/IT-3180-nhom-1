@@ -101,6 +101,47 @@ public class PaymentService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ContributionView recordContribution(ContributionRequest request, UUID key, String username) {
+        long feeId = parsePaymentId(request.feeId());
+        long householdId = parsePaymentId(request.householdId());
+        BigDecimal amount = request.amount();
+        if (amount == null || amount.signum() <= 0 || amount.scale() > 2
+                || amount.precision() - amount.scale() > 17) throw invalid("Số tiền đóng góp không hợp lệ.");
+        if (key == null) throw invalid("Cần mã chống gửi lặp.");
+        long actor = activeActorId(username);
+        String hash = requestHash(actor, feeId, amount) + ":" + householdId;
+        try {
+            hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(hash.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
+        var existing = findByIdempotencyKey(actor, key.toString());
+        if (existing != null) return contributionReplay(existing, hash);
+        // Serialize against publication and other receipts, then recheck the key after waiting.
+        var fees = jdbc.query("SELECT f.published, t.mandatory FROM fees f JOIN fee_types t ON t.id=f.fee_type_id WHERE f.id=? FOR UPDATE",
+                (rs, n) -> new boolean[]{rs.getBoolean(1), rs.getBoolean(2)}, feeId);
+        if (fees.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt đóng góp.");
+        if (!fees.getFirst()[0] || fees.getFirst()[1]) throw invalid("Chỉ ghi nhận đóng góp cho khoản tự nguyện đã phát hành.");
+        var households = jdbc.query("SELECT status FROM households WHERE id=? FOR UPDATE", (rs,n)->rs.getString(1), householdId);
+        if (households.isEmpty() || !"ACTIVE".equals(households.getFirst())) throw invalid("Chọn hộ đang hoạt động.");
+        existing = findByIdempotencyKey(actor, key.toString());
+        if (existing != null) return contributionReplay(existing, hash);
+        try {
+            jdbc.update("INSERT INTO payments(voluntary_fee_id,voluntary_household_id,amount,original_amount,recorded_at,recorded_by,idempotency_key,request_hash) VALUES (?,?,?,?,UTC_TIMESTAMP(6),?,?,?)",
+                    feeId, householdId, amount, amount, actor, key.toString(), hash);
+        } catch (DataIntegrityViolationException ex) {
+            var raced = findByIdempotencyKey(actor, key.toString());
+            if (raced != null) return contributionReplay(raced, hash);
+            throw ex;
+        }
+        return contributionReplay(findByIdempotencyKey(actor, key.toString()), hash);
+    }
+
+    private ContributionView contributionReplay(PaymentRecord existing, String hash) {
+        if (!existing.requestHash().equals(hash)) throw conflict("Idempotency-Key đã được dùng cho yêu cầu khác.");
+        return jdbc.queryForObject("SELECT id,voluntary_fee_id,voluntary_household_id,amount,status FROM payments WHERE id=?",
+                (rs,n)->new ContributionView(rs.getString(1),rs.getString(2),rs.getString(3),rs.getBigDecimal(4).toPlainString(),rs.getString(5)), existing.id());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PaymentAdjustmentView adjust(String idValue, PaymentAdjustmentRequest request, String username) {
         long paymentId = parsePaymentId(idValue);
         BigDecimal amount = request.amount();
@@ -111,9 +152,6 @@ public class PaymentService {
         String reason = normalizeReason(request.reason());
         long actorId = activeActorId(username);
         AdjustmentTarget target = lockAdjustmentTarget(paymentId);
-        if (!target.mandatory()) {
-            throw invalid("Giao dịch tự nguyện không thuộc công nợ thanh toán.");
-        }
         if ("CANCELLED".equals(target.status())) {
             throw conflict("Giao dịch đã được hủy; không thể điều chỉnh.");
         }
@@ -123,7 +161,7 @@ public class PaymentService {
                         + "FROM payments WHERE household_fee_id = ? AND id <> ? AND status <> 'CANCELLED'",
                 BigDecimal.class, target.householdFeeId(), paymentId);
         if (others == null) others = BigDecimal.ZERO;
-        if (others.add(amount).compareTo(target.amountDue()) > 0) {
+        if (target.mandatory() && others.add(amount).compareTo(target.amountDue()) > 0) {
             throw conflict("Số tiền điều chỉnh làm tổng thanh toán vượt quá số tiền phải thu.");
         }
         if (target.amount().compareTo(amount) == 0) {
@@ -149,9 +187,6 @@ public class PaymentService {
         String reason = normalizeReason(request.reason());
         long actorId = activeActorId(username);
         AdjustmentTarget target = lockAdjustmentTarget(paymentId);
-        if (!target.mandatory()) {
-            throw invalid("Giao dịch tự nguyện không thuộc công nợ thanh toán.");
-        }
         if ("CANCELLED".equals(target.status())) {
             throw conflict("Giao dịch đã được hủy trước đó.");
         }
@@ -192,8 +227,8 @@ public class PaymentService {
                         SELECT p.id, p.household_fee_id, hf.amount, ft.mandatory,
                                p.amount, p.status, p.original_amount
                         FROM payments p
-                        JOIN household_fees hf ON hf.id = p.household_fee_id
-                        JOIN fees f ON f.id = hf.fee_id
+                        LEFT JOIN household_fees hf ON hf.id = p.household_fee_id
+                        JOIN fees f ON f.id = COALESCE(hf.fee_id, p.voluntary_fee_id)
                         JOIN fee_types ft ON ft.id = f.fee_type_id
                         WHERE p.id = ? FOR UPDATE
                         """,
@@ -241,6 +276,11 @@ public class PaymentService {
                 paymentId);
         if (rows.isEmpty()) throw new IllegalStateException("Adjusted payment could not be reloaded.");
         PaymentState payment = rows.getFirst();
+        if (householdFeeId == 0) {
+            return new PaymentAdjustmentView(Long.toString(paymentId), null,
+                    payment.originalAmount().toPlainString(), payment.amount().toPlainString(), payment.status(),
+                    "0.00", payment.amount().toPlainString(), "0.00", "CONTRIBUTED");
+        }
         Balance balance = balance(householdFeeId);
         BigDecimal remaining = balance.amountDue().subtract(balance.paidAmount());
         String status = balance.paidAmount().signum() == 0
