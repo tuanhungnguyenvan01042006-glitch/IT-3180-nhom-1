@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## Unreleased
+
+- Sửa lỗi backend không khởi động do `PaymentService` yêu cầu ObjectMapper của Jackson 2; chuyển sang Jackson 3 đang được Spring Boot cấu hình.
+- Sửa lỗi backend không khởi động do `PaymentService` yêu cầu ObjectMapper của Jackson 2; chuyển sang Jackson 3 đang được Spring Boot cấu hình.
+- Hoàn thiện Phase 05 Sprint 04: mẫu biên nhận thanh toán xem trước/in từ dữ liệu giao dịch thực; thể hiện trạng thái hiệu lực/điều chỉnh, chặn in giao dịch đã hủy và tối ưu trang in. Cập nhật báo cáo bàn giao cho toàn bộ 20 task; S04-T20 vẫn PENDING. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 04 của Sprint 04: điều chỉnh/hủy giao dịch thanh toán, cập nhật công nợ nguyên tử, bảo toàn số tiền gốc và trạng thái, cùng audit log lý do/người/thời gian/trước-sau. Giao diện chi tiết lịch sử có xác nhận và yêu cầu lý do. Trạng thái IMPLEMENTED — NOT TESTED; không viết/chạy test.
+- Bổ sung Phase 03 của Sprint 04: API lịch sử/chi tiết thanh toán, bộ lọc theo ngày/hộ/khoản thu, phân trang và sắp xếp, cùng giao diện lịch sử và dialog chi tiết giao dịch. Trạng thái IMPLEMENTED — NOT TESTED; không triển khai điều chỉnh/hủy hoặc in biên nhận.
+- Bổ sung payment core Phase 01: migration V16, API ghi nhận từng phần/toàn phần dựa trên `household_fees`, idempotency, kiểm soát thanh toán đồng thời và số dư/trạng thái trong response. Trạng thái IMPLEMENTED — NOT TESTED; chưa hỗ trợ đóng góp tự nguyện do Sprint 03 chưa tạo nguồn nghĩa vụ tương ứng.
+- Bổ sung API danh sách phải thu có phân trang/tìm kiếm/bộ lọc và giao diện thu phí/công nợ; hiển thị số phải đóng, đã đóng, còn thiếu, xác nhận thanh toán toàn phần/từng phần và loại khoản tự nguyện khỏi công nợ. Trạng thái IMPLEMENTED — NOT TESTED.
+
 ### Sprint 03 — khoản thu và kiểm thử
 
 - Hoàn thiện cấu hình loại phí, kỳ thu bắt buộc và đóng góp tự nguyện, xem trước và phát hành theo hộ, quản lý khoản thu và in thông báo; sửa URL của các thao tác giao diện.

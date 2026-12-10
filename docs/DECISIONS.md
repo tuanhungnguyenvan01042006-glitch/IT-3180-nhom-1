@@ -2,6 +2,30 @@
 
 > Cập nhật 2026-12-10: quyết định hai vai trò bên dưới thay thế các mô tả ba vai trò trong lịch sử tài liệu.
 
+## Sprint 04 — Biên nhận thanh toán Phase 05
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Dùng dữ liệu giao dịch thật từ API lịch sử hiện có để xem trước/in trên trình duyệt; không tạo bảng, migration hoặc API riêng cho biên nhận. Bản in chỉ chứa mẫu biên nhận, không chứa màn hình lịch sử.
+- **Hệ quả:** Biên nhận hiển thị trạng thái và số tiền hiệu lực; giao dịch đã điều chỉnh kèm số tiền ban đầu. Giao dịch đã hủy được đánh dấu không có giá trị xác nhận thanh toán và bị chặn in. Mẫu này không thay thế thông báo thu phí Sprint 03. Xem [API thanh toán Sprint 04](api/Sprint_04_Payment_API.md) và [báo cáo Phase 05](planning/sprints/Sprint_04_Phase_05_Report.md).
+
+## Sprint 04 — Điều chỉnh giao dịch Phase 04
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Giao dịch thanh toán không bị xóa cứng. V17 lưu `original_amount` và trạng thái hiệu lực `ACTIVE/ADJUSTED/CANCELLED`; điều chỉnh thay số tiền hiệu lực trên row gốc và hủy đặt số tiền hiệu lực bằng 0/cờ hủy.
+- **Hệ quả:** Payment Service khóa nghĩa vụ và giao dịch trong transaction, kiểm tra điều chỉnh không vượt nghĩa vụ gốc, chặn hủy trùng và loại giao dịch hủy khỏi tổng đã đóng. `payment_adjustments` lưu action, lý do, người thực hiện, thời gian và JSON before/after. Giao diện chi tiết bắt buộc lý do khi điều chỉnh/hủy. Không thay đổi `household_fees.amount`, không tạo công nợ cho khoản tự nguyện và không sửa nghiệp vụ điều chỉnh khoản thu Sprint 03.
+
+## Sprint 04 — Lịch sử thanh toán Phase 03
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Lịch sử là truy vấn đọc trên bảng `payments` và các quan hệ nghĩa vụ/hộ/khoản thu hiện có; không thêm migration hoặc thay đổi giao dịch tài chính. Bộ lọc hạn chế theo ngày, hộ và khoản thu; danh sách hỗ trợ phân trang và sắp xếp whitelist. Chi tiết giao dịch trả thêm người ghi nhận có sẵn trong `recorded_by/users`.
+- **Hệ quả:** Không xóa, điều chỉnh hay hủy giao dịch trong Phase này. Giao diện chỉ xem/tra cứu, không biên nhận/in. Hợp đồng chi tiết tại [API thanh toán Sprint 04](api/Sprint_04_Payment_API.md).
+
+## Sprint 04 — Ghi nhận thanh toán Phase 01
+
+- **Ngày:** 2026-12-10. **Trạng thái:** Đã triển khai code trên `feature/sprint-04`, chưa kiểm thử.
+- **Quyết định:** Giao dịch tham chiếu `household_fees` làm nguồn duy nhất của số tiền phải thu; mỗi request dùng UUID `Idempotency-Key` duy nhất theo actor, lưu hash payload chuẩn hóa và không xóa cứng giao dịch. Khóa hàng nghĩa vụ, tính lại phần còn thiếu và ghi khoản nộp trong transaction `READ_COMMITTED`; không cho vượt số còn thiếu của khoản bắt buộc.
+- **Hệ quả:** Mọi loại phí bắt buộc được xử lý qua cùng luồng, không hard-code mã loại phí. Đóng góp tự nguyện chưa được mở vì Sprint 03 hiện không tạo `household_fees` cho khoản đó; cần bổ sung dependency qua thay đổi riêng đã thống nhất, không sửa lén nghiệp vụ cũ. Hợp đồng tại [API Sprint 04](api/Sprint_04_Payment_API.md).
+
 ## Hai vai trò hệ thống
 
 - **Ngày:** 2026-12-10. **Trạng thái:** Yêu cầu mới của chủ dự án.

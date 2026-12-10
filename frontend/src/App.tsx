@@ -7,6 +7,7 @@ import HouseholdPage from './households/HouseholdPage'
 import ResidencePage from './residence/ResidencePage'
 import ChangesPage from './changes/ChangesPage'
 import FeePage from './fees/FeePage'
+import PaymentPage from './payments/PaymentPage'
 
 const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên' }
 const statusNames: Record<string, string> = { PENDING: 'Chờ duyệt', ACTIVE: 'Hoạt động', LOCKED: 'Đã khóa' }
@@ -33,7 +34,7 @@ function Brand({ light = false }: { light?: boolean }) {
 function App() {
   const [account, setAccount] = useState<Account | null>(null)
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState<'login' | 'register' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'fees'>('login')
+  const [page, setPage] = useState<'login' | 'register' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'fees' | 'payments'>('login')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [users, setUsers] = useState<Account[]>([])
@@ -43,7 +44,7 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const pageTitle: Record<typeof page, string> = { login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', fees: 'Khoản thu' }
+  const pageTitle: Record<typeof page, string> = { login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', fees: 'Khoản thu', payments: 'Thu phí và công nợ' }
   const canManageResidents = account?.roles.some(role => role === 'ADMIN' || role === 'MANAGER') ?? false
 
   useEffect(() => {
@@ -79,6 +80,7 @@ function App() {
       <button className={page === 'residence' ? 'nav-item active' : 'nav-item'} aria-current={page === 'residence' ? 'page' : undefined} onClick={() => { setPage('residence'); setError(''); setNotice('') }}><Icon name="users"/> Tạm trú, tạm vắng</button>
       <button className={page === 'changes' ? 'nav-item active' : 'nav-item'} aria-current={page === 'changes' ? 'page' : undefined} onClick={() => { setPage('changes'); setError(''); setNotice('') }}><Icon name="users"/> Biến động nhân khẩu</button>
       <button className={page === 'fees' ? 'nav-item active' : 'nav-item'} aria-current={page === 'fees' ? 'page' : undefined} onClick={() => { setPage('fees'); setError(''); setNotice('') }}><Icon name="users"/> Khoản thu</button>
+      <button className={page === 'payments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payments' ? 'page' : undefined} onClick={() => { setPage('payments'); setError(''); setNotice('') }}><Icon name="users"/> Thu phí và công nợ</button>
     </>}</nav><div className="sidebar-bottom"><span className="sidebar-badge"><Icon name="shield" size={16}/></span><div><strong>BlueMoon v1.0</strong><small>Cổng thông tin quản trị</small></div></div></aside>
     <div className="workspace"><header className="topbar"><div className="breadcrumb"><span>BlueMoon</span><span className="breadcrumb-slash">/</span><strong>{pageTitle[page]}</strong></div><div className="topbar-actions"><div className="topbar-user"><span className="avatar">{initials(account.full_name)}</span><span className="user-meta"><strong>{account.full_name}</strong><small>{account.roles.map(roleLabel).join(', ')}</small></span></div><button className="logout-button" onClick={logout} disabled={busy} aria-label="Đăng xuất"><Icon name="logout"/><span>Đăng xuất</span></button></div></header>
       <main className="main-content">{(page === 'users' || page === 'profile') && <div className="page-heading"><div><p className="eyebrow">QUẢN LÝ TÀI KHOẢN</p><h1>{pageTitle[page]}</h1><p>{page === 'users' ? 'Xem và quản lý quyền truy cập của các thành viên.' : page === 'profile' ? 'Quản lý thông tin cá nhân và bảo mật tài khoản của bạn.' : ''}</p></div><div className="page-heading-icon"><Icon name={page === 'users' ? 'users' : 'profile'} size={23}/></div></div>}
@@ -90,6 +92,7 @@ function App() {
         {canManageResidents && page === 'residence' && <ResidencePage />}
         {canManageResidents && page === 'changes' && <ChangesPage />}
         {canManageResidents && page === 'fees' && <FeePage />}
+        {canManageResidents && page === 'payments' && <PaymentPage />}
       </main><footer className="workspace-footer"><span>BlueMoon · Hệ thống quản lý chung cư</span><span>Không gian quản trị</span></footer></div>
   </div>
 }
