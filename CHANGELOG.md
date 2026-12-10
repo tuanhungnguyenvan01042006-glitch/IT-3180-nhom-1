@@ -1,5 +1,16 @@
 # Nhật ký thay đổi
 
+## 2026-12-10 — Trang khoản thu
+
+- Chọn hình thức thu trước; khoản bắt buộc chọn loại phí, đợt tự nguyện nhập tên, thời gian và mô tả.
+
+- Thu gọn tìm kiếm khoản thu vào hộp thoại, áp dụng hoặc xóa điều kiện theo thao tác người dùng.
+
+- Thu gọn danh sách phí bắt buộc vào hộp thoại, đặt thao tác thêm loại phí trong danh sách để ưu tiên khu vực khoản thu đã tạo.
+
+- Chuyển tạo loại phí và khoản thu vào hộp thoại; tạo đợt đóng góp tự nguyện trực tiếp từ khoản thu.
+- Backend tự sinh mã cho loại phí bắt buộc mới; V16 bổ sung phân loại nội bộ cho đợt tự nguyện, giữ dữ liệu cũ.
+
 ### Sprint 03 — khoản thu và kiểm thử
 
 - Hoàn thiện cấu hình loại phí, kỳ thu bắt buộc và đóng góp tự nguyện, xem trước và phát hành theo hộ, quản lý khoản thu và in thông báo; sửa URL của các thao tác giao diện.

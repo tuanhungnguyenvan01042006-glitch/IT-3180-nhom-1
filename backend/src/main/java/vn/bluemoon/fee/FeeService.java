@@ -18,7 +18,7 @@ public class FeeService {
     private final JdbcTemplate jdbc;
     public FeeService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
     record TypeInput(String code, String name, Boolean mandatory, String calculationMethod, BigDecimal unitPrice, Boolean active) {}
-    record FeeInput(Long feeTypeId, String name, String month, LocalDate dueDate, BigDecimal unitPrice, LocalDate startsOn, LocalDate endsOn, String description) {}
+    record FeeInput(Long feeTypeId, Boolean voluntary, String name, String month, LocalDate dueDate, BigDecimal unitPrice, LocalDate startsOn, LocalDate endsOn, String description) {}
     private ResponseStatusException invalid(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
     private String required(String value, int max) {
         if (value == null || value.isBlank() || value.trim().length() > max) throw invalid("Thông tin bắt buộc không hợp lệ.");
@@ -50,14 +50,18 @@ public class FeeService {
     }
     @Transactional
     public Map<String,Object> createType(TypeInput in) {
-        validateType(in);
-        try { jdbc.update("INSERT INTO fee_types(code,name,mandatory,calculation_method,unit_price,active) VALUES (?,?,?,?,?,?)", in.code(), in.name().trim(), in.mandatory(), in.calculationMethod(), in.unitPrice(), in.active()); }
-        catch (DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT,"Mã loại phí đã tồn tại."); }
-        return normalize(jdbc.queryForMap("SELECT id,code,name,mandatory,calculation_method,unit_price,active FROM fee_types WHERE code=?",in.code()));
+        if (in.code() != null || Boolean.FALSE.equals(in.mandatory()) || (in.calculationMethod() != null && !"AREA".equals(in.calculationMethod())))
+            throw invalid("Loại phí mới chỉ áp dụng cho khoản bắt buộc; mã do hệ thống tạo.");
+        String code="FEE_"+java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT);
+        var normalized=new TypeInput(code,in.name(),true,"AREA",in.unitPrice(),in.active() == null ? true : in.active());
+        validateType(normalized);
+        jdbc.update("INSERT INTO fee_types(code,name,mandatory,calculation_method,unit_price,active) VALUES (?,?,?,?,?,?)", code, normalized.name().trim(), true, "AREA", normalized.unitPrice(), normalized.active());
+        return normalize(jdbc.queryForMap("SELECT id,code,name,mandatory,calculation_method,unit_price,active FROM fee_types WHERE code=?",code));
     }
     @Transactional
     public Map<String,Object> updateType(long id, TypeInput in) {
         validateType(in);
+        if ("SYSTEM_VOLUNTARY_8F1A3B2C".equals(in.code())) throw invalid("Không thể sửa loại nội bộ của đợt đóng góp.");
         var rows=jdbc.queryForList("SELECT code,mandatory,calculation_method FROM fee_types WHERE id=?",id);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy loại phí.");
         var old=normalize(rows.getFirst());
@@ -95,10 +99,14 @@ public class FeeService {
     }
     @Transactional
     public Map<String,Object> createFee(FeeInput in) {
-        if (in.feeTypeId() == null) throw invalid("Chọn loại phí.");
+        Long typeId=in.feeTypeId();
+        if (Boolean.TRUE.equals(in.voluntary()) && typeId != null) throw invalid("Đợt tự nguyện không chọn loại phí.");
+        if (typeId == null && !Boolean.TRUE.equals(in.voluntary())) throw invalid("Chọn loại phí hoặc đợt đóng góp tự nguyện.");
+        if (typeId == null) typeId=jdbc.queryForObject("SELECT id FROM fee_types WHERE code=?",Long.class,"SYSTEM_VOLUNTARY_8F1A3B2C");
+        final long feeTypeId=typeId;
         String name=required(in.name(),160);
         if (in.description()!=null && in.description().length()>500) throw invalid("Mô tả quá dài.");
-        var types=jdbc.queryForList("SELECT code,mandatory,active FROM fee_types WHERE id=? FOR UPDATE",in.feeTypeId());
+        var types=jdbc.queryForList("SELECT code,mandatory,active FROM fee_types WHERE id=? FOR UPDATE",feeTypeId);
         if(types.isEmpty()) throw invalid("Loại phí không tồn tại.");
         var type=normalize(types.getFirst());
         if (!bool(type.get("active"))) throw invalid("Loại phí đã ngừng sử dụng.");
@@ -111,16 +119,16 @@ public class FeeService {
             String code=type.get("code").toString().toUpperCase(Locale.ROOT);
             if(code.equals("SERVICE") && (unit.compareTo(new BigDecimal("2500"))<0 || unit.compareTo(new BigDecimal("16500"))>0)) throw invalid("Đơn giá dịch vụ không hợp lệ.");
         } else {
-            if(in.month()!=null || in.unitPrice()!=null || in.dueDate()!=null || in.startsOn()==null || in.endsOn()==null || in.endsOn().isBefore(in.startsOn())) throw invalid("Thời gian đợt đóng góp không hợp lệ.");
+            if(in.month()!=null || in.unitPrice()!=null || in.dueDate()!=null || (in.startsOn()==null) != (in.endsOn()==null) || (in.startsOn()!=null && in.endsOn().isBefore(in.startsOn()))) throw invalid("Thời gian đợt đóng góp không hợp lệ.");
         }
         var periodKey=new org.springframework.jdbc.support.GeneratedKeyHolder();
         final LocalDate savedMonth=month;
         jdbc.update(conn -> { var ps=conn.prepareStatement("INSERT INTO collection_periods(period_month,starts_on,ends_on) VALUES (?,?,?)",java.sql.Statement.RETURN_GENERATED_KEYS); ps.setObject(1,savedMonth); ps.setObject(2,in.startsOn()); ps.setObject(3,in.endsOn()); return ps; },periodKey);
         var feeKey=new org.springframework.jdbc.support.GeneratedKeyHolder();
         final BigDecimal savedUnit=unit;
-        jdbc.update(conn -> { var ps=conn.prepareStatement("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,unit_price,description) VALUES (?,?,?,?,?,?)",java.sql.Statement.RETURN_GENERATED_KEYS); ps.setLong(1,in.feeTypeId()); ps.setLong(2,periodKey.getKey().longValue()); ps.setString(3,name); ps.setObject(4,in.dueDate()); ps.setBigDecimal(5,savedUnit); ps.setString(6,in.description()); return ps; },feeKey);
+        jdbc.update(conn -> { var ps=conn.prepareStatement("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,unit_price,description) VALUES (?,?,?,?,?,?)",java.sql.Statement.RETURN_GENERATED_KEYS); ps.setLong(1,feeTypeId); ps.setLong(2,periodKey.getKey().longValue()); ps.setString(3,name); ps.setObject(4,in.dueDate()); ps.setBigDecimal(5,savedUnit); ps.setString(6,in.description()); return ps; },feeKey);
         long id=feeKey.getKey().longValue();
-        if(mandatory) try { jdbc.update("INSERT INTO mandatory_fee_months(fee_type_id,period_month,fee_id) VALUES (?,?,?)",in.feeTypeId(),month,id); }
+        if(mandatory) try { jdbc.update("INSERT INTO mandatory_fee_months(fee_type_id,period_month,fee_id) VALUES (?,?,?)",feeTypeId,month,id); }
         catch(DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT,"Khoản thu loại này đã tồn tại trong tháng."); }
         return normalize(jdbc.queryForMap("SELECT id,name,fee_type_id,collection_period_id,due_date,unit_price,description FROM fees WHERE id=?",id));
     }

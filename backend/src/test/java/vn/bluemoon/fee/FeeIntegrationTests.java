@@ -44,11 +44,21 @@ class FeeIntegrationTests {
         long management=jdbc.queryForObject("SELECT id FROM fee_types WHERE code='MANAGEMENT'",Long.class);
         assertEquals(0,new java.math.BigDecimal("7000.00").compareTo(jdbc.queryForObject("SELECT unit_price FROM fee_types WHERE id=?",java.math.BigDecimal.class,management)));
         assertEquals(200,req(manager,"PUT","/api/fees/types/"+management,"{\"code\":\"MANAGEMENT\",\"name\":\"Quản lý\",\"mandatory\":true,\"calculationMethod\":\"AREA\",\"unitPrice\":6500,\"active\":true}",true).statusCode());
-        String type="{\"code\":\"CHARITY\",\"name\":\"Từ thiện\",\"mandatory\":false,\"calculationMethod\":\"VOLUNTARY\",\"unitPrice\":null,\"active\":true}";
+        String type="{\"name\":\"Phí mới\",\"unitPrice\":5000}";
         var created=req(manager,"POST","/api/fees/types",type,true); assertEquals(201,created.statusCode(),created.body());
-        assertEquals(409,req(manager,"POST","/api/fees/types",type,true).statusCode());
-        long id=json.readTree(created.body()).get("id").asLong();
-        String contribution="{\"feeTypeId\":"+id+",\"name\":\"Đợt 1\",\"startsOn\":\"2026-01-01\",\"endsOn\":\"2026-01-31\"}";
+        var created2=req(manager,"POST","/api/fees/types",type,true); assertEquals(201,created2.statusCode(),created2.body());
+        String code=json.readTree(created.body()).get("code").asString();
+        assertTrue(code.matches("FEE_[A-F0-9]{32}"));
+        assertNotEquals(code,json.readTree(created2.body()).get("code").asString());
+        assertEquals(400,req(manager,"POST","/api/fees/types","{\"name\":\"Quỹ\",\"mandatory\":false,\"calculationMethod\":\"VOLUNTARY\",\"active\":true}",true).statusCode());
+        assertEquals(400,req(manager,"POST","/api/fees/types","{\"code\":\"CUSTOM\",\"name\":\"Phí\",\"unitPrice\":5000}",true).statusCode());
+        String contribution="{\"voluntary\":true,\"name\":\"Đợt 1\",\"startsOn\":\"2026-01-01\",\"endsOn\":\"2026-01-31\"}";
+        assertEquals(400,req(manager,"POST","/api/fees","{\"name\":\"Thiếu loại\"}",true).statusCode());
+        assertEquals(400,req(manager,"POST","/api/fees","{\"voluntary\":true,\"name\":\"Thiếu ngày\",\"startsOn\":\"2026-01-01\"}",true).statusCode());
+        var nameOnly=req(manager,"POST","/api/fees","{\"voluntary\":true,\"name\":\"Đợt không ngày\"}",true);
+        assertEquals(201,nameOnly.statusCode(),nameOnly.body());
+        long nameOnlyId=json.readTree(nameOnly.body()).get("id").asLong();
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM household_fees WHERE fee_id=?",Integer.class,nameOnlyId));
         var voluntary = req(manager,"POST","/api/fees",contribution,true);
         assertEquals(201,voluntary.statusCode());
         long voluntaryId=json.readTree(voluntary.body()).get("id").asLong();
@@ -108,7 +118,7 @@ class FeeIntegrationTests {
         assertEquals(409,req(manager,"POST","/api/fees",fee,true).statusCode());
         assertEquals(400,req(manager,"POST","/api/fees",fee.replace("2500","-1"),true).statusCode());
         assertEquals(403,req(manager,"POST","/api/fees",fee,false).statusCode());
-        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM fees",Integer.class));
-        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM collection_periods",Integer.class));
+        assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM fees",Integer.class));
+        assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM collection_periods",Integer.class));
     }
 }

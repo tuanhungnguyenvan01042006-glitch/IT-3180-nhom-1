@@ -3,14 +3,14 @@
 Các API yêu cầu phiên ACTIVE có vai trò ADMIN hoặc MANAGER; request thay đổi phải có CSRF theo API tài khoản. ID loại phí hiện là số nguyên; tiền dùng số thập phân chính xác, client có thể gửi chuỗi thập phân.
 
 - `GET /api/fees/types`: danh sách loại phí.
-- `POST /api/fees/types`: `code` (chữ in hoa/số/gạch dưới), `name`, `mandatory`, `calculationMethod` (AREA hoặc VOLUNTARY), `unitPrice`, `active`.
+- `POST /api/fees/types`: `name`, `unitPrice`, tùy chọn `active`; backend sinh `code` duy nhất, loại mới luôn bắt buộc và tính theo diện tích. Không gửi `code` hay loại tự nguyện.
 - `PUT /api/fees/types/{id}`: cùng dữ liệu; mã, tính bắt buộc và phương thức không thay đổi. Có thể cập nhật tên, đơn giá và trạng thái.
 - `GET /api/fees`: danh sách khoản thu và kỳ tương ứng.
 - `GET /api/fees/{id}/preview`: xem thử phí bắt buộc theo các hộ và căn hộ đang ACTIVE; tiền, diện tích và ID trả chuỗi chính xác. Đây là dữ liệu tạm thời tại thời điểm xem, không phát hành hoặc lưu nghĩa vụ.
-- `POST /api/fees`: bắt buộc gồm `feeTypeId`, `name`, `month` (YYYY-MM), `dueDate` (YYYY-MM-DD), `unitPrice`; tự nguyện gồm `feeTypeId`, `name`, `startsOn`, `endsOn` (YYYY-MM-DD). Cả hai có thể kèm `description`.
+- `POST /api/fees`: bắt buộc gồm `feeTypeId`, `name`, `month` (YYYY-MM), `dueDate` (YYYY-MM-DD), `unitPrice`; tự nguyện gồm `voluntary: true`, `name`, không cần `feeTypeId`; có thể gửi đồng thời `startsOn`, `endsOn` (YYYY-MM-DD), hoặc bỏ cả hai. Các loại tự nguyện cũ vẫn được giữ để đọc dữ liệu và tương thích API cũ. Cả hai có thể kèm `description`.
 
 - `POST /api/fees/{id}/publish`: gửi nguyên danh sách từ preview để xác nhận; từ chối nếu dữ liệu thay đổi, rỗng hoặc đã phát hành. Transaction lưu snapshot theo từng hộ.
 - `GET /api/fees/{id}/notices`: thông báo từ snapshot đã phát hành.
 - `PUT /api/fees/{id}`: sửa tên, mô tả và với khoản bắt buộc có thể sửa `dueDate`, `unitPrice`; `DELETE /api/fees/{id}` xóa khoản chưa phát hành. Khoản đã phát hành không được sửa/xóa.
 
-Loại SERVICE mặc định 2.500 đ/m², MANAGEMENT 7.000 đ/m²; đơn giá được cấu hình. Một loại phí bắt buộc chỉ có một khoản thu mỗi tháng. Đợt tự nguyện không có đơn giá hay công nợ bắt buộc. V14 dùng bảng riêng cho ràng buộc duy nhất kỳ bắt buộc; V15 lưu snapshot diện tích, đơn giá và số tiền theo hộ. Số tiền làm tròn hai chữ số thập phân bằng HALF_UP.
+Loại SERVICE mặc định 2.500 đ/m², MANAGEMENT 7.000 đ/m²; đơn giá được cấu hình. Một loại phí bắt buộc chỉ có một khoản thu mỗi tháng. Đợt tự nguyện không có đơn giá hay công nợ bắt buộc. V16 thêm một loại nội bộ cố định để liên kết các đợt tự nguyện mới với schema hiện tại; không yêu cầu người dùng tạo loại này. V14 dùng bảng riêng cho ràng buộc duy nhất kỳ bắt buộc; V15 lưu snapshot diện tích, đơn giá và số tiền theo hộ. Số tiền làm tròn hai chữ số thập phân bằng HALF_UP.

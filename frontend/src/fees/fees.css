@@ -11,3 +11,9 @@
   .fee-notices { position: absolute; inset: 0; box-shadow: none; }
   .fee-notices button { display: none; }
 }
+
+.fee-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.fee-dialog { width: min(32rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1.5rem; color: #172033; box-shadow: 0 16px 48px rgb(23 54 93 / 20%); }
+.fee-dialog::backdrop { background: rgb(20 44 73 / 55%); backdrop-filter: blur(3px); }
+.fee-dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.fee-dialog-heading h2 { margin: 0; }

@@ -1,5 +1,10 @@
 # Quyết định dự án
 
+## Đợt đóng góp tự nguyện và loại phí — 2026-12-10
+
+- Loại phí mới là khoản bắt buộc theo diện tích, có mã do backend sinh. Đợt đóng góp tự nguyện được tạo trực tiếp từ khoản thu, không yêu cầu người dùng cấu hình loại phí.
+- Để giữ liên kết và lịch sử trong schema hiện tại, V16 thêm một loại nội bộ cố định cho đợt mới; các loại và khoản tự nguyện cũ được giữ. Đợt tự nguyện không tạo công nợ bắt buộc.
+
 > Cập nhật 2026-12-10: quyết định hai vai trò bên dưới thay thế các mô tả ba vai trò trong lịch sử tài liệu.
 
 ## Hai vai trò hệ thống

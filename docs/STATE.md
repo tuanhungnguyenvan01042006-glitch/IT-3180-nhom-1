@@ -1,5 +1,15 @@
 # Trạng thái dự án
 
+## Điều chỉnh trang Khoản thu — 2026-12-10
+
+- Biểu mẫu chọn hình thức trước; đợt tự nguyện nhập tên, thời gian và mô tả, không tạo công nợ. Kiểm thử frontend build/lint, API và browser H2 đạt; backend local cần khởi động lại để nhận hợp đồng mới.
+
+- Danh sách phí bắt buộc mở từ nút riêng; thao tác thêm loại phí nằm trong danh sách, để khoản thu đã tạo là nội dung chính.
+
+- Đã chuyển biểu mẫu tạo vào hộp thoại, mã loại phí mới do backend sinh; đợt tự nguyện được tạo trực tiếp tại khoản thu. V16 giữ các loại và khoản cũ, bổ sung phân loại nội bộ cho đợt mới.
+- Kiểm thử frontend 23/23, lint/build đạt; kiểm thử API, browser Edge headless và nâng cấp V15→V16 trên H2 đạt. Nâng cấp V15→V16 có dữ liệu tự nguyện cũ trên MySQL 8.4 cô lập đạt. Chưa chạy toàn bộ regression backend.
+- Hợp đồng API đã thay đổi: xem [API Sprint 03](api/Sprint_03_Fee_API.md). Backend local đã khởi động lại với profile `apartments`, Flyway áp dụng V16 thành công trên database phát triển `bluemoon-dev-mysql`; chưa triển khai production, cần review.
+
 ## Sprint 03 — nhánh sprint03, 2026-12-10
 
 - Đã triển khai US11–US16: cấu hình loại phí, tạo khoản bắt buộc/tự nguyện, xem trước và phát hành theo hộ ACTIVE, lưu snapshot, lọc, sửa/xóa khoản nháp và in thông báo. Khoản đã phát hành bị khóa sửa/xóa; khoản tự nguyện không tạo công nợ. Hợp đồng tại [API Sprint 03](api/Sprint_03_Fee_API.md).
