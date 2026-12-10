@@ -1,5 +1,10 @@
 # Trạng thái dự án
 
+## Skill UI/UX — 2026-12-11
+
+- Đã tích hợp `.agents/skills/ui-ux-pro-max` và `.agents/skills/bluemoon-ui-consistency`, liên kết từ AGENTS.md. Hai manifest qua validator; script tra cứu UX chạy được với tình huống modal/focus.
+- Đây là thiết lập hướng dẫn agent, chưa chuẩn hóa giao diện hiện hữu. Bước tiếp theo: áp dụng vào màn hình được yêu cầu, kiểm tra trực quan và bàn phím.
+
 ## Điều chỉnh trang Khoản thu — 2026-12-10
 
 - Biểu mẫu chọn hình thức trước; đợt tự nguyện nhập tên, thời gian và mô tả, không tạo công nợ. Kiểm thử frontend build/lint, API và browser H2 đạt; backend local cần khởi động lại để nhận hợp đồng mới.

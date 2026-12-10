@@ -36,3 +36,13 @@ Phạm vi thiết kế: v1.0, gồm tài khoản, tổng quan, quản lý căn h
 Dựa trên Sprint Backlog v1.0 để xác định các màn hình và luồng nghiệp vụ cần thiết. Chủ động lựa chọn bố cục, thành phần giao diện và cách trình bày phù hợp cho từng màn hình, miễn là tuân thủ định hướng chung trên. Ưu tiên tính thẩm mỹ, tính nhất quán và khả năng sử dụng thay vì sao chép một mẫu dashboard có sẵn.
 
 Các lựa chọn màu sắc, font và bố cục là định hướng đề xuất, có thể tinh chỉnh nếu cải thiện trải nghiệm. Không tự bổ sung chức năng ngoài Backlog hoặc thay đổi quy tắc nghiệp vụ. Tài liệu này không quy định chi tiết component, route, trường dữ liệu hay thiết kế kỹ thuật của từng page.
+
+## 6. Chuẩn nhất quán cho các lần chỉnh sửa UI
+
+- Dùng một font chính toàn ứng dụng: ưu tiên Inter theo cấu hình hiện tại, có fallback hỗ trợ tiếng Việt. Bảo đảm font thực sự tải được; input, button, select và textarea kế thừa font. Không đổi font riêng theo trang.
+- Thang chữ mục tiêu: nội dung 16 px, nhãn và bảng 14 px, chú thích 12 px, tiêu đề mục 20 px, tiêu đề trang 24 px; line-height nội dung 1.5. Dùng rem và token dùng chung để hỗ trợ phóng to; tránh các cỡ tùy ý ở từng component. Tiêu đề trang đăng nhập có thể lớn hơn theo bố cục riêng.
+- Spacing dùng thang 4, 8, 12, 16, 24, 32 px: gap trường 16 px, padding card/modal 24 px trên desktop và 16 px trên mobile, padding ô bảng 12–16 px. Chuẩn hóa thành token chung khi triển khai, không thêm nhiều giá trị gần nhau.
+- Tái sử dụng Button, Input, Select, Table, Modal, Toast và Confirm Dialog dùng chung theo cấu trúc thực tế; chưa yêu cầu thêm thư viện UI mới. Mục này là chuẩn cho công việc tiếp theo, không khẳng định các component đã tồn tại hoặc toàn bộ UI cũ đã đạt chuẩn.
+- Mở biểu mẫu tạo/sửa, tìm kiếm nâng cao hoặc danh sách phụ trong modal ở giữa viewport có backdrop, thay cho panel xuất hiện dưới nút. Bộ lọc nhanh và lỗi từng trường vẫn có thể hiển thị tại chỗ. Modal có chiều rộng phù hợp nội dung, giới hạn theo viewport, nội dung dài cuộn được và hỗ trợ focus/bàn phím.
+- Thay thông báo native của browser bằng thành phần ứng dụng: toast cho thành công, lỗi cạnh trường cho validation, dialog cho xác nhận/hủy/xóa và lỗi cần quyết định. Không biến mọi thông báo thành modal gây gián đoạn.
+- Chuẩn hóa trong phạm vi màn hình được yêu cầu; việc chuẩn hóa toàn bộ giao diện là một công việc riêng. Kiểm tra trực quan và tương tác sau sửa, báo rõ phần chưa xác minh.

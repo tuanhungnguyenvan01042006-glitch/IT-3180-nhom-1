@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-11 — Skill UI/UX cho agent
+
+- Tích hợp UI UX Pro Max và skill BlueMoon UI consistency trong `.agents/skills`; chuẩn hóa hướng dẫn typography, spacing, modal và thông báo cho công việc UI tiếp theo. Chưa thay đổi giao diện chạy thực tế.
+
 ## 2026-12-10 — Trang khoản thu
 
 - Chọn hình thức thu trước; khoản bắt buộc chọn loại phí, đợt tự nguyện nhập tên, thời gian và mô tả.

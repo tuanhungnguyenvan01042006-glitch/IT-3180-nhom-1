@@ -1,5 +1,11 @@
 # Quyết định dự án
 
+## Skill và chuẩn UI/UX — 2026-12-11
+
+- Theo yêu cầu chủ dự án, lưu skill tại `.agents/skills` để chia sẻ qua repository. UI UX Pro Max là nguồn tham khảo; BlueMoon UI consistency và hướng dẫn thiết kế dự án xác định quy tắc áp dụng.
+- UI UX Pro Max được lấy từ `nextlevelbuilder/ui-ux-pro-max-skill`, commit `95b29e8302d486bb41278b3e0d3602637d7e059a`, thư mục `.claude/skills/ui-ux-pro-max`; giữ kèm giấy phép MIT. Khi cập nhật phải review thay đổi và chạy lại script tra cứu, không tự cập nhật theo main.
+- Chuẩn hóa typography, spacing, modal giữa viewport và thông báo bằng component ứng dụng theo mục 6 hướng dẫn UI/UX. Chỉ thay UI khi có công việc tương ứng; việc cài skill không tự thay đổi giao diện hiện hữu.
+
 ## Đợt đóng góp tự nguyện và loại phí — 2026-12-10
 
 - Loại phí mới là khoản bắt buộc theo diện tích, có mã do backend sinh. Đợt đóng góp tự nguyện được tạo trực tiếp từ khoản thu, không yêu cầu người dùng cấu hình loại phí.

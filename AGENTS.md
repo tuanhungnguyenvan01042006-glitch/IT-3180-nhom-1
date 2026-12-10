@@ -25,6 +25,7 @@
 
 ## Thiết kế UI/UX
 
+- Khi làm UI/UX, áp dụng skill [BlueMoon UI consistency](.agents/skills/bluemoon-ui-consistency/SKILL.md); dùng [UI UX Pro Max](.agents/skills/ui-ux-pro-max/SKILL.md) làm nguồn tham khảo bổ trợ. Quy định BlueMoon và yêu cầu hiện tại được ưu tiên hơn gợi ý thiết kế chung.
 - Trước khi thiết kế, xây dựng hoặc chỉnh sửa giao diện và trải nghiệm người dùng, đọc và áp dụng [hướng dẫn thiết kế UI/UX BlueMoon](docs/BlueMoon_UI_UX_Design_Guidelines.md) để duy trì phong cách nhất quán trên toàn dự án.
 - Dựa trên backlog và yêu cầu hiện hành để xác định màn hình, luồng và phạm vi nghiệp vụ; không tự bổ sung chức năng hoặc thay đổi quy tắc nghiệp vụ ngoài phạm vi được yêu cầu.
 - Chủ động tinh chỉnh bố cục, màu sắc, font chữ và thành phần phù hợp với từng màn hình theo định hướng trong tài liệu; ưu tiên tính nhất quán, khả năng sử dụng, khả năng truy cập và giao diện tiếng Việt.
