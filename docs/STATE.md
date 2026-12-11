@@ -1,5 +1,15 @@
 # Trạng thái dự án
 
+## Tích hợp Sprint 03 cập nhật + Sprint 04–05 — 2026-12-11
+
+- Merge `feature/sprint-05` vào `sprint03`, giữ ba commit cập nhật Sprint 03: UI modal, tạo loại phí do backend sinh mã và tạo đợt tự nguyện trực tiếp. Giữ các module thanh toán/công nợ, thống kê/Dashboard và Excel từ Sprint 04–05; phát hành đóng góp dùng dialog ứng dụng.
+- Giữ nguyên V16 phân loại tự nguyện của Sprint 03; migration thanh toán/điều chỉnh/nguồn tự nguyện đổi số thành V17/V18/V19, nội dung SQL giữ nguyên. Xem README và quyết định tích hợp; database Sprint 04/05 cũ cần database mới. Chưa xóa hoặc nâng cấp database phát triển hiện có.
+- Kiểm thử frontend: lint, build và 23/23 test đạt. MySQL 8.4 cô lập: API khoản thu và thanh toán, đóng góp theo hợp đồng tạo mới, idempotency, điều chỉnh/hủy, tổng hợp và Excel, nâng cấp V15→V16→V19 giữ đợt cũ/mới, V18→V19 giữ payment, và nâng cấp schema cư dân đạt. Browser thống kê/Dashboard/ghi nhận đóng góp/xuất Excel đã đạt.
+- Tổng cộng 14 kiểm thử backend liên quan đạt trên MySQL qua các lượt chạy tập trung. Browser Khoản thu đã đạt cả luồng phát hành đóng góp; đã xem ảnh dialog tại 375 px và 1440 px, kiểm tra focus ban đầu tại Hủy và không tràn ngang.
+- H2 không chạy được các migration thanh toán do không hỗ trợ cú pháp MySQL `DROP CHECK`; dùng runner MySQL. Chưa chạy regression backend toàn bộ, chưa triển khai production.
+- Tiếp theo: review tích hợp và kiểm thử nghiệm thu toàn bộ sprint. Đã đọc GitHub Issues và Project #2; lượt này không cập nhật phân công hoặc trạng thái Project. Các mục bên dưới ghi lại trạng thái lịch sử của từng nhánh trước tích hợp.
+
+
 ## Rà soát nhỏ UI Khoản thu — 2026-12-11
 
 - Áp dụng hai skill UI/UX: chuẩn hóa typography/spacing cục bộ và thay native prompt/confirm bằng dialog giữa màn hình cho sửa tên, đơn giá, xóa và phát hành. Không thay API/backend.
@@ -20,6 +30,89 @@
 - Đã chuyển biểu mẫu tạo vào hộp thoại, mã loại phí mới do backend sinh; đợt tự nguyện được tạo trực tiếp tại khoản thu. V16 giữ các loại và khoản cũ, bổ sung phân loại nội bộ cho đợt mới.
 - Kiểm thử frontend 23/23, lint/build đạt; kiểm thử API, browser Edge headless và nâng cấp V15→V16 trên H2 đạt. Nâng cấp V15→V16 có dữ liệu tự nguyện cũ trên MySQL 8.4 cô lập đạt. Chưa chạy toàn bộ regression backend.
 - Hợp đồng API đã thay đổi: xem [API Sprint 03](api/Sprint_03_Fee_API.md). Backend local đã khởi động lại với profile `apartments`, Flyway áp dụng V16 thành công trên database phát triển `bluemoon-dev-mysql`; chưa triển khai production, cần review.
+## Sprint 05 — Xác minh local, 2026-12-11
+
+- S05-T01–T18 đã triển khai và **VERIFIED LOCAL**; phần đóng góp tự nguyện T08/T16 đã có nguồn giao dịch thực, thống kê/lịch sử theo hộ và Excel, không tạo công nợ. Các mục Phase bên dưới giữ trạng thái lịch sử.
+- V18 mở rộng nguồn trong sổ payment chung; phát hành đợt tự nguyện, ghi nhận/điều chỉnh/hủy dùng phiên/quyền/audit hiện có. Sửa lỗi SQL ghép điều kiện, ngày UTC+7, lặp nhân khẩu, tìm kiếm literal và precision/CellStyle Excel.
+- MySQL 8.4 cô lập **10/10 PASS** gồm integration, Edge headless và nâng cấp V17→V18; frontend **23/23 PASS**, lint/build PASS. H2 không qua migration V17 sẵn có; không sửa lịch sử migration. Bằng chứng/phạm vi tại [báo cáo nghiệm thu local](planning/sprints/Sprint_05_Acceptance_Report.md).
+- Đã sao lưu database local và khởi động lại backend với schema V18; 8 API thống kê/Excel qua frontend trả HTTP 200 bằng phiên Admin thật. Frontend tiếp tục tại `http://localhost:5173`.
+- **Không commit/push/merge theo yêu cầu.** Chưa review độc lập hoặc xác minh/cập nhật GitHub Issue/Project; tiếp theo là review diff và quy trình GitHub khi người dùng cho phép. Không coi kiểm thử local là GitHub Done hoặc phát hành v1.0.
+
+## Sprint 05 — Phase 05, 2026-12-10
+
+- S05-T15–T17: **IMPLEMENTED — NOT TESTED**. Đã bổ sung cơ chế xuất `.xlsx` bằng Apache POI, API công nợ/đóng góp/nhân khẩu và nút xuất tại ba trang thống kê phù hợp.
+- Báo cáo công nợ dùng bộ lọc và nguồn số liệu cùng trang thống kê; báo cáo nhân khẩu không xuất CCCD/giấy tờ và có sheet nhân khẩu/biến động theo quyền/backend. Đóng góp tự nguyện không có nguồn giao dịch theo hộ nên file ghi rõ dữ liệu chưa theo dõi thay vì tạo số giả.
+- Backend compile, frontend lint/build đạt. Không viết/chạy test; chưa xác minh file Excel, HTTP download, MySQL, quyền runtime hoặc trình duyệt. S05-T18 PENDING. Xem [báo cáo Phase 05](planning/sprints/Sprint_05_Phase_05_Report.md) và [API xuất Excel](api/Sprint_05_Excel_Export_API.md).
+
+## Sprint 05 — Phase 04, 2026-12-10
+
+- S05-T01–T03: **IMPLEMENTED — NOT TESTED**. Tích hợp Dashboard vào điều hướng hiện có; API `/api/statistics/dashboard` tổng hợp các service khoản thu bắt buộc, xu hướng thời gian và dân cư.
+- KPI gồm hộ/cư dân hiện tại, tổng phải thu bắt buộc, đã thu hợp lệ và còn thiếu. Biểu đồ gồm tình hình thanh toán, xu hướng phải thu/đã thu, phân bố giới tính/độ tuổi; kèm chỉ số tạm trú/tạm vắng và biến động.
+- Tài chính dùng cùng phạm vi với `GET /api/statistics/fees?mandatory=true`; không tính khoản tự nguyện. Bộ lọc ngày áp dụng cho xu hướng và biến động; ảnh chụp dân cư vẫn hiện tại. API không trả PII.
+- Không thêm migration/dependency, không sửa nghiệp vụ Sprint 01–04. Không viết/chạy test; chưa kiểm tra runtime/API với DB hoặc giao diện trình duyệt. Đóng góp tự nguyện vẫn chưa có nguồn giao dịch theo hộ. Xem [báo cáo Phase 04](planning/sprints/Sprint_05_Phase_04_Report.md) và [API Dashboard](api/Sprint_05_Dashboard_API.md).
+
+## Sprint 05 — Phase 03, 2026-12-10
+
+- S05-T12–T14: **IMPLEMENTED — NOT TESTED**. Thêm API `/api/statistics/residents` và trang thống kê dân cư: hộ/cư dân hiện tại, giới tính, nhóm tuổi, tạm trú/tạm vắng và biến động theo loại/khoảng ngày.
+- Số cư dân đếm distinct từ các hộ ACTIVE; trạng thái tạm trú/tạm vắng theo ngày nghiệp vụ `Asia/Ho_Chi_Minh`; filter ngày chỉ áp dụng lịch sử `effective_on`. Dữ liệu API/UI là số tổng hợp, không chứa PII.
+- Nhóm tuổi mặc định `0-17`, `18-59`, `60+`, cấu hình qua `bluemoon.statistics.resident.age-bands`; quyết định tại [DECISIONS.md](DECISIONS.md), API contract tại [API thống kê dân cư](api/Sprint_05_Resident_Statistics_API.md).
+- Không sửa nghiệp vụ, API hoặc schema quản lý cư dân Sprint 02; không migration/dependency. Không viết/chạy test theo yêu cầu; chưa xác minh MySQL, phiên HTTP hoặc browser. Không tìm thấy Issue task phù hợp; Project riêng tư chưa xác minh/cập nhật. [Báo cáo Phase 03](planning/sprints/Sprint_05_Phase_03_Report.md).
+
+## Sprint 05 — Phase 02, 2026-12-10
+
+- S05-T07–T11: **IMPLEMENTED — NOT TESTED**. API thống kê theo hộ/khoản thu, lịch sử giao dịch nghĩa vụ bắt buộc; API theo thời gian tách ngày phát sinh nghĩa vụ và ngày ghi nhận thanh toán. Giao diện có bộ lọc hộ/khoản thu, ngày/tháng/năm/khoảng tùy chọn, biểu đồ và bảng số liệu.
+- T08 còn giới hạn nguồn dữ liệu: đóng góp tự nguyện không liên kết được với hộ hoặc giao dịch từ schema Sprint 03/04; API/UI ghi rõ `NOT_TRACKED`, không suy diễn và không tạo công nợ. Không thay đổi nghiệp vụ hộ, khoản thu, thanh toán hoặc công nợ; không thêm migration/dependency.
+- Không viết/chạy test theo yêu cầu. Chưa xác minh MySQL, API phiên thật hoặc giao diện trình duyệt. Tìm Issue S05-T07/T10 không thấy kết quả phù hợp; GitHub Project riêng tư chưa xác minh/cập nhật. [Báo cáo Phase 02](planning/sprints/Sprint_05_Phase_02_Report.md), [API mới](api/Sprint_05_Household_Time_Statistics_API.md).
+
+## Sprint 05 — Phase 01, 2026-12-10
+
+- S05-T04/T05/T06: **IMPLEMENTED — NOT TESTED**. Bổ sung `GET /api/statistics/fees` và `/options`, báo cáo theo từng khoản thu/kỳ/loại động; giao diện có KPI, bảng và bộ lọc, dùng API thật. Quyền backend chỉ `ADMIN`/`MANAGER`.
+- Tổng hợp tại database từ các khoản đã phát hành: `household_fees`, `payments` hợp lệ (không gồm `CANCELLED`, dùng số tiền hiệu lực `amount`), số liệu tiền qua `BigDecimal`/`DECIMAL`; khoản tự nguyện không tạo công nợ. Không thay đổi business logic Sprint 03/04, migration hoặc dependency.
+- **Blocker:** `payments` chỉ liên kết với `household_fees`, trong khi khoản tự nguyện không tạo nghĩa vụ này. Không thể xác định số tiền/hộ đã đóng góp; API đánh dấu `NOT_TRACKED`, các chỉ số tiền/số hộ trả `null`; KPI chỉ cộng khoản bắt buộc. Cần thống nhất nguồn dữ liệu riêng trước khi thống kê đóng góp.
+- Тест бичээгүй/ажиллуулаагүй. HTTP, DB, browser баталгаажуулалт хийгдээгүй. Issue тохирох үр дүн олдоогүй; GitHub Project хувийн учир шалгаж шинэчлээгүй. Хүргэлт ба файлын жагсаалт: [Phase 01 тайлан](planning/sprints/Sprint_05_Phase_01_Report.md), API contract: [Sprint 05 API](api/Sprint_05_Fee_Statistics_API.md).
+
+## Khởi động local — 2026-12-10
+
+- Đã khởi động MySQL Compose tại `127.0.0.1:3306`, backend profile `apartments` tại `http://localhost:8080` và Vite tại `http://localhost:5173` bằng cấu hình `.env` hiện có. Container/database riêng ở cổng 13317 và `.env.bluemoon-dev` ghi trong mục lịch sử không còn hiện diện tại lần kiểm tra này.
+- Flyway nâng schema hiện có từ V9 lên V17 thành công, sau đó validate đủ 17 migration; Hibernate validate và backend khởi động thành công. Sửa `PaymentService` dùng ObjectMapper/exception của Jackson 3 để khớp bean runtime.
+- Kiểm tra HTTP: frontend, CSRF trực tiếp/qua Vite và Swagger đều trả 200; API danh sách phải thu chưa đăng nhập trả 401 qua Vite. Log local ở `backend-local.log`, `frontend-local.log` và các file `*-local-error.log` (Git bỏ qua).
+- Chỉ xác minh khởi động/kết nối và từ chối truy cập chưa đăng nhập; chưa chạy bộ kiểm thử nghiệp vụ Sprint 04 hoặc thao tác thanh toán. Tiếp theo vẫn là kiểm thử và review Sprint 04; chưa xác minh/cập nhật GitHub Issue/Project trong lượt khởi động này.
+
+## Sprint 04 — Phase 05, 2026-12-10 — Bàn giao giai đoạn lập trình
+
+- S04-T18/T19: IMPLEMENTED — NOT TESTED. Mẫu biên nhận thanh toán xem trước/in từ dữ liệu thực trong chi tiết lịch sử; in chỉ nội dung biên nhận. Giao dịch ACTIVE/ADJUSTED thể hiện đúng số tiền hiệu lực; giao dịch CANCELLED được gắn cảnh báo và không thể in như biên nhận hợp lệ.
+- Hoàn tất tích hợp tĩnh luồng thu phí/công nợ, lịch sử, điều chỉnh/hủy và biên nhận; phân quyền backend cho ADMIN/MANAGER và điều hướng frontend theo vai trò sẵn có. Không thêm migration/API riêng cho biên nhận.
+- Trạng thái toàn sprint: 18 task IMPLEMENTED — NOT TESTED; S04-T05 PARTIAL — IMPLEMENTED — NOT TESTED cho khoản bắt buộc, còn thiếu nguồn dữ liệu đóng góp tự nguyện; S04-T20 PENDING để kiểm thử sau khi người phụ trách nghiệm thu code.
+- Không viết/chạy test. Frontend lint/build PASS; lệnh backend compile PASS nhưng Maven báo không có source cần biên dịch lại. Chưa kiểm thử trình duyệt, MySQL/migration, tích hợp runtime hoặc nghiệp vụ tài chính. Không commit/push/merge.
+- Báo cáo đầy đủ và danh sách file tại [bàn giao Phase 05](planning/sprints/Sprint_04_Phase_05_Report.md). Tìm Issue Sprint 04 không thấy kết quả phù hợp; GitHub Project riêng tư chưa xác minh/cập nhật.
+
+## Sprint 04 — Phase 04, 2026-12-10
+
+- S04-T15/T16/T17: IMPLEMENTED — NOT TESTED. Bổ sung migration V17, API `PATCH /api/payments/history/{id}` và `POST /api/payments/history/{id}/cancel`, cập nhật số tiền hiệu lực/công nợ trong transaction, chặn hủy trùng và điều chỉnh vượt nghĩa vụ.
+- Giao diện chi tiết lịch sử có nút điều chỉnh/hủy, hộp thoại xác nhận, bắt buộc nhập lý do và hiển thị trạng thái/số tiền gốc/số tiền hiệu lực.
+- Giao dịch tài chính không bị xóa cứng; bảng `payment_adjustments` lưu action, lý do, người thực hiện, thời gian và dữ liệu before/after. Không sửa `household_fees.amount` hoặc nghiệp vụ điều chỉnh khoản thu Sprint 03.
+- Không viết/chạy test theo yêu cầu. Chưa xác minh bằng MySQL hoặc trình duyệt; trạng thái giữ IMPLEMENTED — NOT TESTED.
+
+## Sprint 04 — Phase 03, 2026-12-10
+
+- S04-T12/T13/T14: IMPLEMENTED — NOT TESTED. Bổ sung `GET /api/payments/history`, `GET /api/payments/history/options` và `GET /api/payments/history/{id}` dùng bảng `payments`, snapshot nghĩa vụ/hộ/khoản thu và thông tin người ghi nhận.
+- Giao diện Thu phí và công nợ có tab “Lịch sử thanh toán”, lọc khoảng thời gian/hộ/khoản thu, phân trang, sắp xếp và dialog chi tiết; hiển thị mã giao dịch, hộ gia đình, căn hộ/chủ hộ, khoản thu, số tiền, thời gian và người ghi nhận.
+- Phân quyền chỉ cho `ADMIN`/`MANAGER` thông qua cấu hình bảo vệ `/api/payments/**` hiện có. Không thêm test, không chạy test, không commit/push/merge. Không triển khai điều chỉnh/hủy giao dịch hoặc in biên nhận.
+- Chưa xác minh bằng MySQL hoặc trình duyệt; trạng thái giữ IMPLEMENTED — NOT TESTED. Chưa có Issue Sprint 04 tại lần tra cứu; chưa cập nhật GitHub Project/Issue.
+
+## Sprint 04 — Phase 02, 2026-12-10
+
+- S04-T01/T02/T03/T07/T11: IMPLEMENTED — NOT TESTED. Bổ sung `GET /api/payments/receivables` có phân trang, tìm kiếm, lọc theo hộ/đợt/trạng thái và endpoint lựa chọn bộ lọc; danh sách chỉ lấy nghĩa vụ bắt buộc từ `household_fees`, tổng hợp payment để trả số phải đóng/đã đóng/còn thiếu và trạng thái.
+- Thêm màn hình “Thu phí và công nợ” cho ADMIN/MANAGER, bảng đối chiếu theo hộ/khoản thu/đợt, bộ lọc, phân trang và hộp thoại xác nhận ghi nhận toàn phần hoặc một phần. Gọi `POST /api/payments` Phase 01 bằng idempotency key, khóa gửi lặp, cập nhật danh sách sau thành công; có loading, empty, validation và error state.
+- Không sửa nghiệp vụ Sprint 03; khoản tự nguyện không xuất hiện trong danh sách hoặc công nợ. Frontend build/lint và backend package khi bỏ test đều PASS; không viết/chạy test, không commit/push/merge. Chưa xác minh bằng MySQL hoặc trình duyệt; trạng thái giữ IMPLEMENTED — NOT TESTED.
+- Chưa có Issue Sprint 04 tại lần tra cứu; không cập nhật GitHub Project. API chi tiết tại [API thanh toán Sprint 04](api/Sprint_04_Payment_API.md).
+
+## Sprint 04 — Phase 01, 2026-12-10
+
+- Trên nhánh `feature/sprint-04`, đã bổ sung migration V16 và API `POST /api/payments`; Payment Service dùng snapshot `household_fees`, tiền `BigDecimal`/`DECIMAL`, khóa nghĩa vụ trong transaction, kiểm tra idempotency theo actor + key và trả tổng đã nộp/còn thiếu/trạng thái. Phân quyền dùng session `ADMIN`/`MANAGER` hiện có.
+- S04-T04/T06/T08/T09/T10: IMPLEMENTED — NOT TESTED. S04-T05: PARTIAL, IMPLEMENTED — NOT TESTED cho khoản bắt buộc. Không viết hoặc chạy test theo yêu cầu; chưa kiểm thử migration trên MySQL.
+- **Blocker đóng góp tự nguyện:** Sprint 03 không tạo hàng `household_fees` cho khoản tự nguyện và không cho phát hành khoản này; không có nguồn dữ liệu hợp lệ để Payment Service ghi nhận. Không sửa nghiệp vụ Sprint 03; cần thống nhất riêng điểm mở rộng. Chi tiết contract/phạm vi tại [API Sprint 04](api/Sprint_04_Payment_API.md).
+- Chưa có Issue Sprint 04 theo lần tra cứu; không cập nhật GitHub Project/Issue. Phase 01 không bao gồm UI, danh sách phải thu, lịch sử, điều chỉnh/hủy hoặc biên nhận.
 
 ## Sprint 03 — nhánh sprint03, 2026-12-10
 

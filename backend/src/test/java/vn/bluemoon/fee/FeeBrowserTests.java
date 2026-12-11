@@ -15,6 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named="APARTMENTS_UI_DIST", matches=".+")
+@org.springframework.test.context.ActiveProfiles("apartments")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties={"spring.datasource.url=${FEE_BROWSER_DB_URL:jdbc:h2:mem:feebrowser;MODE=MySQL;DB_CLOSE_DELAY=-1}","spring.datasource.username=${FEE_BROWSER_DB_USER:sa}","spring.datasource.password=${FEE_BROWSER_DB_PASSWORD:}"})
 class FeeBrowserTests {

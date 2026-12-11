@@ -6,6 +6,8 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 
 ## Môi trường phát triển
 
+Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, thống kê khoản thu/hộ/thời gian/dân cư và xuất Excel. Nguồn đóng góp tự nguyện được bổ sung qua V18, không tạo công nợ; xem [báo cáo xác minh](docs/planning/sprints/Sprint_05_Acceptance_Report.md). Profile `apartments` hiện nạp chuỗi V1–V18; sao lưu database trước khi nâng cấp. Các mô tả từng sprint và giới hạn H2 bên dưới được đối chiếu theo báo cáo mới nhất.
+
 - Java 25, Node.js 24 và npm; backend có Maven Wrapper. Để dùng MySQL qua Compose cần Docker Engine đang chạy.
 - Sao chép `.env.example` thành `.env`, đặt mật khẩu riêng và không commit file này. Chạy `docker compose up -d` tại thư mục gốc để khởi động MySQL; dữ liệu được giữ trong volume `mysql_data`.
 - Trên Windows, tại root chạy `.\scripts\Start-BackendLocal.ps1`: script đọc `MYSQL_USER`/`MYSQL_PASSWORD` dạng giá trị literal trong `.env` (có thể bao quanh bằng nháy), dùng database `bluemoon` tại `127.0.0.1:3306` và bật profile `apartments`. Các biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` đã đặt được ưu tiên. Script không in mật khẩu.
@@ -19,6 +21,12 @@ Các thao tác ngừng sử dụng giữ dữ liệu lịch sử. Giao diện h�
 V11 thêm số căn hộ; số được chuẩn hóa chữ hoa, duy nhất, dùng để tra cứu, còn mã nội bộ được tạo tự động. Tầng hợp lệ 6–30, diện tích 40–350 m². Trước khi áp dụng V11, cần xử lý các căn hộ hiện hữu ngoài khoảng này; migration kiểm tra và dừng trước khi thay đổi schema, không tự xóa dữ liệu. Các căn hộ cũ hợp lệ được giữ nguyên và chưa có số căn hộ; cần cập nhật số đã xác minh.
 
 Migration V8/V9 được kiểm tra trên database test riêng; khi khởi động lại backend với profile `apartments`, Flyway tự nâng schema trước đó. Không dùng `clean`, `repair`, `outOfOrder` hoặc sửa migration cũ. Các phiên đang chạy trước thay đổi cần khởi động lại để dùng mã mới; không có triển khai production trong lượt này.
+
+### Schema sau khi tích hợp Sprint 03–05
+
+Chuỗi migration thống nhất giữ V16 `voluntary_campaign_category` của Sprint 03, tiếp theo V17 `payments`, V18 `payment_adjustments`, V19 `voluntary_payment_sources`. Database Sprint 03 đã có V16 có thể nâng cấp tiếp. Database từng chạy V16 `payments` hoặc V17/V18 của nhánh Sprint 04/05 cũ có lịch sử khác: dùng database phát triển mới; không dùng `repair`, `clean` hoặc sửa lịch sử để ép tương thích. Số phiên bản trong báo cáo Sprint 04/05 trước tích hợp phản ánh nhánh cũ.
+
+Các migration thanh toán dùng cú pháp MySQL mà H2 không hỗ trợ đầy đủ (`DROP CHECK`, `ALTER TABLE` nhiều thao tác). Kiểm thử tích hợp schema/thanh toán/báo cáo dùng runner MySQL cô lập bên dưới; runner cấp database riêng cho cả kiểm thử khoản thu và trình duyệt.
 
 ### Kiểm thử tích hợp local
 

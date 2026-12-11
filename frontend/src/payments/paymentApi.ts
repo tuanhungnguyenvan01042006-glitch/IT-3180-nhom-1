@@ -1,0 +1,165 @@
+import { request } from '../api'
+
+export type Receivable = {
+  householdFeeId: string
+  householdId: string
+  householdCode: string
+  headName: string | null
+  apartmentNumber: string | null
+  feeId: string
+  feeName: string
+  feeTypeName: string
+  collectionPeriodId: string
+  periodMonth: string
+  dueDate: string | null
+  amountDue: string
+  paidAmount: string
+  remainingAmount: string
+  status: 'UNPAID' | 'PARTIALLY_PAID' | 'PAID'
+}
+
+export type ReceivablePage = {
+  items: Receivable[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export type ReceivableFilterOptions = {
+  households: Array<{ id: string; code: string; headName: string | null; apartmentNumber: string | null }>
+  collectionPeriods: Array<{ id: string; periodMonth: string }>
+}
+
+export type ReceivableFilters = {
+  search: string
+  householdId: string
+  collectionPeriodId: string
+  status: string
+}
+
+export type PaymentHistory = {
+  id: string
+  householdFeeId: string | null
+  householdId: string
+  householdCode: string
+  headName: string | null
+  apartmentNumber: string | null
+  feeId: string
+  feeName: string
+  feeTypeName: string
+  collectionPeriodId: string
+  periodMonth: string | null
+  amount: string
+  recordedAt: string
+  recordedBy: string
+  recorderName: string
+  originalAmount: string
+  status: 'ACTIVE' | 'ADJUSTED' | 'CANCELLED'
+  adjustedAt: string | null
+  adjustedBy: string | null
+  adjusterName: string | null
+}
+
+export type PaymentAdjustment = {
+  id: string
+  householdFeeId: string | null
+  originalAmount: string
+  amount: string
+  status: 'ACTIVE' | 'ADJUSTED' | 'CANCELLED'
+  amountDue: string
+  paidAmount: string
+  remainingAmount: string
+  paymentStatus: 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'CONTRIBUTED'
+}
+
+export type PaymentHistoryPage = {
+  items: PaymentHistory[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export type PaymentHistoryOptions = {
+  households: Array<{ id: string; code: string; headName: string | null; apartmentNumber: string | null }>
+  fees: Array<{ id: string; name: string; periodMonth: string | null }>
+}
+
+export type PaymentHistoryFilters = {
+  fromDate: string
+  toDate: string
+  householdId: string
+  feeId: string
+  sort: string
+}
+
+export const emptyReceivableFilters: ReceivableFilters = {
+  search: '',
+  householdId: '',
+  collectionPeriodId: '',
+  status: '',
+}
+
+export const emptyPaymentHistoryFilters: PaymentHistoryFilters = {
+  fromDate: '',
+  toDate: '',
+  householdId: '',
+  feeId: '',
+  sort: 'recordedAt,desc',
+}
+
+export const paymentApi = {
+  list: (page: number, filters: ReceivableFilters, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ page: String(page), size: '20' })
+    for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
+    return request<ReceivablePage>(`/api/payments/receivables?${query}`, 'GET', undefined, signal)
+  },
+  filterOptions: (signal?: AbortSignal) =>
+    request<ReceivableFilterOptions>('/api/payments/receivables/options', 'GET', undefined, signal),
+  record: (householdFeeId: string, amount: string, idempotencyKey: string) =>
+    request('/api/payments', 'POST', { householdFeeId, amount }, undefined, { 'Idempotency-Key': idempotencyKey }),
+  history: (page: number, filters: PaymentHistoryFilters, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ page: String(page), size: '20', sort: filters.sort })
+    for (const [key, value] of Object.entries(filters)) if (value && key !== 'sort') query.set(key, value)
+    return request<PaymentHistoryPage>(`/api/payments/history?${query}`, 'GET', undefined, signal)
+  },
+  historyOptions: (signal?: AbortSignal) =>
+    request<PaymentHistoryOptions>('/api/payments/history/options', 'GET', undefined, signal),
+  historyDetail: (id: string, signal?: AbortSignal) =>
+    request<PaymentHistory>(`/api/payments/history/${encodeURIComponent(id)}`, 'GET', undefined, signal),
+  adjust: (id: string, amount: string, reason: string) =>
+    request<PaymentAdjustment>(`/api/payments/history/${encodeURIComponent(id)}`, 'PATCH', { amount, reason }),
+  cancel: (id: string, reason: string) =>
+    request<PaymentAdjustment>(`/api/payments/history/${encodeURIComponent(id)}/cancel`, 'POST', { reason }),
+}
+
+export function validPaymentAmount(value: string, remaining: string): boolean {
+  const pattern = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/
+  if (!pattern.test(value) || !pattern.test(remaining)) return false
+  const toMinorUnits = (amount: string) => {
+    const [whole, fraction = ''] = amount.split('.')
+    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
+  }
+  const amount = toMinorUnits(value)
+  return amount > 0n && amount <= toMinorUnits(remaining)
+}
+
+export function formatVnd(value: string): string {
+  const [whole, fraction = ''] = value.split('.')
+  const formattedWhole = new Intl.NumberFormat('vi-VN').format(BigInt(whole))
+  const significantFraction = fraction.replace(/0+$/, '')
+  return `${formattedWhole}${significantFraction ? `,${significantFraction}` : ''} đ`
+}
+
+export function formatPeriod(value: string | null): string {
+  if (!value) return 'Đợt đóng góp'
+  const [year, month] = value.slice(0, 7).split('-')
+  return `${month}/${year}`
+}
+
+export function paymentStatusLabel(status: Receivable['status']): string {
+  if (status === 'PAID') return 'Đã thanh toán'
+  if (status === 'PARTIALLY_PAID') return 'Thanh toán một phần'
+  return 'Chưa thanh toán'
+}

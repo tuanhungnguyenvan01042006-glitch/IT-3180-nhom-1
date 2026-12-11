@@ -19,7 +19,7 @@ public class FeeCalculationService {
     public List<Map<String,Object>> preview(long feeId) {
         var fees = jdbc.query("SELECT t.mandatory,f.unit_price FROM fees f JOIN fee_types t ON t.id=f.fee_type_id WHERE f.id=?", (rs,n) -> new Object[]{rs.getBoolean(1), rs.getBigDecimal(2)},feeId);
         if (fees.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy khoản thu.");
-        if (!(Boolean)fees.getFirst()[0]) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Khoản tự nguyện không phát sinh số tiền phải thu.");
+        if (!(Boolean)fees.getFirst()[0]) return List.of();
         BigDecimal price=(BigDecimal)fees.getFirst()[1];
         return jdbc.query("SELECT h.id,h.code,a.area FROM households h JOIN apartments a ON a.id=h.apartment_id WHERE h.status='ACTIVE' AND a.status='ACTIVE' ORDER BY h.id",
                 (rs,n) -> Map.of("householdId",Long.toString(rs.getLong(1)),"householdCode",rs.getString(2),"area",rs.getBigDecimal(3).toPlainString(),"unitPrice",price.toPlainString(),"amount",rs.getBigDecimal(3).multiply(price).setScale(2,RoundingMode.HALF_UP).toPlainString()),new Object[]{});
@@ -30,6 +30,12 @@ public class FeeCalculationService {
         var fees=jdbc.query("SELECT published FROM fees WHERE id=? FOR UPDATE",(rs,n)->rs.getBoolean(1),feeId);
         if(fees.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy khoản thu.");
         if(fees.getFirst()) throw new ResponseStatusException(HttpStatus.CONFLICT,"Khoản thu đã được phát hành.");
+        Boolean mandatory = jdbc.queryForObject("SELECT t.mandatory FROM fees f JOIN fee_types t ON t.id=f.fee_type_id WHERE f.id=?", Boolean.class, feeId);
+        if (Boolean.FALSE.equals(mandatory)) {
+            if (expected == null || !expected.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Khoản tự nguyện không có nghĩa vụ bắt buộc.");
+            jdbc.update("UPDATE fees SET published=TRUE WHERE id=?",feeId);
+            return;
+        }
         if(expected==null || expected.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Cần xem trước danh sách hộ đang hoạt động.");
         var actual=preview(feeId);
         if(!actual.equals(expected)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Dữ liệu đã thay đổi; hãy xem trước lại.");

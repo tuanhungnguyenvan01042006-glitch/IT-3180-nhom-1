@@ -18,10 +18,15 @@ class FeeMigrationTests {
             s.executeUpdate("INSERT INTO collection_periods(starts_on,ends_on) VALUES ('2026-01-01','2026-01-31')");
             s.executeUpdate("INSERT INTO fees(fee_type_id,collection_period_id,name) SELECT t.id,p.id,'Dot cu' FROM fee_types t CROSS JOIN collection_periods p WHERE t.code='LEGACY_VOL'");
         }
+        Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration","classpath:db/apartments").target("16").load().migrate();
+        try (var c=DriverManager.getConnection(url,user,password); var s=c.createStatement()) {
+            s.executeUpdate("INSERT INTO fees(fee_type_id,collection_period_id,name) SELECT t.id,p.id,'Dot Sprint03' FROM fee_types t CROSS JOIN collection_periods p WHERE t.code='SYSTEM_VOLUNTARY_8F1A3B2C'");
+        }
         var current=Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration","classpath:db/apartments").load();
         current.migrate(); current.validate();
         try (var c=DriverManager.getConnection(url,user,password); var s=c.createStatement()) {
             try (var rs=s.executeQuery("SELECT count(*) FROM fees f JOIN fee_types t ON t.id=f.fee_type_id WHERE t.code='LEGACY_VOL' AND f.name='Dot cu'")) { assertTrue(rs.next()); assertEquals(1,rs.getInt(1)); }
+            try (var rs=s.executeQuery("SELECT count(*) FROM fees WHERE name='Dot Sprint03'")) { assertTrue(rs.next()); assertEquals(1,rs.getInt(1)); }
             try (var rs=s.executeQuery("SELECT count(*) FROM fee_types WHERE code='SYSTEM_VOLUNTARY_8F1A3B2C' AND mandatory=FALSE")) { assertTrue(rs.next()); assertEquals(1,rs.getInt(1)); }
         }
     }

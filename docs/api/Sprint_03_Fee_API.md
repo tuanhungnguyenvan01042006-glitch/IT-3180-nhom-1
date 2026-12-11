@@ -6,10 +6,10 @@ Các API yêu cầu phiên ACTIVE có vai trò ADMIN hoặc MANAGER; request tha
 - `POST /api/fees/types`: `name`, `unitPrice`, tùy chọn `active`; backend sinh `code` duy nhất, loại mới luôn bắt buộc và tính theo diện tích. Không gửi `code` hay loại tự nguyện.
 - `PUT /api/fees/types/{id}`: cùng dữ liệu; mã, tính bắt buộc và phương thức không thay đổi. Có thể cập nhật tên, đơn giá và trạng thái.
 - `GET /api/fees`: danh sách khoản thu và kỳ tương ứng.
-- `GET /api/fees/{id}/preview`: xem thử phí bắt buộc theo các hộ và căn hộ đang ACTIVE; tiền, diện tích và ID trả chuỗi chính xác. Đây là dữ liệu tạm thời tại thời điểm xem, không phát hành hoặc lưu nghĩa vụ.
+- `GET /api/fees/{id}/preview`: xem thử phí bắt buộc theo các hộ và căn hộ đang ACTIVE; tiền, diện tích và ID trả chuỗi chính xác. Đây là dữ liệu tạm thời tại thời điểm xem, không phát hành hoặc lưu nghĩa vụ. Với khoản tự nguyện, trả danh sách rỗng `[]`.
 - `POST /api/fees`: bắt buộc gồm `feeTypeId`, `name`, `month` (YYYY-MM), `dueDate` (YYYY-MM-DD), `unitPrice`; tự nguyện gồm `voluntary: true`, `name`, không cần `feeTypeId`; có thể gửi đồng thời `startsOn`, `endsOn` (YYYY-MM-DD), hoặc bỏ cả hai. Các loại tự nguyện cũ vẫn được giữ để đọc dữ liệu và tương thích API cũ. Cả hai có thể kèm `description`.
 
-- `POST /api/fees/{id}/publish`: gửi nguyên danh sách từ preview để xác nhận; từ chối nếu dữ liệu thay đổi, rỗng hoặc đã phát hành. Transaction lưu snapshot theo từng hộ.
+- `POST /api/fees/{id}/publish`: khoản bắt buộc gửi nguyên danh sách từ preview để xác nhận; từ chối nếu dữ liệu thay đổi, rỗng hoặc đã phát hành. Transaction lưu snapshot theo từng hộ. Khoản tự nguyện gửi `[]`, chỉ đánh dấu phát hành để mở ghi nhận đóng góp, không tạo `household_fees` hoặc công nợ; phát hành lại trả 409.
 - `GET /api/fees/{id}/notices`: thông báo từ snapshot đã phát hành.
 - `PUT /api/fees/{id}`: sửa tên, mô tả và với khoản bắt buộc có thể sửa `dueDate`, `unitPrice`; `DELETE /api/fees/{id}` xóa khoản chưa phát hành. Khoản đã phát hành không được sửa/xóa.
 

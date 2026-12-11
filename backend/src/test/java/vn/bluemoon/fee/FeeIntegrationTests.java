@@ -62,7 +62,7 @@ class FeeIntegrationTests {
         var voluntary = req(manager,"POST","/api/fees",contribution,true);
         assertEquals(201,voluntary.statusCode());
         long voluntaryId=json.readTree(voluntary.body()).get("id").asLong();
-        assertEquals(400,req(manager,"GET","/api/fees/"+voluntaryId+"/preview",null,false).statusCode());
+        assertEquals("[]",req(manager,"GET","/api/fees/"+voluntaryId+"/preview",null,false).body());
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM household_fees WHERE fee_id=?",Integer.class,voluntaryId));
         assertEquals(400,req(manager,"POST","/api/fees",contribution.replace("2026-01-31","2025-01-01"),true).statusCode());
         long service=jdbc.queryForObject("SELECT id FROM fee_types WHERE code='SERVICE'",Long.class);

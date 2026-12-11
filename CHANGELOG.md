@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 2026-12-11 — Tích hợp Sprint 03–05
+
+- Kết hợp cập nhật UI/API khoản thu Sprint 03 với thanh toán, công nợ, thống kê và Excel của Sprint 04–05. Bổ sung dialog phát hành đóng góp tự nguyện, không tạo nghĩa vụ bắt buộc.
+- Giải quyết trùng migration V16: giữ V16 Sprint 03, đặt migration thanh toán ở V17–V19; runner MySQL cấp database kiểm thử riêng cho khoản thu. Xem README về lịch sử schema không tương thích của nhánh Sprint 04/05 cũ.
+
+
 ## 2026-12-11 — Rà soát nhỏ UI Khoản thu
 
 - Thay prompt/confirm của browser trong sửa tên, đổi đơn giá, xóa và phát hành bằng modal có nhãn, trạng thái xử lý và hỗ trợ focus/bàn phím.
@@ -19,6 +25,21 @@
 
 - Chuyển tạo loại phí và khoản thu vào hộp thoại; tạo đợt đóng góp tự nguyện trực tiếp từ khoản thu.
 - Backend tự sinh mã cho loại phí bắt buộc mới; V16 bổ sung phân loại nội bộ cho đợt tự nguyện, giữ dữ liệu cũ.
+## Unreleased
+
+- Hoàn thiện Sprint 05 và xác minh local: đóng góp tự nguyện có nguồn payment V18, phát hành không tạo nghĩa vụ/công nợ, ghi nhận/điều chỉnh/hủy và báo cáo thực theo hộ/khoản/Excel. Sửa SQL thống kê, lọc ngày Việt Nam, lặp nhân khẩu, tìm kiếm và độ chính xác file xuất. MySQL/Edge/migration 10/10 và frontend 23/23 đạt; chưa commit/review/merge. Chi tiết tại `docs/planning/sprints/Sprint_05_Acceptance_Report.md`.
+- Bổ sung Phase 05 Sprint 05: cơ chế xuất Excel chung bằng Apache POI cho công nợ, đóng góp và nhân khẩu; thêm API dưới `/api/statistics/reports/**`, nút xuất tại trang thống kê và bảo vệ bằng vai trò ADMIN/MANAGER. Báo cáo nhân khẩu không xuất CCCD; đóng góp tự nguyện được ghi rõ NOT_TRACKED do thiếu nguồn dữ liệu theo hộ. IMPLEMENTED — NOT TESTED; S05-T18 PENDING.
+- Bổ sung Phase 04 Sprint 05: Dashboard quản trị và API tổng hợp KPI tài chính bắt buộc, hộ/cư dân, trạng thái thanh toán, xu hướng thu phí và phân bố dân cư từ các service thống kê hiện có. Bộ lọc thời gian cho xu hướng/biến động; không tính khoản tự nguyện. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 03 Sprint 05: API và trang thống kê dân cư tổng hợp hộ, nhân khẩu hiện tại, giới tính/độ tuổi, tạm trú/tạm vắng và biến động theo khoảng ngày. Nhóm tuổi cấu hình được; không trả thông tin cá nhân. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 01 Sprint 05: API và giao diện thống kê khoản thu theo loại/kỳ, tổng hợp khoản bắt buộc từ nghĩa vụ và giao dịch còn hiệu lực; đóng góp tự nguyện được đánh dấu chưa theo dõi do Sprint 04 chưa có nguồn giao dịch phù hợp. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 02 Sprint 05: API và giao diện thống kê chi tiết theo hộ, lịch sử giao dịch hiệu lực và xu hướng theo thời gian; phân biệt kỳ phát sinh nghĩa vụ với ngày ghi nhận thanh toán. Đóng góp tự nguyện tiếp tục NOT_TRACKED do thiếu nguồn dữ liệu. IMPLEMENTED — NOT TESTED.
+- Sửa lỗi backend không khởi động do `PaymentService` yêu cầu ObjectMapper của Jackson 2; chuyển sang Jackson 3 đang được Spring Boot cấu hình.
+- Sửa lỗi backend không khởi động do `PaymentService` yêu cầu ObjectMapper của Jackson 2; chuyển sang Jackson 3 đang được Spring Boot cấu hình.
+- Hoàn thiện Phase 05 Sprint 04: mẫu biên nhận thanh toán xem trước/in từ dữ liệu giao dịch thực; thể hiện trạng thái hiệu lực/điều chỉnh, chặn in giao dịch đã hủy và tối ưu trang in. Cập nhật báo cáo bàn giao cho toàn bộ 20 task; S04-T20 vẫn PENDING. IMPLEMENTED — NOT TESTED.
+- Bổ sung Phase 04 của Sprint 04: điều chỉnh/hủy giao dịch thanh toán, cập nhật công nợ nguyên tử, bảo toàn số tiền gốc và trạng thái, cùng audit log lý do/người/thời gian/trước-sau. Giao diện chi tiết lịch sử có xác nhận và yêu cầu lý do. Trạng thái IMPLEMENTED — NOT TESTED; không viết/chạy test.
+- Bổ sung Phase 03 của Sprint 04: API lịch sử/chi tiết thanh toán, bộ lọc theo ngày/hộ/khoản thu, phân trang và sắp xếp, cùng giao diện lịch sử và dialog chi tiết giao dịch. Trạng thái IMPLEMENTED — NOT TESTED; không triển khai điều chỉnh/hủy hoặc in biên nhận.
+- Bổ sung payment core Phase 01: migration V16, API ghi nhận từng phần/toàn phần dựa trên `household_fees`, idempotency, kiểm soát thanh toán đồng thời và số dư/trạng thái trong response. Trạng thái IMPLEMENTED — NOT TESTED; chưa hỗ trợ đóng góp tự nguyện do Sprint 03 chưa tạo nguồn nghĩa vụ tương ứng.
+- Bổ sung API danh sách phải thu có phân trang/tìm kiếm/bộ lọc và giao diện thu phí/công nợ; hiển thị số phải đóng, đã đóng, còn thiếu, xác nhận thanh toán toàn phần/từng phần và loại khoản tự nguyện khỏi công nợ. Trạng thái IMPLEMENTED — NOT TESTED.
 
 ### Sprint 03 — khoản thu và kiểm thử
 

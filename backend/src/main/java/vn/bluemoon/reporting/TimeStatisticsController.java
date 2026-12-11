@@ -1,0 +1,68 @@
+package vn.bluemoon.reporting;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Set;
+import org.springframework.http.HttpStatus;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/statistics/time")
+public class TimeStatisticsController {
+    private final TimeStatisticsService service;
+
+    public TimeStatisticsController(TimeStatisticsService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public TimeStatisticsReport report(@RequestParam MultiValueMap<String, String> query) {
+        validateQuery(query);
+        LocalDate from = parseDate(query.getFirst("from"), "Ngày bắt đầu không hợp lệ.");
+        LocalDate to = parseDate(query.getFirst("to"), "Ngày kết thúc không hợp lệ.");
+        if (from == null || to == null) {
+            throw invalid("Cần nhập ngày bắt đầu và ngày kết thúc.");
+        }
+        if (from.isAfter(to)) {
+            throw invalid("Ngày bắt đầu không được sau ngày kết thúc.");
+        }
+        TimeStatisticsGroupBy groupBy = parseGroupBy(query.getFirst("groupBy"));
+        return service.report(from, to, groupBy);
+    }
+
+    private void validateQuery(MultiValueMap<String, String> query) {
+        Set<String> allowed = Set.of("from", "to", "groupBy");
+        for (String key : query.keySet()) {
+            if (!allowed.contains(key) || query.get(key).size() != 1) {
+                throw invalid("Tham số truy vấn không hợp lệ hoặc bị lặp.");
+            }
+        }
+    }
+
+    private LocalDate parseDate(String value, String message) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException ex) {
+            throw invalid(message);
+        }
+    }
+
+    private TimeStatisticsGroupBy parseGroupBy(String value) {
+        if (value == null || value.isBlank()) return TimeStatisticsGroupBy.MONTH;
+        try {
+            return TimeStatisticsGroupBy.valueOf(value.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw invalid("Cách nhóm thời gian không hợp lệ.");
+        }
+    }
+
+    private ResponseStatusException invalid(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+}

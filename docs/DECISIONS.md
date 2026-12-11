@@ -1,5 +1,12 @@
 # Quyết định dự án
 
+## Tích hợp schema Sprint 03–05 — 2026-12-11
+
+- Giữ nguyên V1–V16 trên `sprint03`; chuyển migration thanh toán từ nhánh Sprint 04/05 cũ sang V17 (payments), V18 (adjustments), V19 (voluntary sources), không đổi nội dung SQL. Đây là chuỗi phiên bản dùng sau tích hợp; các số V16–V18 trong báo cáo lịch sử Sprint 04/05 là số cũ.
+- Chủ dự án cho phép bỏ dữ liệu hiện có. Database có lịch sử Sprint 04/05 cũ cần dùng database phát triển mới; không sửa lịch sử Flyway hoặc tự động xóa database. Database Sprint 03 V16 nâng cấp bình thường.
+- Giữ UI, modal và hợp đồng tạo khoản thu của Sprint 03 mới; thêm phát hành đóng góp bằng dialog ứng dụng và danh sách nghĩa vụ rỗng. Đóng góp không tạo công nợ; chức năng thanh toán và thống kê dùng chung dữ liệu Sprint 04/05.
+
+
 ## Skill và chuẩn UI/UX — 2026-12-11
 
 - Theo yêu cầu chủ dự án, lưu skill tại `.agents/skills` để chia sẻ qua repository. UI UX Pro Max là nguồn tham khảo; BlueMoon UI consistency và hướng dẫn thiết kế dự án xác định quy tắc áp dụng.
@@ -12,6 +19,51 @@
 - Để giữ liên kết và lịch sử trong schema hiện tại, V16 thêm một loại nội bộ cố định cho đợt mới; các loại và khoản tự nguyện cũ được giữ. Đợt tự nguyện không tạo công nợ bắt buộc.
 
 > Cập nhật 2026-12-10: quyết định hai vai trò bên dưới thay thế các mô tả ba vai trò trong lịch sử tài liệu.
+
+## Sprint 05 — Nguồn đóng góp tự nguyện và độ chính xác báo cáo
+
+- **Ngày:** 2026-12-11. **Phạm vi:** hoàn thiện các phụ thuộc cần thiết cho S05-T08/T16 theo yêu cầu hoàn thành Sprint 05, giữ thay đổi local, không commit.
+- **Quyết định:** V18 mở rộng sổ `payments` hiện có. Một giao dịch có đúng một nguồn: `household_fee_id` của nghĩa vụ bắt buộc, hoặc cặp `voluntary_fee_id`/`voluntary_household_id` của đóng góp tự nguyện. FK RESTRICT và CHECK bảo vệ liên kết; không tạo `household_fees` hoặc công nợ cho đóng góp.
+- Phát hành đợt tự nguyện với danh sách nghĩa vụ rỗng, khóa sửa/xóa sau phát hành. Payment Service chung ghi nhận, chống trùng theo actor/key, điều chỉnh và hủy cùng audit V17; số tiền luôn dùng `BigDecimal`/`DECIMAL`. Quyết định này thay thế giới hạn nguồn dữ liệu tự nguyện trong các mục Sprint 04/05 bên dưới.
+- Thống kê theo khoản thu cộng tiền đóng góp thực; số hộ đã góp đếm distinct theo từng đợt. Công nợ và Dashboard tài chính bắt buộc không cộng khoản tự nguyện. Báo cáo theo hộ có lịch sử/tổng đóng góp riêng; giao dịch hủy giữ trong lịch sử nhưng loại khỏi tổng và Excel.
+- Ngày thu tiền dùng lịch Việt Nam (UTC+7), dữ liệu thời điểm lưu UTC và trả ISO có `Z`. Excel lưu tiền dạng chuỗi thập phân chính xác để tránh giới hạn 15 chữ số của số Excel; không chuyển tiền sang `double`. Mỗi nhân khẩu xuất một hàng với hồ sơ cư trú đang hiệu lực; ngày lọc chỉ áp dụng biến động.
+- Báo cáo và bằng chứng nghiệm thu local: [Sprint 05 Acceptance](planning/sprints/Sprint_05_Acceptance_Report.md). Trạng thái review/merge/GitHub tách khỏi kết quả kiểm thử local.
+
+## Sprint 05 — Xuất báo cáo Excel
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Dùng Apache POI `poi-ooxml` để tạo `.xlsx` chung; công nợ xuất từ cùng nghĩa vụ/payment hiện có, nhân khẩu xuất dữ liệu được phép xem nhưng không kèm CCCD/giấy tờ hoặc JSON audit.
+- **Hệ quả:** Endpoint `/api/statistics/reports/**` bảo vệ bởi quyền `ADMIN`/`MANAGER`, bám bộ lọc tương ứng và loại chuỗi công thức nguy hiểm. Khoản đóng góp tự nguyện không có nguồn giao dịch theo hộ nên sheet báo cáo được trả rỗng kèm ghi chú, không suy diễn số tiền. Xem [API xuất Excel](api/Sprint_05_Excel_Export_API.md) và [báo cáo Phase 05](planning/sprints/Sprint_05_Phase_05_Report.md).
+
+## Sprint 05 — Nhóm tuổi thống kê dân cư
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Tuổi tính theo số năm tròn tại ngày thống kê (`Asia/Ho_Chi_Minh`); nhóm mặc định là `0-17`, `18-59`, `60+`. Cấu hình qua `bluemoon.statistics.resident.age-bands`; các nhóm phải liên tục từ 0, không chồng lấn và kết thúc bằng nhóm tuổi mở.
+- **Hệ quả:** Số tuổi phản ánh ảnh chụp hiện tại, không bị lọc theo ngày biến động. Bộ lọc thời gian chỉ áp dụng `resident_changes.effective_on`. Không lưu thêm dữ liệu hoặc thay đổi nghiệp vụ Sprint 02. Xem [API](api/Sprint_05_Resident_Statistics_API.md) và [báo cáo Phase 03](planning/sprints/Sprint_05_Phase_03_Report.md).
+
+## Sprint 04 — Biên nhận thanh toán Phase 05
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Dùng dữ liệu giao dịch thật từ API lịch sử hiện có để xem trước/in trên trình duyệt; không tạo bảng, migration hoặc API riêng cho biên nhận. Bản in chỉ chứa mẫu biên nhận, không chứa màn hình lịch sử.
+- **Hệ quả:** Biên nhận hiển thị trạng thái và số tiền hiệu lực; giao dịch đã điều chỉnh kèm số tiền ban đầu. Giao dịch đã hủy được đánh dấu không có giá trị xác nhận thanh toán và bị chặn in. Mẫu này không thay thế thông báo thu phí Sprint 03. Xem [API thanh toán Sprint 04](api/Sprint_04_Payment_API.md) và [báo cáo Phase 05](planning/sprints/Sprint_04_Phase_05_Report.md).
+
+## Sprint 04 — Điều chỉnh giao dịch Phase 04
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Giao dịch thanh toán không bị xóa cứng. V17 lưu `original_amount` và trạng thái hiệu lực `ACTIVE/ADJUSTED/CANCELLED`; điều chỉnh thay số tiền hiệu lực trên row gốc và hủy đặt số tiền hiệu lực bằng 0/cờ hủy.
+- **Hệ quả:** Payment Service khóa nghĩa vụ và giao dịch trong transaction, kiểm tra điều chỉnh không vượt nghĩa vụ gốc, chặn hủy trùng và loại giao dịch hủy khỏi tổng đã đóng. `payment_adjustments` lưu action, lý do, người thực hiện, thời gian và JSON before/after. Giao diện chi tiết bắt buộc lý do khi điều chỉnh/hủy. Không thay đổi `household_fees.amount`, không tạo công nợ cho khoản tự nguyện và không sửa nghiệp vụ điều chỉnh khoản thu Sprint 03.
+
+## Sprint 04 — Lịch sử thanh toán Phase 03
+
+- **Ngày:** 2026-12-10. **Trạng thái:** IMPLEMENTED — NOT TESTED.
+- **Quyết định:** Lịch sử là truy vấn đọc trên bảng `payments` và các quan hệ nghĩa vụ/hộ/khoản thu hiện có; không thêm migration hoặc thay đổi giao dịch tài chính. Bộ lọc hạn chế theo ngày, hộ và khoản thu; danh sách hỗ trợ phân trang và sắp xếp whitelist. Chi tiết giao dịch trả thêm người ghi nhận có sẵn trong `recorded_by/users`.
+- **Hệ quả:** Không xóa, điều chỉnh hay hủy giao dịch trong Phase này. Giao diện chỉ xem/tra cứu, không biên nhận/in. Hợp đồng chi tiết tại [API thanh toán Sprint 04](api/Sprint_04_Payment_API.md).
+
+## Sprint 04 — Ghi nhận thanh toán Phase 01
+
+- **Ngày:** 2026-12-10. **Trạng thái:** Đã triển khai code trên `feature/sprint-04`, chưa kiểm thử.
+- **Quyết định:** Giao dịch tham chiếu `household_fees` làm nguồn duy nhất của số tiền phải thu; mỗi request dùng UUID `Idempotency-Key` duy nhất theo actor, lưu hash payload chuẩn hóa và không xóa cứng giao dịch. Khóa hàng nghĩa vụ, tính lại phần còn thiếu và ghi khoản nộp trong transaction `READ_COMMITTED`; không cho vượt số còn thiếu của khoản bắt buộc.
+- **Hệ quả:** Mọi loại phí bắt buộc được xử lý qua cùng luồng, không hard-code mã loại phí. Đóng góp tự nguyện chưa được mở vì Sprint 03 hiện không tạo `household_fees` cho khoản đó; cần bổ sung dependency qua thay đổi riêng đã thống nhất, không sửa lén nghiệp vụ cũ. Hợp đồng tại [API Sprint 04](api/Sprint_04_Payment_API.md).
 
 ## Hai vai trò hệ thống
 

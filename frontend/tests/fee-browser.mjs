@@ -1,6 +1,6 @@
 // Real session/CSRF browser integration. The proxy forwards cookies without adding authorization.
 import { createServer, request as proxyRequest } from 'node:http'
-import { readFile, mkdtemp, mkdir } from 'node:fs/promises'
+import { readFile, mkdtemp, mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve, join, extname, sep } from 'node:path'
 import { spawn } from 'node:child_process'
@@ -77,7 +77,7 @@ try {
   }
   await call('Page.enable'); await call('Runtime.enable')
   await login('manager')
-  await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
+  await wait(`!!document.querySelector('.sidebar-nav')`)
   await click('Khoản thu')
   await wait(`document.querySelector('.fees-page')?.innerText.includes('Khoản thu đã tạo')`)
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.fee-actions > button')].map(b=>b.textContent.trim())`), ['Danh sách phí bắt buộc', 'Tạo khoản thu'])
@@ -120,6 +120,18 @@ try {
   assert.equal(voluntaryFee.mandatory,false)
   assert.ok(voluntaryFee.starts_on.startsWith('2026-02-28') || voluntaryFee.starts_on.startsWith('2026-03-01'))
   assert.equal(voluntaryFee.description,'Mô tả đợt thu')
+  await click('Phát hành đóng góp')
+  await wait(`document.querySelector('dialog[open]')?.innerText.includes('không tạo nghĩa vụ hoặc công nợ')`)
+  assert.equal(await evaluate(`document.activeElement?.textContent.trim()`),'Hủy')
+  await call('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:false})
+  assert.equal(await evaluate(`document.documentElement.scrollWidth<=window.innerWidth`),true)
+  await writeFile(join(artifacts,'voluntary-publish-375.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})).data,'base64'))
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false})
+  await writeFile(join(artifacts,'voluntary-publish-1440.png'),Buffer.from((await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})).data,'base64'))
+  await evaluate(`[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent.trim()==='Phát hành đóng góp').click()`)
+  await wait(`!document.querySelector('dialog[open]') && ![...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Phát hành đóng góp')`)
+  assert.equal((await api('/api/fees')).value.find(f=>f.id===voluntaryFee.id).published,true)
+  assert.deepEqual((await api('/api/fees/'+voluntaryFee.id+'/preview')).value,[])
   await click('Tìm kiếm khoản thu')
   await fill('#fee-filter-type',String(voluntaryFee.fee_type_id),true)
   await click('Tìm kiếm')
