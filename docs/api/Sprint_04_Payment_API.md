@@ -2,6 +2,12 @@
 
 > Sau tích hợp vào `sprint03` ngày 2026-12-11: migration thanh toán là V17, điều chỉnh V18, nguồn đóng góp V19; V16 giữ phân loại đóng góp của Sprint 03. Số phiên bản cũ trong tài liệu/báo cáo trước tích hợp là lịch sử nhánh.
 
+## Cập nhật danh sách theo hạn đóng — 2026-12-11
+
+- `GET /api/payments/receivables` nhận thêm `scope=ACTIVE|OVERDUE|ALL`, mặc định ACTIVE. ACTIVE: đã phát hành và `due_date >= hôm nay`. OVERDUE: đã phát hành, `due_date < hôm nay` và còn thiếu tiền. ALL: mọi nghĩa vụ bắt buộc đã phát hành, phục vụ tra cứu tương thích; không giới hạn kỳ tháng. Ngày hiện tại theo Asia/Ho_Chi_Minh; ngày thiếu hạn không thuộc ACTIVE/OVERDUE.
+- Sắp xếp trước phân trang: UNPAID → PARTIALLY_PAID → PAID, rồi hạn đóng, mã hộ, ID nghĩa vụ. COUNT dùng cùng điều kiện lọc. Khoản đã trả đủ không nằm trong OVERDUE.
+- `GET /api/payments/history` và `/history/options` nhận thêm `source=MANDATORY` để loại nguồn đóng góp tự nguyện ngay tại truy vấn; bỏ tham số giữ khả năng tra cứu chung như trước. Trang Thu phí bắt buộc và công nợ luôn gửi nguồn này.
+
 ## Danh sách phải thu — Phase 02
 
 `GET /api/payments/receivables` trả danh sách nghĩa vụ bắt buộc từ `household_fees`, ghép với `fees`, `fee_types`, `collection_periods`, hộ/căn hộ và tổng giao dịch trong `payments`. Khoản tự nguyện luôn bị loại khỏi danh sách và công nợ.

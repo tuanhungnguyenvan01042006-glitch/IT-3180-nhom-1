@@ -1,5 +1,32 @@
 # Trạng thái dự án
 
+## UI chi tiết hộ và nhân khẩu — 2026-12-11
+
+- Tinh chỉnh nút tra cứu: chuyển cạnh Thêm hộ ở đầu trang, thêm SVG kính lúp và kiểu nút xanh nhạt; nhóm nút co giãn trên màn hình nhỏ. Chỉ kiểm tra build frontend cho chỉnh sửa này.
+
+- Bổ sung theo yêu cầu: Tra cứu hộ gia đình và Thêm hộ gia đình mở bằng ActionDialog giữa màn hình, giữ nguyên các trường và API; tra cứu thành công áp dụng điều kiện rồi đóng popup. Không chạy test/lint/build cho bổ sung này theo yêu cầu chỉ chuyển giao diện.
+
+- Cập nhật tiếp theo Issue #32: Quản lý mở một `HouseholdWorkspace` ở giữa màn hình, header mã hộ/căn hộ cố định; thêm/sửa/ngưng hộ và nhân khẩu nháp chuyển màn hình trong cùng dialog. Có quay lại và Escape về danh sách, đóng trả focus về Quản lý; chặn đóng/quay lại khi đang gửi. Giữ component danh sách khi tải lại để bảo toàn bộ lọc/phân trang.
+- Kiểm tra bổ sung: lint/build và 4 test frontend hộ đạt; kiểm tra trình duyệt một dialog mở, chuyển thêm/sửa, lỗi nhập trống, quay lại giữ bộ lọc ACTIVE, Hủy ngưng hộ và đóng trả focus; đã xem desktop và 375px. Không thực hiện thay đổi trên hộ thật; không chạy regression backend.
+
+
+- Theo [Issue #32](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/32), trên nhánh `codex/fees-deadline-views` cùng các sửa đổi khoản thu đang có; chưa commit/push.
+- Theo phản hồi mới nhất, ngưng hộ thu gọn còn một nút cuối chi tiết, bỏ khung/mô tả và tiêu đề Quản lý nhân khẩu; hiển thị Tổng nhân khẩu: số lượng. Thay native confirm bằng dialog Xác nhận/Hủy; Hủy không gửi yêu cầu hoặc báo thành công. Giữ lý do, request key/version và lịch sử cư trú của API cũ. Tổng nhân khẩu nổi bật, thẻ thông tin có nút Sửa thông tin, popup thêm/sửa cho hộ hoạt động và thêm nhân khẩu ban đầu cho hộ nháp. Thông báo thành công được giữ tại trang sau khi tải lại chi tiết.
+- Kiểm tra cơ bản: 4 kiểm thử `frontend/tests/households.test.mjs` đạt; lint/build đạt. Đã kiểm tra popup ngưng hộ/Hủy không báo thành công, mở sửa/thêm, lỗi biểu mẫu trống, Escape/trả focus; xem giao diện desktop và 375px. Không gửi thay đổi vào dữ liệu hộ thật; chưa chạy luồng xác nhận ngưng hộ end-to-end hoặc regression backend vì thay đổi chỉ frontend và theo yêu cầu giới hạn test.
+- Bước tiếp: người phụ trách review và thử với dữ liệu nghiệm thu riêng trước tích hợp.
+
+
+## Khoản thu còn hạn và công nợ trễ hạn — 2026-12-11
+
+- Theo phản hồi mới: bỏ khung mô tả phạm vi ở đầu trang; vẫn giữ tiêu đề Thu phí bắt buộc và công nợ cùng phạm vi truy vấn hiện có. Nội dung bên dưới tự dồn lên theo layout.
+
+- Thực hiện trên `codex/fees-deadline-views`, theo [Issue #31](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/31), đã thêm vào Project #2 và chuyển In Progress. Chưa commit/push; cần review trước khi tích hợp.
+- Danh sách chính lấy mọi nghĩa vụ bắt buộc đã phát hành với hạn đóng >= ngày Việt Nam hiện tại; không lọc kỳ tháng. Sắp xếp chưa nộp → nộp một phần → đủ trước phân trang. Bảng riêng lấy khoản còn nợ đã qua hạn, nhãn Trễ hạn đỏ; ghi nhận/điều chỉnh/hủy tải lại cả hai bảng. Lịch sử trên trang này chỉ lấy giao dịch bắt buộc.
+- Bộ lọc danh sách và lịch sử chuyển vào modal. Trang Khoản thu mặc định Còn thời hạn, vẫn có Tất cả để truy cập nháp/lịch sử/đợt thiếu ngày. Chuẩn hóa ngày trả API sang ISO; không đổi schema hoặc transaction tài chính.
+- Kiểm tra cơ bản: frontend lint/build đạt; một test MySQL cô lập (`ReportingIntegrationTests#receivablesUseDeadlinesAndSortBeforePagination`) đạt, bao gồm hôm nay/hôm qua/ngày mai, kỳ cũ, sắp xếp trước phân trang, loại khoản đã đủ khỏi trễ hạn, lịch sử bắt buộc, tham số lỗi và 401.
+- Đã kiểm tra nhanh trên trình duyệt local: hai danh sách tải được, lọc chưa nộp trả đúng 3 dòng, Còn thời hạn/Tất cả hiển thị 3/5 khoản; modal ở 754px và 375px, Escape đóng và trả focus. Đã xóa tài khoản thử, không ghi giao dịch thử vào database phát triển. Backend local đã khởi động lại bản mới; người dùng cần đăng nhập lại. Không chạy regression toàn bộ theo yêu cầu.
+
+
 ## Tích hợp Sprint 03 cập nhật + Sprint 04–05 — 2026-12-11
 
 - Merge `feature/sprint-05` vào `sprint03`, giữ ba commit cập nhật Sprint 03: UI modal, tạo loại phí do backend sinh mã và tạo đợt tự nguyện trực tiếp. Giữ các module thanh toán/công nợ, thống kê/Dashboard và Excel từ Sprint 04–05; phát hành đóng góp dùng dialog ứng dụng.

@@ -31,7 +31,7 @@ public class FeeService {
     }
     private Map<String,Object> normalize(Map<String,Object> row) {
         Map<String,Object> result=new java.util.LinkedHashMap<>();
-        row.forEach((key,value) -> result.put(key.toLowerCase(Locale.ROOT),value));
+        row.forEach((key,value) -> result.put(key.toLowerCase(Locale.ROOT), value instanceof java.sql.Date date ? date.toLocalDate().toString() : value));
         return result;
     }
     private boolean bool(Object value) { return value instanceof Boolean b ? b : ((Number)value).intValue()!=0; }

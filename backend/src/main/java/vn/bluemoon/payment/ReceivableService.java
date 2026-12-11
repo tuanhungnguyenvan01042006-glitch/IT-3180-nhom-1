@@ -33,7 +33,7 @@ public class ReceivableService {
     }
 
     public ReceivablePage list(
-            int page, int size, String search, String householdId, String collectionPeriodId, String status) {
+            int page, int size, String search, String householdId, String collectionPeriodId, String status, String scope) {
         if (page < 0 || size < 1 || size > 100) {
             throw invalid("Trang phải không âm; số dòng từ 1 đến 100.");
         }
@@ -47,8 +47,16 @@ public class ReceivableService {
             throw invalid("Trạng thái thanh toán không hợp lệ.");
         }
 
-        StringBuilder where = new StringBuilder(" WHERE ft.mandatory = TRUE");
+        if (scope == null || scope.isBlank()) scope = "ACTIVE";
+        if (!List.of("ACTIVE", "OVERDUE", "ALL").contains(scope)) throw invalid("Phạm vi khoản thu không hợp lệ.");
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        StringBuilder where = new StringBuilder(" WHERE ft.mandatory = TRUE AND f.published = TRUE");
         List<Object> parameters = new ArrayList<>();
+        if (scope.equals("ACTIVE")) {
+            where.append(" AND f.due_date >= ?"); parameters.add(today);
+        } else if (scope.equals("OVERDUE")) {
+            where.append(" AND f.due_date < ? AND COALESCE(p.paid_amount, 0) < hf.amount"); parameters.add(today);
+        }
         if (household != null) {
             where.append(" AND h.id = ?");
             parameters.add(household);
@@ -83,7 +91,7 @@ public class ReceivableService {
                                f.id, f.name, ft.name, cp.id, cp.period_month, f.due_date,
                                hf.amount, COALESCE(p.paid_amount, 0)
                         """ + FROM_AND_JOINS + where
-                        + " ORDER BY cp.period_month DESC, h.code ASC, f.id ASC LIMIT ? OFFSET ?",
+                        + " ORDER BY CASE WHEN COALESCE(p.paid_amount, 0) = 0 THEN 0 WHEN COALESCE(p.paid_amount, 0) < hf.amount THEN 1 ELSE 2 END, f.due_date ASC, h.code ASC, hf.id ASC LIMIT ? OFFSET ?",
                 (rs, row) -> {
                     var amountDue = rs.getBigDecimal(12);
                     var paidAmount = rs.getBigDecimal(13);

@@ -110,8 +110,8 @@ export const emptyPaymentHistoryFilters: PaymentHistoryFilters = {
 }
 
 export const paymentApi = {
-  list: (page: number, filters: ReceivableFilters, signal?: AbortSignal) => {
-    const query = new URLSearchParams({ page: String(page), size: '20' })
+  list: (page: number, filters: ReceivableFilters, signal?: AbortSignal, scope: 'ACTIVE' | 'OVERDUE' = 'ACTIVE') => {
+    const query = new URLSearchParams({ page: String(page), size: '20', scope })
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
     return request<ReceivablePage>(`/api/payments/receivables?${query}`, 'GET', undefined, signal)
   },
@@ -120,12 +120,12 @@ export const paymentApi = {
   record: (householdFeeId: string, amount: string, idempotencyKey: string) =>
     request('/api/payments', 'POST', { householdFeeId, amount }, undefined, { 'Idempotency-Key': idempotencyKey }),
   history: (page: number, filters: PaymentHistoryFilters, signal?: AbortSignal) => {
-    const query = new URLSearchParams({ page: String(page), size: '20', sort: filters.sort })
+    const query = new URLSearchParams({ page: String(page), size: '20', sort: filters.sort, source: 'MANDATORY' })
     for (const [key, value] of Object.entries(filters)) if (value && key !== 'sort') query.set(key, value)
     return request<PaymentHistoryPage>(`/api/payments/history?${query}`, 'GET', undefined, signal)
   },
   historyOptions: (signal?: AbortSignal) =>
-    request<PaymentHistoryOptions>('/api/payments/history/options', 'GET', undefined, signal),
+    request<PaymentHistoryOptions>('/api/payments/history/options?source=MANDATORY', 'GET', undefined, signal),
   historyDetail: (id: string, signal?: AbortSignal) =>
     request<PaymentHistory>(`/api/payments/history/${encodeURIComponent(id)}`, 'GET', undefined, signal),
   adjust: (id: string, amount: string, reason: string) =>
