@@ -49,7 +49,7 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const pageTitle: Record<typeof page, string> = { login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', fees: 'Khoản thu', payments: 'Thu phí và công nợ', statistics: 'Thống kê khoản thu', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
+  const pageTitle: Record<typeof page, string> = { login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', fees: 'Khoản thu', payments: 'Thu phí bắt buộc và công nợ', statistics: 'Thống kê khoản thu', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
   const canManageResidents = account?.roles.some(role => role === 'ADMIN' || role === 'MANAGER') ?? false
 
   useEffect(() => {
@@ -85,7 +85,7 @@ function App() {
       <button className={page === 'residence' ? 'nav-item active' : 'nav-item'} aria-current={page === 'residence' ? 'page' : undefined} onClick={() => { setPage('residence'); setError(''); setNotice('') }}><Icon name="users"/> Tạm trú, tạm vắng</button>
       <button className={page === 'changes' ? 'nav-item active' : 'nav-item'} aria-current={page === 'changes' ? 'page' : undefined} onClick={() => { setPage('changes'); setError(''); setNotice('') }}><Icon name="users"/> Biến động nhân khẩu</button>
       <button className={page === 'fees' ? 'nav-item active' : 'nav-item'} aria-current={page === 'fees' ? 'page' : undefined} onClick={() => { setPage('fees'); setError(''); setNotice('') }}><Icon name="users"/> Khoản thu</button>
-      <button className={page === 'payments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payments' ? 'page' : undefined} onClick={() => { setPage('payments'); setError(''); setNotice('') }}><Icon name="users"/> Thu phí và công nợ</button>
+      <button className={page === 'payments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payments' ? 'page' : undefined} onClick={() => { setPage('payments'); setError(''); setNotice('') }}><Icon name="users"/> Thu phí bắt buộc và công nợ</button>
       <button className={page === 'statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'statistics' ? 'page' : undefined} onClick={() => { setPage('statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê khoản thu</button>
       <button className={page === 'household-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'household-statistics' ? 'page' : undefined} onClick={() => { setPage('household-statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê theo hộ</button>
       <button className={page === 'time-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'time-statistics' ? 'page' : undefined} onClick={() => { setPage('time-statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê theo thời gian</button>

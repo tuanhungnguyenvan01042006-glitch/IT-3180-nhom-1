@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import './payments.css'
+import ActionDialog from '../fees/FeeActionDialog'
 import {
   emptyPaymentHistoryFilters,
   emptyReceivableFilters,
@@ -72,9 +73,49 @@ function PaymentReceiptContent({ payment, titleId }: { payment: PaymentHistory; 
   </article>
 }
 
+function ReceivableList({ data, page, loading, error, busy, overdue = false, onPage, onChoose, onRetry }: {
+  data: Page | null; page: number; loading: boolean; error: string; busy: boolean; overdue?: boolean
+  onPage: (page: number) => void; onChoose: (row: Receivable) => void; onRetry: () => void
+}) {
+  return (
+    <section className="form-card payment-list" aria-labelledby={overdue ? "overdue-title" : "receivables-title"} aria-busy={loading}>
+      <div className="payment-section-title payment-list-heading">
+        <div><h2 id={overdue ? "overdue-title" : "receivables-title"}>{overdue ? "Khoản thu trễ hạn" : "Danh sách phải thu còn hạn"}</h2><p>{overdue ? "Đã qua hạn đóng và còn thiếu tiền, bao gồm khoản đã nộp một phần." : "Mọi khoản phí bắt buộc chưa qua hạn đóng, không giới hạn kỳ tháng."}</p></div>
+        <span className="count-badge">{data?.totalElements ?? 0} khoản</span>
+      </div>
+      {loading ? <p className="payment-state" role="status"><span className="spinner" /> Đang tải danh sách phải thu…</p>
+        : error ? <div className="payment-alert" role="alert"><p>{error}</p><button className="secondary-button" onClick={onRetry}>Tải lại</button></div>
+          : data?.items.length === 0 ? <p className="payment-state">{overdue ? "Không có khoản trễ hạn phù hợp với bộ lọc." : "Không có khoản phải thu còn hạn phù hợp với bộ lọc."}</p>
+            : <div className="payment-table-scroll"><table className="payment-table">
+              <thead><tr>
+                <th scope="col">Hộ gia đình</th><th scope="col">Khoản thu · đợt thu</th>
+                <th scope="col">Phải đóng</th><th scope="col">Đã đóng</th>
+                <th scope="col">Còn thiếu</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
+              </tr></thead>
+              <tbody>{data?.items.map(row => <tr key={row.householdFeeId}>
+                <th scope="row"><strong>{row.householdCode}</strong><small>{row.headName || 'Chưa có chủ hộ'} · Căn {row.apartmentNumber || '—'}</small></th>
+                <td><strong>{row.feeName}</strong><small>{row.feeTypeName} · {formatPeriod(row.periodMonth)}{row.dueDate ? ` · Hạn ${row.dueDate.split('-').reverse().join('/')}` : ''}</small></td>
+                <td>{formatVnd(row.amountDue)}</td><td>{formatVnd(row.paidAmount)}</td><td className={row.remainingAmount === '0.00' || row.remainingAmount === '0' ? 'payment-zero' : 'payment-remaining'}>{formatVnd(row.remainingAmount)}</td>
+                <td>{overdue && <span className="payment-status payment-status-overdue">Trễ hạn</span>}<span className={`payment-status payment-status-${row.status.toLowerCase()}`}>{paymentStatusLabel(row.status)}</span></td>
+                <td><button className="secondary-button payment-record-button" disabled={busy || row.status === 'PAID'} onClick={() => onChoose(row)}>{row.status === 'PAID' ? 'Đã hoàn tất' : 'Ghi nhận nộp'}</button></td>
+              </tr>)}</tbody>
+            </table></div>}
+      {!loading && !error && data && data.totalPages > 1 && <nav className="payment-pagination" aria-label={overdue ? "Phân trang khoản trễ hạn" : "Phân trang danh sách còn hạn"}>
+        <button className="secondary-button" onClick={() => onPage(page - 1)} disabled={page === 0 || busy}>Trang trước</button>
+        <span>Trang {page + 1} / {data.totalPages}</span>
+        <button className="secondary-button" onClick={() => onPage(page + 1)} disabled={page + 1 >= data.totalPages || busy}>Trang sau</button>
+      </nav>}
+    </section>
+  )
+}
+
 export default function PaymentPage() {
   const [data, setData] = useState<Page | null>(null)
   const [page, setPage] = useState(0)
+  const [overduePage, setOverduePage] = useState(0)
+  const [overdueData, setOverdueData] = useState<Page | null>(null)
+  const [overdueError, setOverdueError] = useState('')
+  const [filterOpen, setFilterOpen] = useState(false)
   const [filterDraft, setFilterDraft] = useState<ReceivableFilters>(emptyReceivableFilters)
   const [filters, setFilters] = useState<ReceivableFilters>(emptyReceivableFilters)
   const [options, setOptions] = useState<ReceivableFilterOptions | null>(null)
@@ -118,15 +159,22 @@ export default function PaymentPage() {
     const current = ++sequence.current
     setLoading(true)
     setError('')
-    try {
-      const result = await paymentApi.list(page, filters, signal)
-      if (current === sequence.current && !signal?.aborted) setData(result)
-    } catch (cause) {
-      if (current === sequence.current && !signal?.aborted) setError(message(cause))
-    } finally {
-      if (current === sequence.current && !signal?.aborted) setLoading(false)
-    }
-  }, [page, filters])
+    setOverdueError('')
+    const [active, overdue] = await Promise.allSettled([
+      paymentApi.list(page, filters, signal, 'ACTIVE'),
+      paymentApi.list(overduePage, filters, signal, 'OVERDUE'),
+    ])
+    if (current !== sequence.current || signal?.aborted) return
+    if (active.status === 'fulfilled') {
+      setData(active.value)
+      if (page >= active.value.totalPages && page > 0) setPage(Math.max(0, active.value.totalPages - 1))
+    } else setError(message(active.reason))
+    if (overdue.status === 'fulfilled') {
+      setOverdueData(overdue.value)
+      if (overduePage >= overdue.value.totalPages && overduePage > 0) setOverduePage(Math.max(0, overdue.value.totalPages - 1))
+    } else setOverdueError(message(overdue.reason))
+    setLoading(false)
+  }, [page, overduePage, filters])
 
   const loadHistory = useCallback(async (signal?: AbortSignal) => {
     if (signal?.aborted) return
@@ -197,6 +245,8 @@ export default function PaymentPage() {
     event.preventDefault()
     setNotice('')
     setPage(0)
+    setOverduePage(0)
+    setFilterOpen(false)
     setFilters({ ...filterDraft })
   }
 
@@ -319,27 +369,32 @@ export default function PaymentPage() {
   return <section className="payments-page" aria-labelledby="payments-title">
     <div className="payment-heading">
       <div>
-        <p className="eyebrow">QUẢN LÝ TÀI CHÍNH · SPRINT 04</p>
-        <h1 id="payments-title">Thu phí và công nợ</h1>
-        <p>Theo dõi nghĩa vụ đã phát hành và ghi nhận các lần hộ gia đình nộp tiền.</p>
+        <p className="eyebrow">QUẢN LÝ TÀI CHÍNH</p>
+        <h1 id="payments-title">Thu phí bắt buộc và công nợ</h1>
+        <p>Đối chiếu số tiền phải đóng, đã đóng và còn thiếu của hộ gia đình.</p>
       </div>
       <span className="payment-heading-mark" aria-hidden="true">₫</span>
     </div>
+    <div className="payment-search-toolbar"><button type="button" className="secondary-button payment-search-button" onClick={() => {
+      setFilterDraft({ ...filters }); setHistoryDraft({ ...historyFilters }); setFilterOpen(true)
+    }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>Tìm kiếm và bộ lọc</button>
+      {(view === 'receivables' ? Object.values(filters).some(Boolean) : Object.entries(historyFilters).some(([k, v]) => k !== 'sort' && Boolean(v))) && <span role="status">Đang áp dụng bộ lọc</span>}
+    </div>
     <nav className="payment-tabs" aria-label="Chức năng thanh toán">
-      <button type="button" className={view === 'receivables' ? 'active' : ''} aria-current={view === 'receivables' ? 'page' : undefined} onClick={() => setView('receivables')}>Công nợ và ghi nhận</button>
-      <button type="button" className={view === 'history' ? 'active' : ''} aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}>Lịch sử thanh toán</button>
+      <button type="button" className={view === 'receivables' ? 'active' : ''} aria-current={view === 'receivables' ? 'page' : undefined} onClick={() => { setView('receivables'); setFilterOpen(false) }}>Công nợ và ghi nhận</button>
+      <button type="button" className={view === 'history' ? 'active' : ''} aria-current={view === 'history' ? 'page' : undefined} onClick={() => { setView('history'); setFilterOpen(false) }}>Lịch sử thanh toán</button>
     </nav>
 
     {notice && <p className="payment-notice" role="status">{notice}</p>}
-    {error && <div className="payment-alert" role="alert"><p>{error}</p><button className="secondary-button" onClick={() => void load()}>Tải lại</button></div>}
     {optionsError && <div className="payment-alert" role="alert"><p>{optionsError}</p><button className="secondary-button" onClick={() => {
       setOptionsError('')
       paymentApi.filterOptions().then(setOptions).catch(cause => setOptionsError(message(cause)))
     }}>Tải lại bộ lọc</button></div>}
 
     {view === 'receivables' && <>
-    <form className="form-card payment-filters" onSubmit={applyFilters}>
-      <div className="payment-section-title"><div><h2>Tìm kiếm và lọc công nợ</h2><p>Lọc theo hộ gia đình, đợt thu hoặc tình trạng thanh toán.</p></div></div>
+    {filterOpen && <ActionDialog title="Tìm kiếm và lọc công nợ" busy={loading} onClose={() => setFilterOpen(false)}>
+    <form className="payment-filters" onSubmit={applyFilters}>
+      <p className="payment-confirm-copy">Áp dụng cho cả danh sách còn hạn và trễ hạn.</p>
       <div className="payment-filter-grid">
         <label className="field" htmlFor="payment-search">Tìm hộ hoặc khoản thu
           <input id="payment-search" value={filterDraft.search} maxLength={120} placeholder="Mã hộ, chủ hộ, căn hộ, khoản thu" onChange={event => setFilterDraft({ ...filterDraft, search: event.target.value })} />
@@ -371,43 +426,20 @@ export default function PaymentPage() {
           setFilterDraft(emptyReceivableFilters)
           setFilters(emptyReceivableFilters)
           setPage(0)
+          setOverduePage(0)
+          setFilterOpen(false)
           setNotice('')
         }}>Xóa bộ lọc</button>
       </div>
-    </form>
+    </form></ActionDialog>}
 
-    <section className="form-card payment-list" aria-labelledby="receivables-title" aria-busy={loading}>
-      <div className="payment-section-title payment-list-heading">
-        <div><h2 id="receivables-title">Danh sách phải thu</h2><p>Chỉ hiển thị nghĩa vụ bắt buộc đã phát hành; khoản tự nguyện không tính vào công nợ.</p></div>
-        <span className="count-badge">{data?.totalElements ?? 0} khoản</span>
-      </div>
-      {loading ? <p className="payment-state" role="status"><span className="spinner" /> Đang tải danh sách phải thu…</p>
-        : error ? null
-          : data?.items.length === 0 ? <p className="payment-state">Không có khoản phải thu phù hợp với bộ lọc.</p>
-            : <div className="payment-table-scroll"><table className="payment-table">
-              <thead><tr>
-                <th scope="col">Hộ gia đình</th><th scope="col">Khoản thu · đợt thu</th>
-                <th scope="col">Phải đóng</th><th scope="col">Đã đóng</th>
-                <th scope="col">Còn thiếu</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
-              </tr></thead>
-              <tbody>{data?.items.map(row => <tr key={row.householdFeeId}>
-                <th scope="row"><strong>{row.householdCode}</strong><small>{row.headName || 'Chưa có chủ hộ'} · Căn {row.apartmentNumber || '—'}</small></th>
-                <td><strong>{row.feeName}</strong><small>{row.feeTypeName} · {formatPeriod(row.periodMonth)}{row.dueDate ? ` · Hạn ${row.dueDate.split('-').reverse().join('/')}` : ''}</small></td>
-                <td>{formatVnd(row.amountDue)}</td><td>{formatVnd(row.paidAmount)}</td><td className={row.remainingAmount === '0.00' || row.remainingAmount === '0' ? 'payment-zero' : 'payment-remaining'}>{formatVnd(row.remainingAmount)}</td>
-                <td><span className={`payment-status payment-status-${row.status.toLowerCase()}`}>{paymentStatusLabel(row.status)}</span></td>
-                <td><button className="secondary-button payment-record-button" disabled={busy || row.status === 'PAID'} onClick={() => choosePayment(row)}>{row.status === 'PAID' ? 'Đã hoàn tất' : 'Ghi nhận nộp'}</button></td>
-              </tr>)}</tbody>
-            </table></div>}
-      {!loading && !error && data && data.totalPages > 1 && <nav className="payment-pagination" aria-label="Phân trang danh sách phải thu">
-        <button className="secondary-button" onClick={() => setPage(page - 1)} disabled={page === 0 || busy}>Trang trước</button>
-        <span>Trang {page + 1} / {data.totalPages}</span>
-        <button className="secondary-button" onClick={() => setPage(page + 1)} disabled={page + 1 >= data.totalPages || busy}>Trang sau</button>
-      </nav>}
-    </section>
+    <ReceivableList data={data} page={page} loading={loading} error={error} busy={busy} onPage={setPage} onChoose={choosePayment} onRetry={() => void load()} />
+    <ReceivableList data={overdueData} page={overduePage} loading={loading} error={overdueError} busy={busy} overdue onPage={setOverduePage} onChoose={choosePayment} onRetry={() => void load()} />
     </>}
 
     {view === 'history' && <>
-      <form className="form-card payment-filters" onSubmit={event => {
+      {filterOpen && <ActionDialog title="Tìm kiếm lịch sử phí bắt buộc" busy={historyLoading} onClose={() => setFilterOpen(false)}>
+      <form className="payment-filters" onSubmit={event => {
         event.preventDefault()
         if (historyDraft.fromDate && historyDraft.toDate && historyDraft.toDate < historyDraft.fromDate) {
           setHistoryError('Ngày kết thúc không được trước ngày bắt đầu.')
@@ -416,8 +448,10 @@ export default function PaymentPage() {
         setHistoryError('')
         setHistoryPage(0)
         setHistoryFilters({ ...historyDraft })
+        setFilterOpen(false)
       }}>
-        <div className="payment-section-title"><div><h2>Tìm kiếm lịch sử thanh toán</h2><p>Lọc theo khoảng thời gian, hộ gia đình hoặc khoản thu.</p></div></div>
+        <p className="payment-confirm-copy">Lọc giao dịch phí bắt buộc theo ngày, hộ hoặc khoản thu.</p>
+        {historyError && <p className="form-error" role="alert">{historyError}</p>}
         <div className="payment-filter-grid history-filter-grid">
           <label className="field" htmlFor="history-from">Từ ngày
             <input id="history-from" type="date" value={historyDraft.fromDate} onChange={event => setHistoryDraft({ ...historyDraft, fromDate: event.target.value })} />
@@ -453,9 +487,10 @@ export default function PaymentPage() {
             setHistoryFilters(emptyPaymentHistoryFilters)
             setHistoryPage(0)
             setHistoryError('')
+            setFilterOpen(false)
           }}>Xóa bộ lọc</button>
         </div>
-      </form>
+      </form></ActionDialog>}
 
       <section className="form-card payment-list" aria-labelledby="history-title" aria-busy={historyLoading}>
         <div className="payment-section-title payment-list-heading">

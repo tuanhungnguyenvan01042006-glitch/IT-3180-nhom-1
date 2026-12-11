@@ -143,6 +143,42 @@ class ReportingIntegrationTests {
         assertEquals(403,call(manager,"GET","/api/admin/users",null,null,false).statusCode());
     }
 
+    @Test void receivablesUseDeadlinesAndSortBeforePagination() throws Exception {
+        var today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        jdbc.update("UPDATE fees SET due_date=? WHERE id=?", today, fee);
+        String query = "/api/payments/receivables?collectionPeriodId="+period;
+        var active = ok(200,"GET",query,null,null);
+        assertEquals(3,active.get("totalElements").asInt());
+        assertEquals("UNPAID",active.get("items").get(0).get("status").asString());
+        assertEquals("PARTIALLY_PAID",active.get("items").get(1).get("status").asString());
+        assertEquals("PAID",active.get("items").get(2).get("status").asString());
+        var second = ok(200,"GET",query+"&size=1&page=1",null,null);
+        assertEquals(3,second.get("totalElements").asInt());
+        assertEquals("PARTIALLY_PAID",second.get("items").get(0).get("status").asString());
+        assertEquals(0,ok(200,"GET",query+"&scope=OVERDUE",null,null).get("totalElements").asInt());
+        // The collection month does not determine whether payment is overdue.
+        jdbc.update("UPDATE collection_periods SET period_month='2020-01-01' WHERE id=?",period);
+        assertEquals(3,ok(200,"GET",query,null,null).get("totalElements").asInt());
+        jdbc.update("UPDATE fees SET due_date=? WHERE id=?",today.minusDays(1),fee);
+        assertEquals(0,ok(200,"GET",query,null,null).get("totalElements").asInt());
+        assertEquals(2,ok(200,"GET",query+"&scope=OVERDUE",null,null).get("totalElements").asInt());
+        assertEquals(3,ok(200,"GET",query+"&scope=ALL",null,null).get("totalElements").asInt());
+        jdbc.update("UPDATE fees SET due_date=? WHERE id=?",today.plusDays(1),fee);
+        assertEquals(3,ok(200,"GET",query,null,null).get("totalElements").asInt());
+        var listed=ok(200,"GET","/api/fees",null,null);
+        for (var f:listed) if (f.get("id").asLong()==fee) assertEquals(today.plusDays(1).toString(),f.get("due_date").asString());
+        long v=voluntary(true);
+        ok(201,"POST","/api/payments/contributions",contribution(v,"5"),UUID.randomUUID().toString());
+        var history=ok(200,"GET","/api/payments/history?source=MANDATORY&householdId="+household[0],null,null);
+        for (var payment:history.get("items")) assertFalse(payment.get("householdFeeId").isNull());
+        var options=ok(200,"GET","/api/payments/history/options?source=MANDATORY",null,null);
+        for (var f:options.get("fees")) assertNotEquals(v,f.get("id").asLong());
+        ok(400,"GET",query+"&scope=BAD",null,null);
+        ok(400,"GET",query+"&scope=ACTIVE&scope=OVERDUE",null,null);
+        ok(400,"GET","/api/payments/history?source=BAD",null,null);
+        assertEquals(401,call(client(),"GET",query,null,null,false).statusCode());
+    }
+
     @Test void mandatoryPaymentsAndAdjustmentsStillRespectOutstandingDebt() throws Exception {
         String key=UUID.randomUUID().toString();
         var body=Map.of("householdFeeId",Long.toString(obligation[0]),"amount","25");

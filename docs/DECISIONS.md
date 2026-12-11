@@ -1,5 +1,18 @@
 # Quyết định dự án
 
+## Popup chi tiết hộ một lớp — 2026-12-11
+
+- Theo lựa chọn của chủ dự án, chi tiết hộ sử dụng một dialog; thêm/sửa nhân khẩu, thêm nhân khẩu hộ nháp và xác nhận ngưng hộ là các màn hình nội dung bên trong. Không xếp chồng các popup.
+- Quay lại giữ bộ lọc/phân trang/vị trí danh sách; đóng trả focus về nút Quản lý. Escape tại biểu mẫu quay về chi tiết; Escape tại chi tiết đóng popup. Khóa điều hướng khi đang gửi yêu cầu, giữ API và các quy tắc nghiệp vụ hiện có.
+
+
+## Hạn đóng và phạm vi trang công nợ — 2026-12-11
+
+- Theo yêu cầu chủ dự án: danh sách chính gồm mọi khoản phí bắt buộc đã phát hành chưa quá hạn đóng đã đặt, không giới hạn kỳ tháng. Đúng ngày hạn vẫn còn hạn; so sánh ngày theo Asia/Ho_Chi_Minh.
+- Trễ hạn chỉ khi đã qua hạn và còn thiếu tiền; khoản nộp một phần vẫn trễ hạn, khoản nộp đủ không còn trong bảng trễ hạn. Không tự đổi trạng thái giao dịch hoặc nghĩa vụ; đây là phân loại khi truy vấn.
+- Trang Thu phí bắt buộc và công nợ nêu rõ phạm vi, lịch sử trên trang lọc nguồn bắt buộc. Đóng góp tự nguyện được quản lý ở trang khác, không tạo công nợ; không triển khai thêm chức năng đóng góp trong đợt này.
+
+
 ## Tích hợp schema Sprint 03–05 — 2026-12-11
 
 - Giữ nguyên V1–V16 trên `sprint03`; chuyển migration thanh toán từ nhánh Sprint 04/05 cũ sang V17 (payments), V18 (adjustments), V19 (voluntary sources), không đổi nội dung SQL. Đây là chuỗi phiên bản dùng sau tích hợp; các số V16–V18 trong báo cáo lịch sử Sprint 04/05 là số cũ.

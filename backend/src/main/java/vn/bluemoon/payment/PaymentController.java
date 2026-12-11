@@ -33,7 +33,7 @@ public class PaymentController {
 
     @GetMapping("/receivables")
     public ReceivablePage receivables(@RequestParam MultiValueMap<String, String> query) {
-        validateQuery(query, Set.of("page", "size", "search", "householdId", "collectionPeriodId", "status"));
+        validateQuery(query, Set.of("page", "size", "search", "householdId", "collectionPeriodId", "status", "scope"));
         try {
             return receivables.list(
                     Integer.parseInt(query.getOrDefault("page", List.of("0")).getFirst()),
@@ -41,7 +41,7 @@ public class PaymentController {
                     query.getFirst("search"),
                     query.getFirst("householdId"),
                     query.getFirst("collectionPeriodId"),
-                    query.getFirst("status"));
+                    query.getFirst("status"), query.getFirst("scope"));
         } catch (NumberFormatException ex) {
             throw new org.springframework.web.server.ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Trang và số dòng phải là số nguyên.");
@@ -56,14 +56,14 @@ public class PaymentController {
 
     @GetMapping("/history")
     public PaymentHistoryPage history(@RequestParam MultiValueMap<String, String> query) {
-        validateQuery(query, Set.of("page", "size", "fromDate", "toDate", "householdId", "feeId", "sort"));
+        validateQuery(query, Set.of("page", "size", "fromDate", "toDate", "householdId", "feeId", "sort", "source"));
         return history.list(query);
     }
 
     @GetMapping("/history/options")
     public PaymentHistoryOptions historyOptions(@RequestParam MultiValueMap<String, String> query) {
-        validateQuery(query, Set.of());
-        return history.options();
+        validateQuery(query, Set.of("source"));
+        return history.options(query.getFirst("source"));
     }
 
     @GetMapping("/history/{id}")

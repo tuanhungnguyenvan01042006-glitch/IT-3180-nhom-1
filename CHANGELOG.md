@@ -1,5 +1,25 @@
 # Nhật ký thay đổi
 
+## 2026-12-11 — Chi tiết hộ và popup nhân khẩu
+
+- Gom Tra cứu và Thêm hộ thành nhóm nút cạnh nhau ở tiêu đề; nút tra cứu có icon kính lúp, nền xanh nhạt và khoảng cách rõ với danh sách.
+
+- Chuyển Tra cứu hộ gia đình và Thêm hộ gia đình vào popup giữa màn hình; giữ biểu mẫu/API hiện có, tìm kiếm xong đóng popup và cập nhật danh sách.
+
+- Chi tiết hộ mở trong một popup lớn; thêm/sửa nhân khẩu và ngưng hộ chuyển nội dung ngay trong popup, có nút quay lại, giữ bộ lọc và vị trí danh sách. Không chồng thêm dialog.
+
+- Thu gọn ngưng hoạt động hộ thành một nút ở cuối chi tiết, có dialog Xác nhận/Hủy, lý do và cảnh báo bảo toàn lịch sử. Chỉ báo thành công sau khi API hoàn tất.
+- Hiển thị Tổng nhân khẩu: số lượng, bỏ tiêu đề Quản lý nhân khẩu, trình bày thành viên theo thẻ và đổi thao tác sửa thành nút Sửa thông tin. Thêm/sửa nhân khẩu mở popup, giữ kiểm tra dữ liệu và các API hiện có.
+
+
+## 2026-12-11 — Danh sách khoản thu theo hạn đóng
+
+- Bỏ khung mô tả phạm vi trên trang Thu phí bắt buộc và công nợ để bộ lọc và danh sách nằm cao hơn.
+
+- Trang Thu phí bắt buộc và công nợ nêu rõ phạm vi; hiển thị khoản còn hạn không giới hạn kỳ tháng, ưu tiên chưa thanh toán → một phần → đã đủ. Tách bảng trễ hạn màu đỏ chỉ cho nghĩa vụ còn nợ; bộ lọc và lịch sử thu gọn vào modal.
+- Trang Khoản thu thêm Còn thời hạn / Tất cả. Ngày SQL của khoản thu trả ISO yyyy-MM-dd để lọc hạn không lệch ngày do múi giờ.
+
+
 ## 2026-12-11 — Tích hợp Sprint 03–05
 
 - Kết hợp cập nhật UI/API khoản thu Sprint 03 với thanh toán, công nợ, thống kê và Excel của Sprint 04–05. Bổ sung dialog phát hành đóng góp tự nguyện, không tạo nghĩa vụ bắt buộc.
