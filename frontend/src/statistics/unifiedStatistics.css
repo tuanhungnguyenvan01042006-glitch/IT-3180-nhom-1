@@ -1,0 +1,41 @@
+.unified-statistics { display: grid; gap: 24px; min-width: 0; }
+.unified-statistics .page-heading { margin-bottom: 0; flex-wrap: wrap; }
+.unified-card { padding: 24px; min-width: 0; }
+.unified-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px; align-items: end; }
+.unified-filter-grid .field, .unified-time-filters .field { min-width: 0; margin: 0; }
+.unified-statistics select, .unified-statistics input[type='date'] { width: 100%; font-weight: 400; }
+.unified-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px; margin: 0; }
+.unified-metrics > div { min-width: 0; display: grid; gap: 8px; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.unified-metrics dt, .unified-cash-total span { color: #53647c; font-size: .875rem; }
+.unified-metrics dd, .unified-cash-total strong { margin: 0; color: #17365d; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.unified-metrics .unified-received { background: #f1faf6; border-color: #c8e9d8; }
+.unified-received dd, .unified-cash-total strong { color: #166644; }
+.unified-unpaid dd, .unified-outstanding { color: #97460d; font-weight: 700; }
+.unified-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.unified-section-head > * { min-width: 0; }
+.unified-card h2 { margin: 0; color: #17365d; font-size: 1.25rem; }
+.unified-card p, .unified-empty { color: #53647c; line-height: 1.5; }
+.unified-section-head p { margin: 4px 0 0; font-size: .875rem; }
+.unified-cash-total { display: grid; gap: 4px; }
+.unified-time-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 16px; max-width: 440px; }
+.unified-trend { display: grid; gap: 12px; margin: 24px 0 0; padding: 0; list-style: none; }
+.unified-trend-row { display: grid; grid-template-columns: 88px minmax(24px, 1fr) auto; align-items: center; gap: 12px; font-size: .875rem; }
+.unified-bar-track { height: 10px; border-radius: 6px; background: #edf2f7; }
+.unified-bar-track i { display: block; height: 100%; border-radius: 6px; background: #2563eb; }
+.unified-trend-row strong { color: #17365d; font-variant-numeric: tabular-nums; text-align: right; }
+.unified-checkbox { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .875rem; cursor: pointer; }
+.unified-checkbox input[type='checkbox'] { width: auto; min-height: 0; margin: 0; }
+.unified-table-scroll { width: 100%; overflow-x: auto; }
+.unified-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.unified-table th, .unified-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: right; font-variant-numeric: tabular-nums; }
+.unified-table th { color: #17365d; }
+.unified-table thead { background: #f6f8fb; }
+.unified-table th:first-child { min-width: 140px; text-align: left; }
+.unified-table td { white-space: nowrap; }
+.unified-table small { display: block; color: #53647c; font-weight: 400; margin-top: 4px; }
+.unified-transactions { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.unified-transactions li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; }
+@media (max-width: 600px) {
+  .unified-card { padding: 16px; }
+  .unified-trend-row { grid-template-columns: 78px minmax(16px, 1fr) auto; gap: 8px; }
+}

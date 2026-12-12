@@ -78,10 +78,11 @@ public class ReceivableService {
             }
         }
 
-        long total = jdbc.queryForObject(
-                "SELECT COUNT(*) " + FROM_AND_JOINS + where,
-                Long.class,
+        var counts = jdbc.queryForObject(
+                "SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(p.paid_amount, 0) < hf.amount THEN 1 ELSE 0 END), 0) " + FROM_AND_JOINS + where,
+                (rs, row) -> new Counts(rs.getLong(1), rs.getLong(2)),
                 parameters.toArray());
+        long total = counts.total();
         List<Object> pageParameters = new ArrayList<>(parameters);
         pageParameters.add(size);
         pageParameters.add((long) page * size);
@@ -118,8 +119,10 @@ public class ReceivableService {
                 },
                 pageParameters.toArray());
         int totalPages = (int) ((total + size - 1) / size);
-        return new ReceivablePage(items, page, size, total, totalPages);
+        return new ReceivablePage(items, page, size, total, totalPages, counts.incomplete());
     }
+
+    private record Counts(long total, long incomplete) {}
 
     public ReceivableFilterOptions filterOptions() {
         List<ReceivableFilterOptions.HouseholdOption> households = jdbc.query(

@@ -112,6 +112,7 @@ public class FeeService {
         if (!bool(type.get("active"))) throw invalid("Loại phí đã ngừng sử dụng.");
         boolean mandatory=bool(type.get("mandatory"));
         LocalDate month=null; BigDecimal unit=null;
+        final LocalDate today=LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         if(mandatory) {
             try { month=YearMonth.parse(in.month()).atDay(1); } catch (RuntimeException ex) { throw invalid("Tháng thu không hợp lệ."); }
             if(in.dueDate()==null || in.startsOn()!=null || in.endsOn()!=null) throw invalid("Hạn đóng hoặc thông tin kỳ thu không hợp lệ.");
@@ -119,17 +120,17 @@ public class FeeService {
             String code=type.get("code").toString().toUpperCase(Locale.ROOT);
             if(code.equals("SERVICE") && (unit.compareTo(new BigDecimal("2500"))<0 || unit.compareTo(new BigDecimal("16500"))>0)) throw invalid("Đơn giá dịch vụ không hợp lệ.");
         } else {
-            if(in.month()!=null || in.unitPrice()!=null || in.dueDate()!=null || (in.startsOn()==null) != (in.endsOn()==null) || (in.startsOn()!=null && in.endsOn().isBefore(in.startsOn()))) throw invalid("Thời gian đợt đóng góp không hợp lệ.");
+            if(in.month()!=null || in.unitPrice()!=null || in.dueDate()!=null || in.startsOn()!=null || in.endsOn()==null || !in.endsOn().isAfter(today)) throw invalid("Đợt đóng góp bắt đầu ngay; ngày kết thúc phải sau ngày hiện tại.");
         }
         var periodKey=new org.springframework.jdbc.support.GeneratedKeyHolder();
         final LocalDate savedMonth=month;
-        jdbc.update(conn -> { var ps=conn.prepareStatement("INSERT INTO collection_periods(period_month,starts_on,ends_on) VALUES (?,?,?)",java.sql.Statement.RETURN_GENERATED_KEYS); ps.setObject(1,savedMonth); ps.setObject(2,in.startsOn()); ps.setObject(3,in.endsOn()); return ps; },periodKey);
+        jdbc.update(conn -> { var ps=conn.prepareStatement("INSERT INTO collection_periods(period_month,starts_on,ends_on) VALUES (?,?,?)",java.sql.Statement.RETURN_GENERATED_KEYS); ps.setObject(1,savedMonth); ps.setObject(2,mandatory ? null : today); ps.setObject(3,in.endsOn()); return ps; },periodKey);
         var feeKey=new org.springframework.jdbc.support.GeneratedKeyHolder();
         final BigDecimal savedUnit=unit;
-        jdbc.update(conn -> { var ps=conn.prepareStatement("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,unit_price,description) VALUES (?,?,?,?,?,?)",java.sql.Statement.RETURN_GENERATED_KEYS); ps.setLong(1,feeTypeId); ps.setLong(2,periodKey.getKey().longValue()); ps.setString(3,name); ps.setObject(4,in.dueDate()); ps.setBigDecimal(5,savedUnit); ps.setString(6,in.description()); return ps; },feeKey);
+        jdbc.update(conn -> { var ps=conn.prepareStatement("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,unit_price,description,published) VALUES (?,?,?,?,?,?,?)",java.sql.Statement.RETURN_GENERATED_KEYS); ps.setLong(1,feeTypeId); ps.setLong(2,periodKey.getKey().longValue()); ps.setString(3,name); ps.setObject(4,in.dueDate()); ps.setBigDecimal(5,savedUnit); ps.setString(6,in.description()); ps.setBoolean(7,!mandatory); return ps; },feeKey);
         long id=feeKey.getKey().longValue();
         if(mandatory) try { jdbc.update("INSERT INTO mandatory_fee_months(fee_type_id,period_month,fee_id) VALUES (?,?,?)",feeTypeId,month,id); }
         catch(DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT,"Khoản thu loại này đã tồn tại trong tháng."); }
-        return normalize(jdbc.queryForMap("SELECT id,name,fee_type_id,collection_period_id,due_date,unit_price,description FROM fees WHERE id=?",id));
+        return normalize(jdbc.queryForMap("SELECT id,name,fee_type_id,collection_period_id,due_date,unit_price,description,published FROM fees WHERE id=?",id));
     }
 }

@@ -1,0 +1,14 @@
+.workspace-dialog { width: min(1120px, calc(100vw - 48px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #e2e8f0; border-radius: 12px; background: white; color: #172033; box-shadow: 0 16px 48px #17365d33; }
+.workspace-dialog[open] { display: flex; flex-direction: column; }
+.workspace-dialog::backdrop { background: #12233a7a; }
+.workspace-dialog [hidden] { display: none !important; }
+.workspace-dialog-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid #e2e8f0; }
+.workspace-dialog-header h2 { margin: 0; font-size: 1.25rem; line-height: 1.5; }
+.workspace-dialog-header button { min-height: 44px; min-width: 44px; flex: none; }
+.workspace-dialog-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px; }
+.workspace-dialog-back { padding: 12px 24px; border-bottom: 1px solid #e2e8f0; }
+@media (max-width: 600px) {
+  .workspace-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .workspace-dialog-header, .workspace-dialog-body { padding: 16px; }
+  .workspace-dialog-back { padding: 8px 16px; }
+}

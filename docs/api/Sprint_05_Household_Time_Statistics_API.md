@@ -95,3 +95,7 @@ Ví dụ:
   }
 }
 ```
+
+## Cập nhật 2026-12-12: bộ lọc thống kê thời gian
+
+`GET /api/statistics/time` nhận thêm `mandatory=true|false`, `feeTypeId`, `collectionPeriodId`, `householdId` (các ID số nguyên dương). Khi bỏ `mandatory` mặc định vẫn là `true` để tương thích. Bắt buộc: nghĩa vụ theo tháng kỳ thu, giao dịch theo ngày ghi nhận Việt Nam. Tự nguyện: chỉ có giao dịch, không có nghĩa vụ/công nợ. Các bộ lọc áp dụng trước tổng hợp; giao dịch hủy bị loại. Phí, kỳ và hộ không khớp cho kết quả rỗng. Không thay báo cáo dashboard cũ.

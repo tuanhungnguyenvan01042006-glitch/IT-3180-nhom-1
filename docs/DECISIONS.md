@@ -1,5 +1,25 @@
 # Quyết định dự án
 
+## Thống kê tài chính hợp nhất — 2026-12-12
+
+- Một trang thống kê dùng chung bộ lọc tính chất, loại phí/kỳ hoặc đợt đóng góp và hộ gia đình. Chọn hộ trực tiếp để đổi phạm vi tổng hợp và xem giao dịch của mỗi khoản. Đóng góp tự nguyện chỉ có số tiền đã thu.
+- Phần dòng tiền có khoảng ngày riêng, tính theo ngày ghi nhận tại Việt Nam. Tổng hợp và bảng chi tiết phản ánh tất cả phát sinh của khoản thu đã chọn. API thời gian giữ mặc định bắt buộc cho client cũ. Hai báo cáo Excel dùng bộ lọc chung và hỗ trợ hộ gia đình.
+
+## Đóng góp tự nguyện tạo và phát hành ngay — 2026-12-12
+
+- Thay quy trình nháp/sắp diễn ra theo yêu cầu mới: đợt tự nguyện mới luôn có starts_on là ngày hiện tại ở Việt Nam, ends_on phải sau ngày này và published=true ngay khi tạo. Không nhận startsOn do client chọn. Do trường hạn là ngày, UI chọn từ ngày mai; nhận tiền đến hết ngày kết thúc.
+- Tạo kỳ và khoản đã phát hành trong một transaction tại FeeService, tránh hai request tạo rồi phát hành. Không phát sinh household_fees. Không sửa hoặc xóa dữ liệu nháp, đợt tương lai hay giao dịch cũ; chúng không thuộc trang đang diễn ra. API phát hành cũ giữ tương thích dữ liệu trước thay đổi, không phải bước trong luồng tạo mới.
+- Ghi nhận là biểu mẫu chính; đợt đang diễn ra/tổng tiền và lịch sử theo đợt là popup. Giữ ledger, quy tắc ghi nhận, chống lặp và báo cáo hiện hữu.
+
+## Hai trang quản lý khoản thu và thời hạn đóng góp — 2026-12-11
+
+- Cập nhật theo phản hồi: Phí bắt buộc chỉ có nội dung công nợ/ghi nhận trên trang. Đợt thu còn hạn và lịch sử giao dịch là popup; danh sách đợt thu chỉ gồm khoản bắt buộc đã phát hành có hạn đóng >= hôm nay, không có phạm vi Tất cả/Bản nháp hoặc tìm kiếm. Tạo khoản mới chuyển ngay sang dự tính và xác nhận phát hành. Chủ dự án xác nhận không cần nơi truy cập lại bản nháp; không tự xóa bản ghi khi hủy/đóng trước phát hành. Lịch sử dùng một dialog cho danh sách, chi tiết, biên nhận và điều chỉnh/hủy, giữ API và các quy tắc tài chính hiện hữu.
+
+- Theo kế hoạch được chủ dự án duyệt, Quản lý khoản thu là nhóm điều hướng, không có trang riêng. Phí bắt buộc kết hợp cấu hình/phát hành theo tháng với thanh toán và công nợ cũ; Đóng góp tự nguyện quản lý tạo/phát hành, đợt đang diễn ra, tổng tiền và lịch sử, chỉ cung cấp xem và ghi nhận mới.
+- Đợt tự nguyện đang diễn ra phải đã phát hành và có `starts_on <= hôm nay <= ends_on` theo Asia/Ho_Chi_Minh. Tạo mới bắt buộc đủ hai ngày hợp lệ; nhận tiền ngoài khoảng bị từ chối tại service dùng chung, kể cả client cũ. Replay cùng actor/key/nội dung của giao dịch đã thành công vẫn trả kết quả sau khi hết hạn.
+- Lịch sử tại trang đóng góp lọc theo thời hạn của đợt trước phân trang; đợt hết hạn và giao dịch của nó không bị xóa, báo cáo/lịch sử chung vẫn đọc được. Tổng đã nhận cộng giá trị giao dịch hiệu lực, loại giao dịch hủy; không tạo nghĩa vụ bắt buộc. Không tạo ledger hay migration mới. Các API điều chỉnh/hủy cũ vẫn phục vụ truy vết tài chính, không thêm thao tác này vào trang tự nguyện.
+- Đợt tự nguyện cũ thiếu ngày không được coi là đang diễn ra hoặc nhận thêm tiền; giữ nguyên dữ liệu lịch sử. Nháp và đợt đã phát hành chưa đến ngày bắt đầu có khu vực quản lý riêng.
+
 ## Popup chi tiết hộ một lớp — 2026-12-11
 
 - Theo lựa chọn của chủ dự án, chi tiết hộ sử dụng một dialog; thêm/sửa nhân khẩu, thêm nhân khẩu hộ nháp và xác nhận ngưng hộ là các màn hình nội dung bên trong. Không xếp chồng các popup.

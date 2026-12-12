@@ -32,16 +32,24 @@ public class TimeStatisticsController {
             throw invalid("Ngày bắt đầu không được sau ngày kết thúc.");
         }
         TimeStatisticsGroupBy groupBy = parseGroupBy(query.getFirst("groupBy"));
-        return service.report(from, to, groupBy);
+        String kind=query.getFirst("mandatory");
+        if (kind != null && !kind.equals("true") && !kind.equals("false")) throw invalid("Tính chất khoản thu không hợp lệ.");
+        return service.report(from, to, groupBy, kind == null ? true : Boolean.valueOf(kind), parseId(query.getFirst("feeTypeId")), parseId(query.getFirst("collectionPeriodId")), parseId(query.getFirst("householdId")));
     }
 
     private void validateQuery(MultiValueMap<String, String> query) {
-        Set<String> allowed = Set.of("from", "to", "groupBy");
+        Set<String> allowed = Set.of("from", "to", "groupBy", "mandatory", "feeTypeId", "collectionPeriodId", "householdId");
         for (String key : query.keySet()) {
             if (!allowed.contains(key) || query.get(key).size() != 1) {
                 throw invalid("Tham số truy vấn không hợp lệ hoặc bị lặp.");
             }
         }
+    }
+
+    private Long parseId(String value) {
+        if (value == null || value.isBlank()) return null;
+        try { long id=Long.parseLong(value); if(id<=0) throw new NumberFormatException(); return id; }
+        catch(NumberFormatException ex) { throw invalid("Mã lọc không hợp lệ."); }
     }
 
     private LocalDate parseDate(String value, String message) {

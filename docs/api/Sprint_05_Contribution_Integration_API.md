@@ -4,6 +4,19 @@
 
 Ngày 2026-12-11. Phụ thuộc được hoàn thiện để thống kê và xuất đóng góp có nguồn dữ liệu thực. Không có chức năng v2.0.
 
+## Tạo và phát hành ngay — cập nhật 2026-12-12
+
+- `POST /api/fees` với `voluntary=true`, `name`, `endsOn` và mô tả tùy chọn tạo đợt tự nguyện đã phát hành ngay. Không gửi startsOn; ngày bắt đầu tự lấy hôm nay ở Việt Nam. endsOn bắt buộc sau hôm nay, bao gồm trường hợp hôm nay cũng bị từ chối 400. Kỳ thu và khoản đã phát hành cùng transaction, không tạo household_fees hoặc bản nháp trung gian.
+- Response 201 có id và published. Có thể ghi nhận tiền ngay qua endpoint đóng góp hiện có. API publish đối với khoản mới trả 409 do đã phát hành; sửa/xóa cũng bị chặn. API publish cũ bên dưới dành cho dữ liệu trước thay đổi. Không xóa hoặc chuyển trạng thái dữ liệu cũ tự động.
+- Trang đóng góp chỉ có ghi nhận chính, popup đợt đang diễn ra/tổng tiền và popup lịch sử có bộ lọc; không còn chức năng nháp/sắp diễn ra.
+
+## Trang quản lý và truy vấn đang diễn ra — 2026-12-11
+
+- `GET /api/payments/contributions/options`, quyền ADMIN/MANAGER, không nhận query. Trả `campaigns` gồm `id`, `name`, `startsOn`, `endsOn`, `amountCollected` (tiền và ID chuỗi), và `households` gồm `id`, `code`, `apartmentNumber` của hộ ACTIVE.
+- Campaign phải tự nguyện, đã phát hành, `starts_on <= hôm nay <= ends_on` theo Asia/Ho_Chi_Minh. Trả cả đợt chưa có giao dịch với tổng 0; tổng cộng tiền hiện tại của giao dịch khác CANCELLED.
+- `GET /api/payments/history` và `/history/options` nhận `source=VOLUNTARY` để chỉ lấy giao dịch của đợt đang diễn ra; lọc đợt trước phân trang và COUNT. Không giới hạn theo tháng/ngày giao dịch. `source=MANDATORY` giữ nghĩa cũ; bỏ source giữ lịch sử chung kể cả đợt hết hạn.
+- Giao diện Đóng góp tự nguyện chỉ xem/ghi nhận mới, có quản lý nháp và sắp diễn ra riêng. API điều chỉnh/hủy cũ vẫn giữ cho lịch sử tài chính; không cung cấp thao tác này trên trang mới. Thống kê và Excel hiện hữu không lọc bỏ đợt hết hạn.
+
 ## Phát hành
 
 `GET /api/fees/{id}/preview` trả `[]` cho khoản tự nguyện. `POST /api/fees/{id}/publish` nhận `[]`, đánh dấu đã phát hành và không tạo bất kỳ nghĩa vụ `household_fees` nào. Phát hành lại trả 409. Khoản đã phát hành không sửa/xóa qua API.
@@ -16,9 +29,9 @@ Ngày 2026-12-11. Phụ thuộc được hoàn thiện để thống kê và xu�
 {"feeId":"42","householdId":"12","amount":"125000.50"}
 ```
 
-- Hộ phải ACTIVE; khoản thu phải tự nguyện và đã phát hành. Tiền dương, tối đa 17 chữ số nguyên/2 chữ số thập phân. Không áp dụng hạn mức công nợ bắt buộc; cho phép đóng nhiều lần.
+- Hộ phải ACTIVE; khoản thu phải tự nguyện, đã phát hành và đang trong khoảng ngày bắt đầu đến hết ngày kết thúc theo giờ Việt Nam. Thiếu ngày, chưa bắt đầu hoặc đã hết hạn bị trả 400 khi ghi nhận mới. Tiền dương, tối đa 17 chữ số nguyên/2 chữ số thập phân. Không áp dụng hạn mức công nợ bắt buộc; cho phép đóng nhiều lần.
 - Thành công trả 201 với `id`, `feeId`, `householdId`, `amount` dạng chuỗi và `status`.
-- Cùng actor/key và cùng nội dung trả giao dịch hiện có; khác nội dung trả 409. Payload chuẩn hóa theo giá trị tiền, không tin actor từ client. Khóa đợt/hộ và kiểm tra lại key trong transaction để chống gửi đồng thời.
+- Cùng actor/key và cùng nội dung trả giao dịch hiện có, kể cả khi đợt đã hết hạn sau lần ghi nhận thành công; khác nội dung trả 409. Payload chuẩn hóa theo giá trị tiền, không tin actor từ client. Khóa đợt/hộ và kiểm tra lại key trong transaction để chống gửi đồng thời.
 - Dữ liệu sai trả 400; đợt không tồn tại trả 404; thiếu phiên/quyền hoặc CSRF bị từ chối bởi backend.
 
 ## Lịch sử, điều chỉnh và hủy

@@ -1,0 +1,47 @@
+.contributions-page { display: grid; gap: 24px; min-width: 0; }
+.contributions-page [hidden], .payments-page [hidden] { display: none !important; }
+.contributions-page .page-heading { margin-bottom: 0; }
+.contributions-page h1 { font-size: 1.5rem; }
+.contribution-create-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; }
+.contribution-campaigns { padding: 24px; min-width: 0; }
+.contribution-record-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.contribution-campaigns h2 { margin: 0 0 8px; font-size: 1.25rem; color: #17365d; }
+.contribution-list-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: none; }
+.contribution-history-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.contribution-campaigns .contribution-record-heading { flex-wrap: wrap; }
+.contribution-record-heading p, .contribution-popup-copy { margin: 0; font-size: .875rem; color: #53647c; line-height: 1.5; }
+.contribution-popup-copy { margin-bottom: 24px; }
+.contribution-refresh { display: grid; place-items: center; flex: none; min-width: 44px; min-height: 44px; padding: 8px; }
+.contributions-page .field small { color: #53647c; font-size: .75rem; }
+.contributions-page textarea { font: inherit; width: 100%; padding: 12px; border: 1px solid #dbe4f0; border-radius: 8px; resize: vertical; }
+.contribution-empty { padding: 16px; background: #eff6ff; border-radius: 8px; color: #17365d; font-size: .875rem; }
+.contribution-selected { display: flex; flex-wrap: wrap; gap: 16px 32px; padding: 16px; margin-bottom: 24px; background: #f8fafc; border-radius: 8px; }
+.contribution-selected span { display: grid; gap: 4px; font-size: .75rem; color: #53647c; }
+.contribution-selected strong { font-size: 1rem; color: #17365d; font-variant-numeric: tabular-nums; }
+.contribution-selected > strong { flex-basis: 100%; }
+.contributions-page .workspace-dialog .campaign-section { padding: 0; box-shadow: none; border: 0; }
+.contributions-page .payment-table th, .contributions-page .payment-table td { font-size: .875rem; }
+.campaign-section { padding: 24px; min-width: 0; }
+.campaign-section h2 { margin: 0 0 16px; font-size: 1.25rem; }
+.campaign-list { display: grid; gap: 16px; padding: 0; margin: 0; list-style: none; }
+.campaign-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.campaign-list h3 { margin: 0 0 8px; font-size: 1rem; color: #17365d; overflow-wrap: anywhere; }
+.campaign-list p { margin: 0; color: #53647c; font-size: .875rem; }
+.campaign-collected { display: grid; gap: 4px; }
+.campaign-collected span { font-size: .875rem; color: #53647c; }
+.campaign-collected strong { font-size: 1.25rem; color: #17365d; font-variant-numeric: tabular-nums; }
+.campaign-section .field { max-width: 480px; margin-bottom: 24px; }
+.contribution-history-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 16px; margin: 24px 0; }
+.contribution-history-filters .field { max-width: none; margin-bottom: 0; }
+.contribution-fields { display: grid; gap: 16px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.contributions-page .payment-table { font-size: .875rem; }
+.contributions-page .payment-table th, .contributions-page .payment-table td { padding: 12px 16px; }
+@media (max-width: 600px) {
+  .contribution-history-filters { grid-template-columns: 1fr; }
+  .contribution-campaigns { padding: 16px; }
+  .contribution-create-button { width: 100%; }
+  .campaign-section { padding: 16px; }
+  .campaign-list > li { align-items: stretch; flex-direction: column; }
+  .contributions-page .fee-actions { flex-wrap: wrap; }
+  .contributions-page .payment-tabs { flex-wrap: wrap; }
+}

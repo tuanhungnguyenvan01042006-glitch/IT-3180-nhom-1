@@ -1,5 +1,36 @@
 # Nhật ký thay đổi
 
+## 2026-12-12 — Thống kê khoản thu hợp nhất
+
+- Dùng một bộ lọc chung cho số liệu tổng hợp, dòng tiền và chi tiết khoản thu. Chọn hộ ngay trong bộ lọc để xem số liệu và mở giao dịch từ từng khoản. Bảng công nợ ưu tiên các khoản còn thiếu; xuất Excel hỗ trợ lọc theo hộ cho cả phí bắt buộc và đóng góp tự nguyện.
+
+## 2026-12-12 — Theo dõi khoản chưa hoàn thành
+
+- Hiển thị số khoản còn thiếu tiền (chưa thanh toán hoặc đã thanh toán một phần) trên toàn bộ kết quả lọc của bảng công nợ còn hạn; bảng trễ hạn chỉ hiện tổng số khoản.
+- Thu gọn bảng còn hạn/trễ hạn còn 5 khoản mỗi trang, bổ sung khoảng dòng và tổng số khoản tại phân trang.
+
+## 2026-12-12 — Đóng góp tự nguyện phát hành ngay
+
+- Đổi nút Ghi nhận đóng góp mới; bổ sung bộ lọc lịch sử kết hợp đợt/hộ gia đình và Xóa bộ lọc, giữ phân trang theo kết quả API.
+
+- Điều chỉnh theo phản hồi: danh sách đợt đang diễn ra là nội dung chính, ghi nhận mở popup từ từng đợt; nhấn nút Tạo đợt bằng màu xanh chính. Giữ lịch sử trong popup.
+
+- Đưa ghi nhận đóng góp thành nội dung chính; danh sách đợt và lịch sử chuyển vào popup, đồng bộ trang Phí bắt buộc. Bỏ Nháp và sắp diễn ra, thu nhỏ nút tải lại thành icon.
+- Tạo đợt tự nguyện tự bắt đầu hôm nay và phát hành ngay trong một transaction; chỉ nhập ngày kết thúc sau hôm nay, tên và mô tả. Backend chặn ngày không hợp lệ, không tạo công nợ tự nguyện và giữ lịch sử cũ.
+
+## 2026-12-12 — Nhãn và bố cục trang Phí bắt buộc
+
+- Đổi thứ tự nút thành Đợt thu còn hạn → Các phí bắt buộc → Lịch sử giao dịch. Bỏ tiêu đề công nợ lặp phía trên bảng; đổi tiêu đề bảng thành Công nợ và ghi nhận, viết lại mô tả và đưa nút tìm kiếm vào đầu bảng.
+
+## 2026-12-11 — Quản lý khoản thu
+
+- Phí bắt buộc lấy công nợ và ghi nhận làm nội dung duy nhất trên trang; chuyển đợt thu còn hạn và lịch sử giao dịch thành nút mở popup. Bỏ bộ chọn Tất cả/Bản nháp và tìm kiếm ở danh sách đợt thu; tạo xong chuyển thẳng sang dự tính/phát hành.
+- Bố trí lại nhóm thao tác với icon, nhấn nút tạo khoản và số còn thiếu; bộ lọc lịch sử nằm trong popup, chi tiết/biên nhận/điều chỉnh chuyển bước trong cùng dialog thay vì chồng cửa sổ.
+
+- Gom điều hướng thành Quản lý khoản thu với hai trang Phí bắt buộc và Đóng góp tự nguyện. Tạo khoản theo tháng và quản lý loại phí chuyển vào trang Phí bắt buộc, giữ các nghiệp vụ thanh toán/công nợ hiện có.
+- Trang Đóng góp tự nguyện có tạo/phát hành, nháp/sắp diễn ra, các đợt đang diễn ra và tổng đã nhận, lịch sử theo đợt/hộ/người ghi nhận, cùng biểu mẫu ghi nhận mới.
+- Bắt buộc ngày bắt đầu/kết thúc khi tạo đợt tự nguyện; backend chỉ nhận tiền trong khoảng hai ngày này (bao gồm cả hai). Lịch sử trang đóng góp chỉ hiện đợt đang diễn ra; dữ liệu hết hạn vẫn được bảo toàn cho báo cáo. Không đổi schema.
+
 ## 2026-12-11 — Chi tiết hộ và popup nhân khẩu
 
 - Gom Tra cứu và Thêm hộ thành nhóm nút cạnh nhau ở tiêu đề; nút tra cứu có icon kính lúp, nền xanh nhạt và khoảng cách rõ với danh sách.

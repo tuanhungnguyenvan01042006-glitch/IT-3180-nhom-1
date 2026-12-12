@@ -47,3 +47,26 @@
 .fee-visibility { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
 .fee-visibility [aria-pressed="true"] { color: #1d4ed8; background: #eff6ff; border-color: #2563eb; }
 .fee-visibility > span { margin-left: auto; font-size: .875rem; color: #53647c; }
+.fees-page.mandatory-fee-manager { display: contents; }
+.fee-current-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.fee-current-intro p { margin: 0; color: #53647c; font-size: .875rem; }
+.fee-current-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fee-current-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.fee-current-list li > div:first-child { flex: 1; min-width: 180px; }
+.fee-current-list strong { color: #17365d; font-size: 1rem; overflow-wrap: anywhere; }
+.fee-current-list p { margin: 4px 0 0; font-size: .875rem; color: #53647c; }
+.fee-current-deadline { display: grid; gap: 4px; }
+.fee-current-deadline span { font-size: .75rem; color: #53647c; }
+.fee-current-deadline strong { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.fee-preview-content h3 { margin-top: 0; font-size: 1.25rem; color: #17365d; }
+.fee-preview-content > p { color: #53647c; font-size: .875rem; }
+@media print {
+  .workspace-dialog:has(.fee-notices) { position: absolute; inset: 0; width: 100%; max-height: none; overflow: visible; border: 0; box-shadow: none; }
+  .workspace-dialog:has(.fee-notices) .workspace-dialog-body { overflow: visible; }
+  .workspace-dialog:has(.fee-notices)::backdrop { background: transparent; }
+}
+@media (max-width: 600px) {
+  .fee-current-list li { gap: 16px; }
+  .fee-current-list li > div:first-child { flex-basis: 100%; }
+  .fee-current-deadline { flex: 1; }
+}
