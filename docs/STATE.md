@@ -1,5 +1,18 @@
 # Trạng thái dự án
 
+## Điều hướng thống kê khoản thu — 2026-12-12
+
+- Nhóm Thống kê khoản thu có hai trang con cho phí bắt buộc và đóng góp tự nguyện. Trang đóng góp giữ bộ lọc đợt, hộ, biểu đồ và xuất Excel; nút xóa bộ lọc giữ phạm vi tự nguyện. Trang phí bắt buộc làm nổi bật nút chuyển kỳ và loại phí có thể chọn.
+
+## Biểu đồ thu phí theo năm — 2026-12-12
+
+- Thống kê phí bắt buộc theo năm trình bày số phải thu và đã thu của các khoản thuộc từng tháng. Số đã thu là giá trị hiện tại của khoản thu, theo kỳ thu. Biểu đồ trạng thái hộ theo loại phí tiếp tục dùng ở chế độ tháng.
+
+## Biểu đồ trạng thái theo loại phí — 2026-12-12
+
+- Trang thống kê phí bắt buộc chọn loại phí riêng cho biểu đồ. Mỗi hộ được phân nhóm theo tổng các khoản thuộc loại phí và kỳ được chọn; chỉ số tổng quan và bảng vẫn gồm toàn bộ loại phí trong kỳ. Có thể chọn loại phí từ bảng và mở danh sách hộ theo trạng thái.
+- Kiểm tra lint và build frontend. Chưa kiểm tra tương tác trên trình duyệt vì phiên trình duyệt local không khả dụng trong chat.
+
 ## Gộp thống kê khoản thu — 2026-12-12
 
 - Trang Thống kê khoản thu tập trung theo dõi tiền thu và công nợ. Bộ lọc tự áp dụng theo tính chất, loại phí/kỳ thu hoặc đợt đóng góp, và hộ gia đình. Khi chọn hộ, tổng hợp và bảng chi tiết đổi theo hộ; giao dịch mở từ từng dòng. Bảng bắt buộc phân trang, xếp khoản còn thiếu cao nhất lên trước và có lựa chọn chỉ hiện khoản còn thiếu.

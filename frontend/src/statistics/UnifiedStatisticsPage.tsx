@@ -11,7 +11,7 @@ type Filters = { mandatory: 'true' | 'false'; feeTypeId: string; collectionPerio
 type Transaction = { id: string; amount: string; recordedAt: string; status: string }
 type Obligation = HouseholdStatisticsReport['items'][number]
 type ReportRow = { fee: FeeStatisticsItem; received: string | null; obligation?: Obligation; transactions?: Transaction[] }
-const defaultFilters: Filters = { mandatory: 'true', feeTypeId: '', collectionPeriodId: '', householdId: '' }
+const defaultFilters: Filters = { mandatory: 'false', feeTypeId: '', collectionPeriodId: '', householdId: '' }
 const pageSize = 8
 const describeError = (error: unknown) => error instanceof Error ? error.message : 'Vui lòng thử lại.'
 const formatDay = (value: string) => value.split('-').reverse().join('/')
@@ -169,8 +169,8 @@ function ReportDetails({ rows, mandatory, household, onTransactions }: {
   </section>
 }
 
-export default function UnifiedStatisticsPage({ focusCashFlow = false }: { focusCashFlow?: boolean }) {
-  const [filters, setFilters] = useState<Filters>(defaultFilters)
+export function ExistingStatisticsPage({ focusCashFlow = false }: { focusCashFlow?: boolean }) {
+  const [filters, setFilters] = useState<Filters>({ ...defaultFilters, mandatory: 'false' })
   const [catalog, setCatalog] = useState<{ fees: FeeStatisticsItem[]; households: HouseholdStatisticsOptions['households'] } | null>(null)
   const [optionsError, setOptionsError] = useState('')
   const [result, setResult] = useState<{ filters: Filters; report?: FeeStatisticsReport; household?: HouseholdStatisticsReport | null; error?: string } | null>(null)
@@ -235,7 +235,7 @@ export default function UnifiedStatisticsPage({ focusCashFlow = false }: { focus
 
   return <section className="unified-statistics" aria-labelledby="statistics-title">
     <header className="page-heading">
-      <div><h1 id="statistics-title">Thống kê khoản thu</h1><p>Theo dõi tiền thực nhận và các khoản còn phải thu.</p></div>
+      <div><h1 id="statistics-title">Thống kê đóng góp tự nguyện</h1><p>Theo dõi đóng góp của các hộ gia đình.</p></div>
       <button className="secondary-button" type="button" disabled={exporting || !current?.report} onClick={() => void exportReport()}>
         {exporting ? 'Đang xuất…' : mandatory ? 'Xuất công nợ Excel' : 'Xuất đóng góp Excel'}
       </button>
@@ -244,11 +244,6 @@ export default function UnifiedStatisticsPage({ focusCashFlow = false }: { focus
     <section className="form-card unified-card unified-filter" aria-label="Bộ lọc khoản thu">
       {optionsError && <p className="form-error" role="alert">Không tải được bộ lọc. {optionsError}</p>}
       <div className="unified-filter-grid">
-        <label className="field" htmlFor="statistics-mandatory">Tính chất khoản thu
-          <select id="statistics-mandatory" value={filters.mandatory} onChange={event => applyFilters({ ...defaultFilters, mandatory: event.target.value as Filters['mandatory'], householdId: filters.householdId })}>
-            <option value="true">Phí bắt buộc</option><option value="false">Đóng góp tự nguyện</option>
-          </select>
-        </label>
         {mandatory && <label className="field" htmlFor="statistics-fee-type">Loại phí
           <select id="statistics-fee-type" value={filters.feeTypeId} disabled={!catalog} onChange={event => applyFilters({ ...filters, feeTypeId: event.target.value, collectionPeriodId: '' })}>
             <option value="">Tất cả loại phí</option>{[...feeTypes].map(([id, name]) => <option key={id} value={id}>{name}</option>)}

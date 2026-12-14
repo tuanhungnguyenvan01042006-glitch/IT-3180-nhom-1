@@ -1,5 +1,17 @@
 # Nhật ký thay đổi
 
+## 2026-12-12 — Điều hướng thống kê khoản thu
+
+- Tách thống kê phí bắt buộc và đóng góp tự nguyện thành hai trang con trong nhóm Thống kê khoản thu. Làm nổi bật nút đổi kỳ và loại phí trong bảng.
+
+## 2026-12-12 — Biểu đồ thu phí theo năm
+
+- Khi thống kê phí bắt buộc theo năm, hiển thị biểu đồ cột phải thu và đã thu theo từng tháng của kỳ thu.
+
+## 2026-12-12 — Thống kê trạng thái hộ theo loại phí
+
+- Biểu đồ phân nhóm hộ theo loại phí được chọn trong tháng hoặc năm; có thể chọn loại phí từ bảng và xem danh sách hộ trong từng nhóm.
+
 ## 2026-12-12 — Thống kê khoản thu hợp nhất
 
 - Dùng một bộ lọc chung cho số liệu tổng hợp, dòng tiền và chi tiết khoản thu. Chọn hộ ngay trong bộ lọc để xem số liệu và mở giao dịch từ từng khoản. Bảng công nợ ưu tiên các khoản còn thiếu; xuất Excel hỗ trợ lọc theo hộ cho cả phí bắt buộc và đóng góp tự nguyện.
