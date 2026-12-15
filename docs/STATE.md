@@ -2,7 +2,7 @@
 
 ## Cài đặt local dùng thử
 
-- Bổ sung hướng dẫn chạy local, database demo riêng và profile tùy chọn tạo hai tài khoản khi bảng users trống. Kiểm tra compile backend và cấu hình Compose; chưa kiểm thử toàn bộ quy trình trên database MySQL mới.
+- Bổ sung hướng dẫn chạy local, database demo riêng và profile tùy chọn tạo hai tài khoản khi bảng users trống. Kiểm tra build backend, cấu hình Compose và khởi động profile demo trên MySQL 8.4 tạm với cổng riêng. Flyway chạy thành công, cả Admin và Quản lý đăng nhập được, khởi động lại giữ đúng hai tài khoản. Chưa kiểm thử toàn bộ hướng dẫn bằng script và giao diện frontend.
 
 
 ## Điều hướng thống kê khoản thu — 2026-12-12
