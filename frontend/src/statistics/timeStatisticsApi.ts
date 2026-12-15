@@ -22,8 +22,13 @@ export type TimeStatisticsReport = {
 }
 
 export const timeStatisticsApi = {
-  report: (from: string, to: string, groupBy: TimeStatisticsGroupBy, signal?: AbortSignal) => {
+  report: (from: string, to: string, groupBy: TimeStatisticsGroupBy, signal?: AbortSignal, filters?: {
+    mandatory: 'true' | 'false'; feeTypeId: string; collectionPeriodId: string; householdId: string
+  }) => {
     const query = new URLSearchParams({ from, to, groupBy })
+    for (const [key, value] of Object.entries(filters ?? {})) {
+      if (value) query.set(key, value)
+    }
     return request<TimeStatisticsReport>(`/api/statistics/time?${query}`, 'GET', undefined, signal)
   },
 }

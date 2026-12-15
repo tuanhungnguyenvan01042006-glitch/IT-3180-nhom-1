@@ -7,5 +7,6 @@ public record ReceivablePage(
         int page,
         int size,
         long totalElements,
-        int totalPages) {
+        int totalPages,
+        long incompleteCount) {
 }

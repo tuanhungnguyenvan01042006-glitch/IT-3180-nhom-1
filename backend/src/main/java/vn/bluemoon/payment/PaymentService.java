@@ -116,10 +116,17 @@ public class PaymentService {
         var existing = findByIdempotencyKey(actor, key.toString());
         if (existing != null) return contributionReplay(existing, hash);
         // Serialize against publication and other receipts, then recheck the key after waiting.
-        var fees = jdbc.query("SELECT f.published, t.mandatory FROM fees f JOIN fee_types t ON t.id=f.fee_type_id WHERE f.id=? FOR UPDATE",
-                (rs, n) -> new boolean[]{rs.getBoolean(1), rs.getBoolean(2)}, feeId);
+        var fees = jdbc.query("SELECT f.published, t.mandatory, cp.starts_on, cp.ends_on FROM fees f JOIN fee_types t ON t.id=f.fee_type_id JOIN collection_periods cp ON cp.id=f.collection_period_id WHERE f.id=? FOR UPDATE",
+                (rs, n) -> new Object[]{rs.getBoolean(1), rs.getBoolean(2), rs.getObject(3,java.time.LocalDate.class), rs.getObject(4,java.time.LocalDate.class)}, feeId);
         if (fees.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt đóng góp.");
-        if (!fees.getFirst()[0] || fees.getFirst()[1]) throw invalid("Chỉ ghi nhận đóng góp cho khoản tự nguyện đã phát hành.");
+        if (!(Boolean)fees.getFirst()[0] || (Boolean)fees.getFirst()[1]) throw invalid("Chỉ ghi nhận đóng góp cho khoản tự nguyện đã phát hành.");
+        existing = findByIdempotencyKey(actor, key.toString());
+        if (existing != null) return contributionReplay(existing, hash);
+        var start = (java.time.LocalDate)fees.getFirst()[2];
+        var end = (java.time.LocalDate)fees.getFirst()[3];
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (start == null || end == null || today.isBefore(start) || today.isAfter(end))
+            throw invalid("Đợt đóng góp chưa bắt đầu hoặc đã kết thúc; không thể ghi nhận mới.");
         var households = jdbc.query("SELECT status FROM households WHERE id=? FOR UPDATE", (rs,n)->rs.getString(1), householdId);
         if (households.isEmpty() || !"ACTIVE".equals(households.getFirst())) throw invalid("Chọn hộ đang hoạt động.");
         existing = findByIdempotencyKey(actor, key.toString());

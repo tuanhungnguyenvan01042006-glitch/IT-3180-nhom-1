@@ -18,11 +18,15 @@ public class TimeStatisticsService {
     }
 
     public TimeStatisticsReport report(LocalDate from, LocalDate to, TimeStatisticsGroupBy groupBy) {
+        return report(from,to,groupBy,true,null,null,null);
+    }
+
+    public TimeStatisticsReport report(LocalDate from, LocalDate to, TimeStatisticsGroupBy groupBy, Boolean mandatory, Long feeTypeId, Long periodId, Long householdId) {
         Map<LocalDate, BucketTotals> buckets = new TreeMap<>();
-        for (TimeStatisticsBucket bucket : repository.findObligations(from, to, groupBy)) {
+        for (TimeStatisticsBucket bucket : repository.findObligations(from, to, groupBy, mandatory, feeTypeId, periodId, householdId)) {
             buckets.computeIfAbsent(bucket.bucket(), ignored -> new BucketTotals()).addObligations(bucket);
         }
-        for (TimeStatisticsBucket bucket : repository.findPayments(from, to, groupBy)) {
+        for (TimeStatisticsBucket bucket : repository.findPayments(from, to, groupBy, mandatory, feeTypeId, periodId, householdId)) {
             buckets.computeIfAbsent(bucket.bucket(), ignored -> new BucketTotals()).addPayments(bucket);
         }
 

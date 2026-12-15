@@ -24,11 +24,19 @@ public class PaymentController {
     private final PaymentService service;
     private final ReceivableService receivables;
     private final PaymentHistoryService history;
+    private final ContributionQueryService contributions;
 
-    public PaymentController(PaymentService service, ReceivableService receivables, PaymentHistoryService history) {
+    public PaymentController(PaymentService service, ReceivableService receivables, PaymentHistoryService history, ContributionQueryService contributions) {
         this.service = service;
         this.receivables = receivables;
         this.history = history;
+        this.contributions = contributions;
+    }
+
+    @GetMapping("/contributions/options")
+    public ContributionOptions contributionOptions(@RequestParam MultiValueMap<String, String> query) {
+        validateQuery(query, Set.of());
+        return contributions.options();
     }
 
     @GetMapping("/receivables")

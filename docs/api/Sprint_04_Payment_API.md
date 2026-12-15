@@ -4,6 +4,8 @@
 
 ## Cập nhật danh sách theo hạn đóng — 2026-12-11
 
+- Cập nhật 2026-12-12: response `/api/payments/receivables` thêm `incompleteCount` (số nguyên), đếm nghĩa vụ có tổng tiền hiệu lực < số phải đóng, gồm UNPAID và PARTIALLY_PAID. Áp dụng cùng scope/tất cả bộ lọc, tổng hợp trước phân trang trong cùng truy vấn với totalElements; PAID hoặc kết quả rỗng trả 0. UI gửi size=5 cho cả hai bảng; mặc định size của API vẫn là 20 để giữ tương thích.
+
 - `GET /api/payments/receivables` nhận thêm `scope=ACTIVE|OVERDUE|ALL`, mặc định ACTIVE. ACTIVE: đã phát hành và `due_date >= hôm nay`. OVERDUE: đã phát hành, `due_date < hôm nay` và còn thiếu tiền. ALL: mọi nghĩa vụ bắt buộc đã phát hành, phục vụ tra cứu tương thích; không giới hạn kỳ tháng. Ngày hiện tại theo Asia/Ho_Chi_Minh; ngày thiếu hạn không thuộc ACTIVE/OVERDUE.
 - Sắp xếp trước phân trang: UNPAID → PARTIALLY_PAID → PAID, rồi hạn đóng, mã hộ, ID nghĩa vụ. COUNT dùng cùng điều kiện lọc. Khoản đã trả đủ không nằm trong OVERDUE.
 - `GET /api/payments/history` và `/history/options` nhận thêm `source=MANDATORY` để loại nguồn đóng góp tự nguyện ngay tại truy vấn; bỏ tham số giữ khả năng tra cứu chung như trước. Trang Thu phí bắt buộc và công nợ luôn gửi nguồn này.

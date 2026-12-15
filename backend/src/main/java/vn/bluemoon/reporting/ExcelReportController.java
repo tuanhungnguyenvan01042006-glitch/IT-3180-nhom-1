@@ -56,14 +56,15 @@ public class ExcelReportController {
     public ResponseEntity<byte[]> contributions(@RequestParam(required = false) String feeTypeId,
                                                 @RequestParam(required = false) String collectionPeriodId,
                                                 @RequestParam(required = false) String mandatory,
+                                                @RequestParam(required = false) String householdId,
                                                 @RequestParam MultiValueMap<String, String> query) {
-        validate(query, Set.of("feeTypeId", "collectionPeriodId", "mandatory"));
-        positiveId(feeTypeId, "Mã loại phí không hợp lệ.");
-        positiveId(collectionPeriodId, "Mã đợt thu không hợp lệ.");
+        validate(query, Set.of("feeTypeId", "collectionPeriodId", "mandatory", "householdId"));
         if (mandatory != null && !mandatory.isBlank() && !List.of("true", "false").contains(mandatory))
             throw badRequest("Bộ lọc tính chất khoản thu không hợp lệ.");
         byte[] body = service.contributionReport(positiveId(feeTypeId,"Loại phí không hợp lệ."),
-                positiveId(collectionPeriodId,"Kỳ thu không hợp lệ."), mandatory == null || mandatory.isBlank() ? null : Boolean.valueOf(mandatory));
+                positiveId(collectionPeriodId, "Kỳ thu không hợp lệ."),
+                mandatory == null || mandatory.isBlank() ? null : Boolean.valueOf(mandatory),
+                positiveId(householdId, "Mã hộ gia đình không hợp lệ."));
         return attachment(body, "blue-moon-dong-gop.xlsx");
     }
 

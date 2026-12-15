@@ -24,6 +24,7 @@ export type ReceivablePage = {
   size: number
   totalElements: number
   totalPages: number
+  incompleteCount: number
 }
 
 export type ReceivableFilterOptions = {
@@ -111,7 +112,7 @@ export const emptyPaymentHistoryFilters: PaymentHistoryFilters = {
 
 export const paymentApi = {
   list: (page: number, filters: ReceivableFilters, signal?: AbortSignal, scope: 'ACTIVE' | 'OVERDUE' = 'ACTIVE') => {
-    const query = new URLSearchParams({ page: String(page), size: '20', scope })
+    const query = new URLSearchParams({ page: String(page), size: '5', scope })
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
     return request<ReceivablePage>(`/api/payments/receivables?${query}`, 'GET', undefined, signal)
   },

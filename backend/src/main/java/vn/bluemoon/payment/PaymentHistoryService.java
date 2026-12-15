@@ -55,8 +55,8 @@ public class PaymentHistoryService {
             default -> "p.recorded_at";
         } + ("asc".equals(sorting.get("direction")) ? " ASC" : " DESC");
 
-        StringBuilder where = new StringBuilder(" WHERE 1 = 1" + sourceCondition(query.getFirst("source")));
         List<Object> parameters = new ArrayList<>();
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1" + sourceCondition(query.getFirst("source"), parameters));
         if (householdId != null) {
             where.append(" AND h.id = ?");
             parameters.add(householdId);
@@ -109,7 +109,8 @@ public class PaymentHistoryService {
     }
 
     public PaymentHistoryOptions options(String source) {
-        String sourceWhere = " WHERE 1=1" + sourceCondition(source);
+        List<Object> parameters = new ArrayList<>();
+        String sourceWhere = " WHERE 1=1" + sourceCondition(source, parameters);
         List<PaymentHistoryOptions.HouseholdOption> households = jdbc.query(
                 """
                         SELECT DISTINCT h.id, h.code, r.full_name, a.apartment_number
@@ -118,9 +119,11 @@ public class PaymentHistoryService {
                         JOIN households h ON h.id = COALESCE(hf.household_id, p.voluntary_household_id)
                         JOIN apartments a ON a.id = h.apartment_id
                         LEFT JOIN residents r ON r.id = h.head_resident_id
+                        JOIN fees f ON f.id = COALESCE(hf.fee_id,p.voluntary_fee_id)
+                        JOIN collection_periods cp ON cp.id=f.collection_period_id
                         """ + sourceWhere + " ORDER BY h.code",
                 (rs, row) -> new PaymentHistoryOptions.HouseholdOption(
-                        Long.toString(rs.getLong(1)), rs.getString(2), rs.getString(3), rs.getString(4)));
+                        Long.toString(rs.getLong(1)), rs.getString(2), rs.getString(3), rs.getString(4)), parameters.toArray());
         List<PaymentHistoryOptions.FeeOption> fees = jdbc.query(
                 """
                         SELECT DISTINCT f.id, f.name, cp.period_month
@@ -131,14 +134,19 @@ public class PaymentHistoryService {
                         """ + sourceWhere + " ORDER BY cp.period_month DESC, f.name ASC",
                 (rs, row) -> new PaymentHistoryOptions.FeeOption(
                         Long.toString(rs.getLong(1)), rs.getString(2),
-                        rs.getObject(3, LocalDate.class)));
+                        rs.getObject(3, LocalDate.class)), parameters.toArray());
         return new PaymentHistoryOptions(households, fees);
     }
 
-    private String sourceCondition(String source) {
+    private String sourceCondition(String source, List<Object> parameters) {
         if (source == null || source.isBlank()) return "";
-        if (!source.equals("MANDATORY")) throw invalid("Nguồn thanh toán không hợp lệ.");
-        return " AND p.household_fee_id IS NOT NULL";
+        if (source.equals("MANDATORY")) return " AND p.household_fee_id IS NOT NULL";
+        if (source.equals("VOLUNTARY")) {
+            var today = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+            parameters.add(today); parameters.add(today);
+            return " AND p.voluntary_fee_id IS NOT NULL AND f.published=TRUE AND cp.starts_on<=? AND cp.ends_on>=?";
+        }
+        throw invalid("Nguồn thanh toán không hợp lệ.");
     }
 
     private PaymentHistoryView map(java.sql.ResultSet rs) throws java.sql.SQLException {

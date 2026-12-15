@@ -114,6 +114,10 @@ public class ExcelReportService {
     }
 
     public byte[] contributionReport(Long feeTypeId, Long periodId, Boolean mandatory) {
+        return contributionReport(feeTypeId, periodId, mandatory, null);
+    }
+
+    public byte[] contributionReport(Long feeTypeId, Long periodId, Boolean mandatory, Long householdId) {
         try (XSSFWorkbook workbook = new XSSFWorkbook()) {
             Sheet sheet = workbook.createSheet("Dong_gop");
             String[] headers = {"Mã hộ", "Căn hộ", "Chủ hộ", "Đợt đóng góp", "Số tiền đóng góp", "Thời gian ghi nhận"};
@@ -122,6 +126,7 @@ public class ExcelReportService {
             String where = " WHERE f.published=TRUE AND p.status <> 'CANCELLED'";
             if (feeTypeId != null) { where += " AND f.fee_type_id=?"; parameters.add(feeTypeId); }
             if (periodId != null) { where += " AND f.collection_period_id=?"; parameters.add(periodId); }
+            if (householdId != null) { where += " AND p.voluntary_household_id=?"; parameters.add(householdId); }
             if (Boolean.TRUE.equals(mandatory)) where += " AND 1=0";
             var rows = jdbc.queryForList("""
                     SELECT h.code,a.apartment_number,r.full_name,f.name,p.amount,p.recorded_at

@@ -102,12 +102,84 @@ class ReportingIntegrationTests {
         String code="V"+tag;
         jdbc.update("INSERT INTO fee_types(code,name,mandatory,calculation_method) VALUES (?, ?,FALSE,'VOLUNTARY')",code,"Tự nguyện "+tag);
         long t=id("SELECT id FROM fee_types WHERE code=?",code);
-        jdbc.update("INSERT INTO collection_periods(starts_on,ends_on) VALUES ('2026-01-01','2026-12-31')");
+        var today=LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        jdbc.update("INSERT INTO collection_periods(starts_on,ends_on) VALUES (?,?)",today.minusDays(1),today.plusDays(1));
         long p=id("SELECT MAX(id) FROM collection_periods");
         jdbc.update("INSERT INTO fees(fee_type_id,collection_period_id,name,published) VALUES (?,?,?,?)",t,p,"Đóng góp "+tag,published);
         return id("SELECT id FROM fees WHERE fee_type_id=?",t);
     }
     Map<String,Object> contribution(long f,String amount) { return Map.of("feeId",Long.toString(f),"householdId",Long.toString(household[0]),"amount",amount); }
+
+    long campaign(String name, LocalDate start, LocalDate end, boolean publish) throws Exception {
+        // Historic campaigns are legacy fixtures, not accepted by the new create contract.
+        long typeId=id("SELECT id FROM fee_types WHERE code='SYSTEM_VOLUNTARY_8F1A3B2C'");
+        jdbc.update("INSERT INTO collection_periods(starts_on,ends_on) VALUES (?,?)",start,end);
+        long periodId=id("SELECT MAX(id) FROM collection_periods");
+        jdbc.update("INSERT INTO fees(fee_type_id,collection_period_id,name,published) VALUES (?,?,?,?)",typeId,periodId,name+tag,publish);
+        long result=id("SELECT id FROM fees WHERE collection_period_id=?",periodId);
+        return result;
+    }
+
+    @Test void newContributionsArePublishedAtomicallyAndEndInTheFuture() throws Exception {
+        var today=LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        long periods=id("SELECT COUNT(*) FROM collection_periods");
+        for(var input:List.of(Map.of("voluntary",true,"name","Thiếu hạn"),
+                Map.of("voluntary",true,"name","Hôm nay","endsOn",today.toString()),
+                Map.of("voluntary",true,"name","Quá khứ","endsOn",today.minusDays(1).toString()),
+                Map.of("voluntary",true,"name","Tự chọn bắt đầu","startsOn",today.plusDays(1).toString(),"endsOn",today.plusDays(2).toString())))
+            ok(400,"POST","/api/fees",input,null);
+        assertEquals(periods,id("SELECT COUNT(*) FROM collection_periods"));
+        var input=Map.of("voluntary",true,"name","Phát hành ngay "+tag,"endsOn",today.plusDays(1).toString());
+        assertEquals(401,call(client(),"POST","/api/fees",input,null,true).statusCode());
+        assertEquals(403,call(manager,"POST","/api/fees",input,null,false).statusCode());
+        long v=ok(201,"POST","/api/fees",input,null).get("id").asLong();
+        assertEquals(1,id("SELECT COUNT(*) FROM fees f JOIN collection_periods p ON p.id=f.collection_period_id WHERE f.id=? AND f.published=TRUE AND p.starts_on=? AND p.ends_on=?",v,today,today.plusDays(1)));
+        assertEquals(0,id("SELECT COUNT(*) FROM household_fees WHERE fee_id=?",v));
+        assertTrue(ok(200,"GET","/api/payments/contributions/options",null,null).get("campaigns").valueStream().anyMatch(c->c.get("id").asLong()==v));
+        ok(201,"POST","/api/payments/contributions",contribution(v,"12.34"),UUID.randomUUID().toString());
+        ok(409,"POST","/api/fees/"+v+"/publish",List.of(),null);
+        ok(409,"DELETE","/api/fees/"+v,null,null);
+        var admin=account("ADMIN");
+        assertEquals(201,call(admin,"POST","/api/fees",Map.of("voluntary",true,"name","Admin "+tag,"endsOn",today.plusDays(2).toString()),null,true).statusCode());
+    }
+
+    @Test void contributionWindowsHistoryTotalsAndReplayAreConsistent() throws Exception {
+        var today=LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        ok(400,"POST","/api/fees",Map.of("voluntary",true,"name","Thiếu ngày"),null);
+        ok(400,"POST","/api/fees",Map.of("voluntary",true,"name","Ngày ngược","startsOn",today.toString(),"endsOn",today.minusDays(1).toString()),null);
+        long current=campaign("Đang diễn ra",today,today,true);
+        long empty=campaign("Chưa nhận tiền",today.minusDays(1),today.plusDays(1),true);
+        long future=campaign("Sắp diễn ra",today.plusDays(1),today.plusDays(2),true);
+        long expired=campaign("Đã kết thúc",today.minusDays(2),today.minusDays(1),true);
+        long draft=campaign("Bản nháp",today,today,false);
+        var options=ok(200,"GET","/api/payments/contributions/options",null,null);
+        var visible=new HashSet<Long>();
+        for(var c:options.get("campaigns")) { visible.add(c.get("id").asLong()); if(c.get("id").asLong()==current || c.get("id").asLong()==empty) money("0",c.get("amountCollected").asString()); }
+        assertTrue(visible.containsAll(List.of(current,empty))); assertFalse(visible.contains(future)); assertFalse(visible.contains(expired)); assertFalse(visible.contains(draft));
+        for(long f:List.of(future,expired,draft,fee)) ok(400,"POST","/api/payments/contributions",contribution(f,"1"),UUID.randomUUID().toString());
+        String key=UUID.randomUUID().toString();
+        var first=ok(201,"POST","/api/payments/contributions",contribution(current,"25.10"),key);
+        ok(201,"POST","/api/payments/contributions",contribution(current,"24.90"),UUID.randomUUID().toString());
+        var cancelled=ok(201,"POST","/api/payments/contributions",contribution(current,"9.99"),UUID.randomUUID().toString());
+        ok(200,"POST","/api/payments/history/"+cancelled.get("id").asString()+"/cancel",Map.of("reason","Đối chiếu tổng"),null);
+        for(var c:ok(200,"GET","/api/payments/contributions/options",null,null).get("campaigns")) if(c.get("id").asLong()==current) money("50",c.get("amountCollected").asString());
+        String history="/api/payments/history?source=VOLUNTARY&feeId="+current;
+        var page=ok(200,"GET",history+"&size=1&page=1",null,null);
+        assertEquals(3,page.get("totalElements").asInt()); assertEquals(1,page.get("items").size());
+        assertEquals(current,page.get("items").get(0).get("feeId").asLong());
+        assertEquals(0,ok(200,"GET","/api/payments/history?source=MANDATORY&feeId="+current,null,null).get("totalElements").asInt());
+        assertEquals(0,id("SELECT COUNT(*) FROM household_fees WHERE fee_id=?",current));
+        long cp=id("SELECT collection_period_id FROM fees WHERE id=?",current);
+        jdbc.update("UPDATE collection_periods SET starts_on=?,ends_on=? WHERE id=?",today.minusDays(2),today.minusDays(1),cp);
+        ok(400,"POST","/api/payments/contributions",contribution(current,"1"),UUID.randomUUID().toString());
+        assertEquals(first.get("id").asString(),ok(201,"POST","/api/payments/contributions",contribution(current,"25.10"),key).get("id").asString());
+        assertEquals(0,ok(200,"GET",history,null,null).get("totalElements").asInt());
+        assertEquals(3,ok(200,"GET","/api/payments/history?feeId="+current,null,null).get("totalElements").asInt());
+        assertEquals(401,call(client(),"GET","/api/payments/contributions/options",null,null,false).statusCode());
+        assertEquals(403,call(manager,"POST","/api/payments/contributions",contribution(empty,"1"),UUID.randomUUID().toString(),false).statusCode());
+        assertEquals(200,call(account("ADMIN"),"GET","/api/payments/contributions/options",null,null,false).statusCode());
+        assertEquals(401,call(account(null),"GET",history,null,null,false).statusCode());
+    }
 
     @Test void totalsMatchSourceWithoutRepeatingObligations() throws Exception {
         var report=fees.report(type,null,null); assertEquals(1,report.items().size());
@@ -149,11 +221,22 @@ class ReportingIntegrationTests {
         String query = "/api/payments/receivables?collectionPeriodId="+period;
         var active = ok(200,"GET",query,null,null);
         assertEquals(3,active.get("totalElements").asInt());
+        assertEquals(2,active.get("incompleteCount").asInt());
         assertEquals("UNPAID",active.get("items").get(0).get("status").asString());
         assertEquals("PARTIALLY_PAID",active.get("items").get(1).get("status").asString());
         assertEquals("PAID",active.get("items").get(2).get("status").asString());
         var second = ok(200,"GET",query+"&size=1&page=1",null,null);
         assertEquals(3,second.get("totalElements").asInt());
+        assertEquals(2,second.get("incompleteCount").asInt());
+        var paidPage=ok(200,"GET",query+"&size=1&page=2",null,null);
+        assertEquals("PAID",paidPage.get("items").get(0).get("status").asString());
+        assertEquals(2,paidPage.get("incompleteCount").asInt());
+        assertEquals(0,ok(200,"GET",query+"&status=PAID",null,null).get("incompleteCount").asInt());
+        assertEquals(1,ok(200,"GET",query+"&status=UNPAID",null,null).get("incompleteCount").asInt());
+        assertEquals(1,ok(200,"GET",query+"&status=PARTIALLY_PAID",null,null).get("incompleteCount").asInt());
+        var noResults=ok(200,"GET",query+"&search=NO_MATCH_FOR_RECEIVABLES",null,null);
+        assertEquals(0,noResults.get("totalElements").asInt());
+        assertEquals(0,noResults.get("incompleteCount").asInt());
         assertEquals("PARTIALLY_PAID",second.get("items").get(0).get("status").asString());
         assertEquals(0,ok(200,"GET",query+"&scope=OVERDUE",null,null).get("totalElements").asInt());
         // The collection month does not determine whether payment is overdue.
@@ -167,6 +250,11 @@ class ReportingIntegrationTests {
         assertEquals(3,ok(200,"GET",query,null,null).get("totalElements").asInt());
         var listed=ok(200,"GET","/api/fees",null,null);
         for (var f:listed) if (f.get("id").asLong()==fee) assertEquals(today.plusDays(1).toString(),f.get("due_date").asString());
+        var unpaid=active.get("items").get(0);
+        var paid=ok(201,"POST","/api/payments",Map.of("householdFeeId",unpaid.get("householdFeeId").asString(),"amount",unpaid.get("remainingAmount").asString()),UUID.randomUUID().toString());
+        assertEquals(1,ok(200,"GET",query,null,null).get("incompleteCount").asInt());
+        ok(200,"POST","/api/payments/history/"+paid.get("id").asString()+"/cancel",Map.of("reason","Kiểm tra số khoản chưa hoàn thành"),null);
+        assertEquals(2,ok(200,"GET",query,null,null).get("incompleteCount").asInt());
         long v=voluntary(true);
         ok(201,"POST","/api/payments/contributions",contribution(v,"5"),UUID.randomUUID().toString());
         var history=ok(200,"GET","/api/payments/history?source=MANDATORY&householdId="+household[0],null,null);
@@ -193,9 +281,9 @@ class ReportingIntegrationTests {
     }
 
     @Test void voluntaryReceiptsHaveNoDebtAndPreserveAdjustmentHistory() throws Exception {
-        long v=ok(201,"POST","/api/fees",Map.of("voluntary",true,"name","Đóng góp tích hợp","startsOn","2033-01-01","endsOn","2033-01-31"),null).get("id").asLong();
-        ok(400,"POST","/api/payments/contributions",contribution(v,"25.10"),UUID.randomUUID().toString());
-        ok(204,"POST","/api/fees/"+v+"/publish",List.of(),null);
+        var today=LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        long v=ok(201,"POST","/api/fees",Map.of("voluntary",true,"name","Đóng góp tích hợp","endsOn",today.plusDays(1).toString()),null).get("id").asLong();
+
         ok(409,"POST","/api/fees/"+v+"/publish",List.of(),null);
         String key=UUID.randomUUID().toString();
         var first=ok(201,"POST","/api/payments/contributions",contribution(v,"25.10"),key);
@@ -218,6 +306,18 @@ class ReportingIntegrationTests {
             assertEquals(2,book.getSheetAt(0).getLastRowNum()); money("30",book.getSheetAt(0).getRow(2).getCell(4).getStringCellValue());
         }
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(exports.contributionReport(vt,Long.MAX_VALUE,false)))) { assertEquals(1,book.getSheetAt(0).getLastRowNum()); }
+        ok(201,"POST","/api/payments/contributions",Map.of("feeId",Long.toString(v),"householdId",Long.toString(household[1]),"amount","11.99"),UUID.randomUUID().toString());
+        long campaignPeriod=id("SELECT collection_period_id FROM fees WHERE id=?",v);
+        String exportPath="/api/statistics/reports/contributions.xlsx?mandatory=false&collectionPeriodId="+campaignPeriod+"&householdId=";
+        var download=call(manager,"GET",exportPath+household[0],null,null,false);
+        assertEquals(200,download.statusCode());
+        try(var book=new XSSFWorkbook(new ByteArrayInputStream(download.body()))) {
+            var sheet=book.getSheetAt(0);
+            assertEquals(2,sheet.getLastRowNum());
+            assertEquals(tag+"0",sheet.getRow(2).getCell(0).getStringCellValue());
+            money("30",sheet.getRow(2).getCell(4).getStringCellValue());
+        }
+        ok(400,"GET",exportPath+"0",null,null);
     }
 
     @Test void concurrentDuplicateContributionRecordsOnePayment() throws Exception {
@@ -237,7 +337,17 @@ class ReportingIntegrationTests {
         jdbc.update("UPDATE payments SET recorded_at='2093-01-01 16:59:59' WHERE household_fee_id=? AND amount=30",obligation[0]);
         var day=ok(200,"GET","/api/statistics/time?from=2093-01-02&to=2093-01-02&groupBy=DAY",null,null);
         money("20",day.get("totals").get("amountCollected").asString()); assertEquals("2093-01-02",day.get("points").get(0).get("bucket").asString());
-        var history=ok(200,"GET","/api/payments/history?householdId="+household[0]+"&fromDate=2093-01-02&toDate=2093-01-02",null,null);
+        String timed="/api/statistics/time?from=2093-01-02&to=2093-01-02&groupBy=DAY";
+        money("20",ok(200,"GET",timed+"&mandatory=true&feeTypeId="+type+"&collectionPeriodId="+period+"&householdId="+household[0],null,null).get("totals").get("amountCollected").asString());
+        money("0",ok(200,"GET",timed+"&mandatory=true&householdId="+household[1],null,null).get("totals").get("amountCollected").asString());
+        long voluntaryFee=voluntary(true);
+        var donation=ok(201,"POST","/api/payments/contributions",contribution(voluntaryFee,"17.50"),UUID.randomUUID().toString());
+        jdbc.update("UPDATE payments SET recorded_at='2093-01-01 17:00:00' WHERE id=?",donation.get("id").asLong());
+        long voluntaryPeriod=id("SELECT collection_period_id FROM fees WHERE id=?",voluntaryFee);
+        money("17.50",ok(200,"GET",timed+"&mandatory=false&collectionPeriodId="+voluntaryPeriod+"&householdId="+household[0],null,null).get("totals").get("amountCollected").asString());
+        money("0",ok(200,"GET",timed+"&mandatory=false&householdId="+household[1],null,null).get("totals").get("amountCollected").asString());
+        ok(400,"GET",timed+"&mandatory=invalid",null,null);
+        var history=ok(200,"GET","/api/payments/history?source=MANDATORY&householdId="+household[0]+"&fromDate=2093-01-02&toDate=2093-01-02",null,null);
         assertEquals(1,history.get("items").size()); money("20",history.get("items").get(0).get("amount").asString());
         var empty=ok(200,"GET","/api/statistics/time?from=2199-01-01&to=2199-01-31",null,null);
         money("0",empty.get("totals").get("amountCollected").asString()); assertEquals(0,empty.get("points").size());
@@ -277,15 +387,18 @@ class ReportingIntegrationTests {
     @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="APARTMENTS_UI_DIST",matches=".+")
     void browserStatisticsAndContributionWorkflow() throws Exception {
         long v=voluntary(true);
+        long voluntaryPeriod=id("SELECT collection_period_id FROM fees WHERE id=?",v);
+        ok(201,"POST","/api/payments/contributions",contribution(v,"123.45"),UUID.randomUUID().toString());
         jdbc.update("UPDATE payments SET recorded_at=UTC_TIMESTAMP(6) WHERE household_fee_id IN (?,?,?)",obligation[0],obligation[1],obligation[2]);
         String phone=jdbc.queryForObject("SELECT phone_number FROM users WHERE id=?",String.class,actor);
         var folder=java.nio.file.Path.of("target/statistics-browser").toAbsolutePath();
         java.nio.file.Files.createDirectories(folder);
+        java.nio.file.Files.deleteIfExists(folder.resolve("blue-moon-dong-gop.xlsx"));
         var log=folder.resolve("browser.log");
         var pb=new ProcessBuilder("node","../frontend/tests/statistics-browser.mjs","http://127.0.0.1:"+port,
                 System.getenv("APARTMENTS_UI_DIST"),folder.toString()).redirectErrorStream(true).redirectOutput(log.toFile());
         pb.environment().put("BLUEMOON_BROWSER_ACCOUNTS",json.writeValueAsString(Map.of("manager",Map.of("phoneNumber",phone,"password","test-password"))));
-        pb.environment().put("BLUEMOON_STATISTICS_FIXTURE",json.writeValueAsString(Map.of("householdId",Long.toString(household[0]),"feeTypeId",Long.toString(type),"voluntaryFeeId",Long.toString(v))));
+        pb.environment().put("BLUEMOON_STATISTICS_FIXTURE",json.writeValueAsString(Map.of("householdId",Long.toString(household[0]),"feeTypeId",Long.toString(type),"voluntaryPeriodId",Long.toString(voluntaryPeriod))));
         var process=pb.start();
         try {
             assertTrue(process.waitFor(120,TimeUnit.SECONDS),"Browser timeout");

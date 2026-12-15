@@ -40,10 +40,11 @@ Tham số lọc được tiếp nhận:
 - `feeTypeId`
 - `collectionPeriodId`
 - `mandatory`
+- `householdId`
 
 Sheet `Dong_gop` có các cột yêu cầu: mã hộ, căn hộ, chủ hộ, đợt đóng góp, số tiền đóng góp, thời gian ghi nhận.
 
-V18 bổ sung nguồn đóng góp trong sổ `payments`. Báo cáo lấy giao dịch theo `voluntary_fee_id` và `voluntary_household_id`, dùng số tiền hiệu lực và loại `CANCELLED`. Bộ lọc loại phí/kỳ thu được áp dụng thật; `mandatory=true` trả sheet chỉ có header vì đây là báo cáo tự nguyện. Thời điểm hiển thị theo UTC+7. Không tạo nghĩa vụ hoặc công nợ bắt buộc.
+V18 bổ sung nguồn đóng góp trong sổ `payments`. Báo cáo dùng số tiền hiệu lực và loại giao dịch `CANCELLED`. Bộ lọc loại phí, kỳ thu và hộ gia đình áp dụng đồng thời. Với `mandatory=true`, báo cáo trả sheet chỉ có header. Thời điểm hiển thị theo UTC+7.
 
 ## Nhân khẩu
 

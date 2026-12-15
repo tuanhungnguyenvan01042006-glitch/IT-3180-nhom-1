@@ -1,5 +1,62 @@
 # Trạng thái dự án
 
+## Điều hướng thống kê khoản thu — 2026-12-12
+
+- Nhóm Thống kê khoản thu có hai trang con cho phí bắt buộc và đóng góp tự nguyện. Trang đóng góp giữ bộ lọc đợt, hộ, biểu đồ và xuất Excel; nút xóa bộ lọc giữ phạm vi tự nguyện. Trang phí bắt buộc làm nổi bật nút chuyển kỳ và loại phí có thể chọn.
+
+## Biểu đồ thu phí theo năm — 2026-12-12
+
+- Thống kê phí bắt buộc theo năm trình bày số phải thu và đã thu của các khoản thuộc từng tháng. Số đã thu là giá trị hiện tại của khoản thu, theo kỳ thu. Biểu đồ trạng thái hộ theo loại phí tiếp tục dùng ở chế độ tháng.
+
+## Biểu đồ trạng thái theo loại phí — 2026-12-12
+
+- Trang thống kê phí bắt buộc chọn loại phí riêng cho biểu đồ. Mỗi hộ được phân nhóm theo tổng các khoản thuộc loại phí và kỳ được chọn; chỉ số tổng quan và bảng vẫn gồm toàn bộ loại phí trong kỳ. Có thể chọn loại phí từ bảng và mở danh sách hộ theo trạng thái.
+- Kiểm tra lint và build frontend. Chưa kiểm tra tương tác trên trình duyệt vì phiên trình duyệt local không khả dụng trong chat.
+
+## Gộp thống kê khoản thu — 2026-12-12
+
+- Trang Thống kê khoản thu tập trung theo dõi tiền thu và công nợ. Bộ lọc tự áp dụng theo tính chất, loại phí/kỳ thu hoặc đợt đóng góp, và hộ gia đình. Khi chọn hộ, tổng hợp và bảng chi tiết đổi theo hộ; giao dịch mở từ từng dòng. Bảng bắt buộc phân trang, xếp khoản còn thiếu cao nhất lên trước và có lựa chọn chỉ hiện khoản còn thiếu.
+- Khoảng ngày lọc phần tiền thực nhận theo ngày ghi nhận tại Việt Nam. Chỉ số và bảng chi tiết phản ánh toàn bộ phát sinh của các khoản đã chọn. Excel công nợ và Excel đóng góp dùng bộ lọc chung, bao gồm hộ gia đình. Đóng góp tự nguyện chỉ hiển thị tiền đã nhận.
+- Kiểm tra chọn lọc đạt 4/12 ca tích hợp báo cáo trên MySQL cô lập, gồm đối chiếu tổng tiền, thời điểm ghi nhận, xuất Excel theo hộ và luồng trình duyệt ở chiều rộng 320 px. Lint và build frontend đạt. Chưa chạy kiểm thử hồi quy toàn hệ thống.
+
+## Số khoản chưa hoàn thành và bảng công nợ gọn — 2026-12-12
+
+- Theo phản hồi mới, ẩn nhãn Khoản chưa hoàn thành ở bảng trễ hạn; vẫn giữ tổng số khoản trễ và chỉ số ở bảng còn hạn. Không chạy test theo yêu cầu.
+
+- Tiếp tục Issue #33: thêm chỉ số Khoản chưa hoàn thành cho từng danh sách công nợ, gồm khoản chưa thanh toán hoặc thanh toán một phần còn thiếu tiền. API trả incompleteCount bằng tổng hợp cùng điều kiện lọc/scope với tổng số khoản, trước LIMIT/OFFSET; không đếm riêng các dòng của trang hiện tại, không tính khoản tự nguyện hay khoản đã đủ.
+- UI yêu cầu 5 khoản/trang cho bảng còn hạn và trễ hạn, giữ phân trang độc lập và thứ tự thanh toán hiện có; hiển thị khoảng dòng/tổng số khoản và số trang. Không thay schema hay luồng ghi tiền.
+- Kiểm tra tối thiểu: lint/build frontend đạt; một test MySQL cô lập mở rộng từ receivablesUseDeadlinesAndSortBeforePagination đạt, gồm số đếm qua các trang, trạng thái/kết quả rỗng, thanh toán đủ/hủy, thứ tự và hạn đóng. Browser xác nhận 9 khoản chia 5/4 dòng và Trang 1/2 → 2/2 trước khi restart backend. Chưa kiểm tra lại chỉ số bằng trình duyệt sau restart; số liệu đã xác minh qua API trong test. Không chạy regression toàn hệ thống hoặc ghi thử vào dữ liệu thật. Backend local được khởi động lại, cần đăng nhập lại; chưa commit/push.
+
+## Đóng góp tự nguyện bắt đầu ngay — 2026-12-12
+
+- Bổ sung theo annotation: đổi nút thành Ghi nhận đóng góp mới. Lịch sử lọc kết hợp đợt đóng góp và hộ gia đình, có Xóa bộ lọc; đổi điều kiện đặt lại trang đầu. Gửi feeId/householdId đến API lịch sử hiện có, lọc trước phân trang; danh sách hộ lấy từ lịch sử nguồn VOLUNTARY, gồm cả hộ không còn ACTIVE đã có giao dịch. Không sửa backend.
+- Kiểm tra tối thiểu lượt bộ lọc: lint/build đạt; browser xác nhận lọc kết hợp đợt 27 và hộ 1 trả H0001, xóa bộ lọc bỏ cả hai điều kiện. Chỉ đọc dữ liệu, không tạo giao dịch và không chạy regression backend.
+
+- Phản hồi bố cục tiếp theo: danh sách đợt đang diễn ra và tổng tiền nằm trên trang chính; nút Ghi nhận đóng góp ở mỗi đợt mở popup gắn đúng đợt đã chọn, chỉ nhập hộ/số tiền. Nút Tạo đợt chuyển sang xanh chính; lịch sử vẫn mở popup, tải lại là icon. Chỉ sửa UI; không chạy test/lint/build hoặc browser theo yêu cầu lượt này.
+
+- Tiếp tục Issue #33: phần chính là biểu mẫu Ghi nhận đóng góp; đợt đang diễn ra/tổng đã nhận và lịch sử theo đợt chuyển vào popup, bỏ tab Nháp và sắp diễn ra. Nút tải lại thu thành icon có nhãn truy cập. Tái sử dụng mẫu nút và WorkspaceDialog của trang Phí bắt buộc.
+- Tạo đợt chỉ nhập tên, ngày kết thúc và mô tả tùy chọn. Backend tự lấy ngày bắt đầu hôm nay theo Asia/Ho_Chi_Minh; hạn phải sau hôm nay (từ ngày mai), không nhận startsOn từ client. Tạo kỳ và khoản đã phát hành trong cùng transaction; không có bước lưu nháp/phát hành riêng cho đợt mới, không tạo nghĩa vụ bắt buộc. Dữ liệu cũ vẫn giữ nguyên, không có migration.
+- Kiểm tra: 2 test MySQL cô lập đạt, bao gồm tạo/phát hành ngay, ngày sai không tạo kỳ, quyền/CSRF, ghi nhận được ngay, không công nợ; lịch sử/tổng tiền/thời hạn/replay sau hết hạn vẫn đúng. Frontend lint/build đạt. Browser local đã xem desktop/375px, biểu mẫu không còn ngày bắt đầu, min ngày kết thúc, lỗi trống, popup lịch sử lọc theo đợt và Escape; không tạo/gửi tiền vào dữ liệu thật. Script browser đã cập nhật nhưng chưa chạy trọn bộ. Không chạy regression toàn hệ thống.
+- Backend local đã khởi động lại để nhận hợp đồng mới; cần đăng nhập lại. Chưa commit/push.
+
+## Tinh chỉnh nhãn trang Phí bắt buộc — 2026-12-12
+
+- Tiếp tục Issue #33 trên cùng nhánh: thứ tự nút Đợt thu còn hạn → Các phí bắt buộc → Lịch sử giao dịch. Bỏ phần tiêu đề/mô tả công nợ lặp; đầu bảng dùng Công nợ và ghi nhận với mô tả theo dõi tiền từng hộ, đưa tìm kiếm vào đầu bảng để nội dung dồn lên.
+- Chỉ sửa nhãn/bố cục frontend; không chạy test, lint/build hoặc kiểm tra trình duyệt theo yêu cầu lượt này. Chưa commit/push.
+
+## Tổ chức lại quản lý khoản thu — 2026-12-11
+
+- Phản hồi UI tiếp theo Issue #33: trang Phí bắt buộc luôn hiển thị công nợ/ghi nhận; bỏ tab, đưa Đợt thu còn hạn và Lịch sử giao dịch thành nút mở popup. Nhóm nút tra cứu có icon/mô tả ngắn, Tạo khoản thu nổi bật ở tiêu đề; tìm kiếm sát danh sách, số còn thiếu và trạng thái trễ hạn được nhấn rõ.
+- Popup đợt thu chỉ lấy khoản bắt buộc đã phát hành, hạn đóng >= hôm nay theo Việt Nam; không có Tất cả/Bản nháp/Tìm kiếm. Theo xác nhận của chủ dự án, tạo mới chuyển thẳng sang xem trước và phát hành, không cần nơi xem lại nháp; đóng/hủy trước phát hành vẫn bảo toàn bản ghi đã tạo, chưa phát sinh công nợ.
+- Lịch sử có bộ lọc ngay trong popup, giữ bộ lọc/phân trang khi xem chi tiết; biên nhận và điều chỉnh/hủy là các bước trong cùng dialog, có quay lại, Escape từng bước và trả focus khi đóng. Không đổi API/backend.
+- Kiểm tra lượt UI này: lint/build frontend đạt; browser local xác minh công nợ mặc định, popup chỉ còn hạn, lọc lịch sử theo hộ, chi tiết/biên nhận/điều chỉnh rồi quay lại, Escape liên tiếp giữ đúng một dialog, desktop/375px không tràn trang. Tạo một loại phí/khoản nháp thử riêng, xem trước và Hủy phát hành thành công; xác minh chưa tạo nghĩa vụ/giao dịch và đã dọn bản ghi thử. Không phát hành/ghi tiền/điều chỉnh vào dữ liệu hộ thật. Script browser đã cập nhật nhưng chưa chạy lại trọn bộ; không chạy regression backend vì chỉ đổi UI.
+
+- Thực hiện trên `codex/collection-management`, theo [Issue #33](https://github.com/tuanhungnguyenvan01042006-glitch/IT-3180-nhom-1/issues/33), Project #2 In Progress. Chưa commit/push hoặc triển khai production.
+- Menu Quản lý khoản thu có hai trang con Phí bắt buộc / Đóng góp tự nguyện; mở bằng hover, focus hoặc bấm, giữ mở khi trang con đang được chọn. Phí bắt buộc giữ công nợ, ghi nhận, lịch sử, điều chỉnh/hủy và biên nhận; bổ sung quản lý loại phí, tạo khoản theo tháng, đợt còn hạn/nháp/tất cả, xem trước/phát hành và thông báo.
+- Đóng góp có tạo/phát hành, khu vực nháp/sắp diễn ra, tổng tiền từng đợt đang diễn ra và lịch sử phân trang/lọc theo đợt; chỉ xem và ghi nhận mới trên trang này. Backend yêu cầu đủ ngày và chặn ghi nhận ngoài khoảng bắt đầu–kết thúc theo giờ Việt Nam; giữ replay cùng key đã thành công, giữ lịch sử và thống kê cũ. Không đổi schema, không phát sinh công nợ tự nguyện.
+- Kiểm tra trọng yếu: 4 test MySQL cô lập đạt (thời hạn/tổng/lịch sử/replay/quyền, công nợ theo hạn và thứ tự, thanh toán/điều chỉnh bắt buộc, hai request đóng góp đồng thời cùng key chỉ tạo một giao dịch); lint/build frontend đạt. Browser local xác nhận menu, hai trang, biểu mẫu đúng loại, lỗi nhập trống, Escape, công nợ và bố cục desktop/375px. Chỉ xem/hủy biểu mẫu trên dữ liệu thật; không ghi giao dịch thử. Tài khoản thử đã xóa. Script browser khoản thu đã sửa theo điều hướng mới nhưng chưa chạy lại toàn bộ; không chạy regression toàn hệ thống theo yêu cầu giới hạn test.
+- Backend local đã khởi động lại bản mới; frontend chạy tại `http://127.0.0.1:5173/`. Cần đăng nhập lại. Bước tiếp: review và nghiệm thu với dữ liệu riêng.
+
 ## UI chi tiết hộ và nhân khẩu — 2026-12-11
 
 - Tinh chỉnh nút tra cứu: chuyển cạnh Thêm hộ ở đầu trang, thêm SVG kính lúp và kiểu nút xanh nhạt; nhóm nút co giãn trên màn hình nhỏ. Chỉ kiểm tra build frontend cho chỉnh sửa này.
