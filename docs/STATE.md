@@ -1,5 +1,10 @@
 # Trạng thái dự án
 
+## Cài đặt local dùng thử
+
+- Bổ sung hướng dẫn chạy local, database demo riêng và profile tùy chọn tạo hai tài khoản khi bảng users trống. Kiểm tra compile backend và cấu hình Compose; chưa kiểm thử toàn bộ quy trình trên database MySQL mới.
+
+
 ## Điều hướng thống kê khoản thu — 2026-12-12
 
 - Nhóm Thống kê khoản thu có hai trang con cho phí bắt buộc và đóng góp tự nguyện. Trang đóng góp giữ bộ lọc đợt, hộ, biểu đồ và xuất Excel; nút xóa bộ lọc giữ phạm vi tự nguyện. Trang phí bắt buộc làm nổi bật nút chuyển kỳ và loại phí có thể chọn.
