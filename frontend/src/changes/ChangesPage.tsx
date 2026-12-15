@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api'
 import type { Apartment } from '../apartments/apartmentApi'
 import ResidentSelector from '../households/ResidentSelector'
+import ActionDialog from '../fees/FeeActionDialog'
 import { memberRelationships, relationshipLabels } from '../households/relationshipLabels'
 import { householdApi, validateResidentDraft, type Household, type Resident, type ResidentDraft } from '../households/householdApi'
 import { businessToday } from '../residence/residenceApi'
@@ -14,8 +15,10 @@ const relations = memberRelationships
 function stateText(state: ChangeState | null) {
   return state ? `Hộ ${state.householdCode} · ${state.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã ngừng cư trú'} · ${relationLabels[state.relationship] ?? 'Không xác định'} · Chủ hộ ID ${state.headResidentId}` : 'Chưa có nhân khẩu'
 }
-export default function ChangesPage() {
-  const [householdId, setHouseholdId] = useState('')
+export default function ChangesPage({ editHouseholdId, inactiveHousehold = false, onChanged, onBusyChange }: { editHouseholdId?: string; inactiveHousehold?: boolean; onChanged?: () => Promise<void>; onBusyChange?: (busy: boolean) => void } = {}) {
+  const editing = !!editHouseholdId
+  const [confirming, setConfirming] = useState(false)
+  const [householdId, setHouseholdId] = useState(editHouseholdId ?? '')
   const [residentId, setResidentId] = useState('')
   const [households, setHouseholds] = useState<Household[]>([])
   const [apartments, setApartments] = useState<Apartment[]>([])
@@ -24,7 +27,7 @@ export default function ChangesPage() {
   const [residentSnapshot, setResidentSnapshot] = useState<Resident | null>(null)
   const [directoryVersion, setDirectoryVersion] = useState(0)
   const [memberLoading, setMemberLoading] = useState(false)
-  const [type, setType] = useState<ChangeType>('ADD')
+  const [type, setType] = useState<ChangeType>(inactiveHousehold ? 'MOVE_IN' : 'ADD')
   const [targetId, setTargetId] = useState('')
   const [reason, setReason] = useState('')
   const [personal, setPersonal] = useState<ResidentDraft>({ fullName: '', dateOfBirth: '', gender: 'UNSPECIFIED', identityNumber: '', relationship: 'OTHER' })
@@ -118,7 +121,9 @@ export default function ChangesPage() {
       if (!apartmentId) errors.apartmentId = 'Chọn căn hộ đích.'
     }
     setFields(errors); setError(''); setNotice('')
-    if (Object.keys(errors).length || !window.confirm(`Xác nhận ${labels[type].toLowerCase()}?`)) return
+    if (Object.keys(errors).length) return
+    if (!confirming) { setConfirming(true); return }
+    setConfirming(false)
     submitting.current = true; setBusy(true)
     const signature = JSON.stringify({ householdId, residentId, type, targetId, reason, personal, selectedIds, sourceHead, targetHead, relationships, apartmentId })
     try {
@@ -128,6 +133,7 @@ export default function ChangesPage() {
       if (type === 'ADD') setPersonal({ ...personal, fullName: '', identityNumber: '' })
       setResidentId(''); setResidentSnapshot(null); setSelectedIds([]); setSourceHead(''); setTargetHead(''); setRelationships({}); setReason(''); setDirectoryVersion(value => value + 1)
       await Promise.all([loadOptions(), loadMembers(), loadHistory()])
+      await onChanged?.()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không ghi nhận được biến động.')
       if (cause instanceof ApiError) {
@@ -136,21 +142,22 @@ export default function ChangesPage() {
       }
     } finally { submitting.current = false; setBusy(false) }
   }
+  useEffect(() => { onBusyChange?.(busy) }, [busy, onBusyChange])
   function relationSelect(member: Resident) {
     return <div className="field" key={member.id}><label htmlFor={`change-relation-${member.id}`}>Quan hệ mới của {member.fullName} (ID {member.id})</label>
       <select id={`change-relation-${member.id}`} value={relationships[member.id] ?? 'OTHER'} onChange={event => setRelationships({ ...relationships, [member.id]: event.target.value })}>
         {relations.map(value => <option value={value} key={value}>{relationLabels[value]}</option>)}</select></div>
   }
-  return <section className="households" aria-labelledby="changes-title">
-    <h1 id="changes-title">Biến động nhân khẩu</h1><p>Ghi nhận thay đổi có hiệu lực hôm nay; lịch sử giữ nguyên định danh nhân khẩu và người thực hiện.</p>
+  return <section className={editing ? 'changes-editor' : 'households'} aria-label={editing ? 'Ghi nhận biến động' : undefined}>
+    {!editing && <><h1>Biến động nhân khẩu</h1><p>Tra cứu lịch sử thay đổi nhân khẩu và người thực hiện.</p></>}
     {notice && <p className="success" role="status">{notice}</p>}{error && <p className="alert" role="alert">{error}</p>}
-    <div className="household-card"><ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy}
+    <div className="household-card"><ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy} lockHousehold={editing}
       onHousehold={id => { setHouseholdId(id); setSourceSnapshot(null); setResidentId(''); setResidentSnapshot(null); setSelectedIds([]); setSourceHead(''); setTargetHead(''); setRelationships({}); setPage(0) }}
       onResident={(id, resident) => { setResidentId(id); setResidentSnapshot(resident ?? null); setPage(0) }} />
-      <button disabled={busy} onClick={() => { setDirectoryVersion(value => value + 1); setResidentSnapshot(null); setResidentId(''); void loadOptions(); void loadMembers() }}>Tải lại dữ liệu biến động</button></div>
-    <div className="household-grid"><section className="household-card"><h2>Ghi nhận biến động</h2><form onSubmit={submit} noValidate>
+      <button disabled={busy} onClick={() => { setDirectoryVersion(value => value + 1); setResidentSnapshot(null); setResidentId(''); void loadOptions(); void loadMembers(); void loadHistory() }}>Tải lại dữ liệu biến động</button></div>
+    <div>{editing && <section className="household-card"><h2>Ghi nhận biến động</h2><form onSubmit={submit} noValidate>
       <fieldset disabled={busy || memberLoading} className="change-fields"><legend>Thông tin biến động</legend>
-      <div className="field"><label htmlFor="change-type">Loại biến động</label><select id="change-type" value={type} onChange={event => { setType(event.target.value as ChangeType); setFields({}); setNotice('') }}>{Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
+      <div className="field"><label htmlFor="change-type">Loại biến động</label><select id="change-type" value={type} onChange={event => { setType(event.target.value as ChangeType); setFields({}); setNotice('') }}>{Object.entries(labels).filter(([key]) => !inactiveHousehold || key === 'MOVE_IN').map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
       <p>Ngày hiệu lực: {businessToday()}</p>
       {type === 'ADD' && <>
         {([['fullName', 'Họ tên', 'text'], ['dateOfBirth', 'Ngày sinh', 'date'], ['identityNumber', 'CCCD (không bắt buộc)', 'text']] as const).map(([key, label, inputType]) => <div className="field" key={key}><label htmlFor={`change-${key}`}>{label}</label><input id={`change-${key}`} type={inputType} value={personal[key]} maxLength={key === 'identityNumber' ? 12 : 120} aria-invalid={!!fields[key]} aria-describedby={`change-${key}-error`} onChange={event => setPersonal({ ...personal, [key]: event.target.value })} /><p className="field-error" id={`change-${key}-error`}>{fields[key]}</p></div>)}
@@ -171,7 +178,7 @@ export default function ChangesPage() {
       {Object.entries(fields).filter(([key]) => !['fullName', 'dateOfBirth', 'identityNumber', 'reason'].includes(key)).map(([key, value]) => <p className="field-error" role="alert" key={key}>{value}</p>)}
       <button className="primary" disabled={busy || memberLoading || !householdId || !sourceSnapshot}>{busy ? 'Đang ghi nhận…' : 'Ghi nhận biến động'}</button>
       </fieldset>
-    </form></section><section className="household-card" aria-label="Lịch sử biến động" aria-busy={loading}>
+    </form>{confirming && <ActionDialog title={`Xác nhận ${labels[type].toLowerCase()}?`} busy={busy} onClose={() => setConfirming(false)}><p>Biến động có hiệu lực hôm nay và được lưu vào lịch sử.</p><div className="form-actions"><button type="button" data-cancel onClick={() => setConfirming(false)}>Quay lại</button><button type="button" className="primary" onClick={() => { void submit({ preventDefault() {} } as FormEvent) }}>Xác nhận</button></div></ActionDialog>}</section>}{!editing && <section className="household-card" aria-label="Lịch sử biến động" aria-busy={loading}>
       <h2>Lịch sử biến động · {data?.totalElements ?? 0}</h2>
       <div className="field"><label htmlFor="history-type">Lọc loại biến động</label><select id="history-type" value={historyFilters.type} onChange={event => { setHistoryFilters({ ...historyFilters, type: event.target.value }); setPage(0) }}><option value="">Tất cả</option>{Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
       {([['fromDate', 'Từ ngày'], ['toDate', 'Đến ngày']] as const).map(([key, label]) => <div className="field" key={key}><label htmlFor={`history-${key}`}>{label}</label><input id={`history-${key}`} type="date" value={historyFilters[key]} onChange={event => { setHistoryFilters({ ...historyFilters, [key]: event.target.value }); setPage(0) }} /></div>)}
@@ -182,6 +189,6 @@ export default function ChangesPage() {
         <details><summary>Thông tin trước và sau</summary><p>Trước: {stateText(change.before)}</p><p>Sau: {stateText(change.after)}</p><p>Ghi nhận: {new Date(change.recordedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p></details>
       </li>)}</ol>}
       <nav className="pagination" aria-label="Phân trang biến động"><button disabled={busy || page === 0} onClick={() => setPage(page - 1)}>Trang trước</button><span>{page + 1} / {Math.max(1, data?.totalPages ?? 1)}</span><button disabled={busy || !data || page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Trang sau</button></nav>
-    </section></div>
+    </section>}</div>
   </section>
 }

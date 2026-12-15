@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## 2026-12-15 — Ghi nhận biến động trong chi tiết hộ
+
+- Đưa các thao tác biến động vào chi tiết hộ gia đình, giữ trang Biến động nhân khẩu để lọc và tra cứu lịch sử. Sau khi ghi nhận, cập nhật lại thông tin hộ và danh sách thành viên.
+- Cho phép chọn nhân khẩu đã ngừng cư trú trong hộ ngừng hoạt động để ghi nhận chuyển đến hộ đang hoạt động. Hộp xác nhận được hiển thị trước khi gửi thay đổi.
+
 ## 2026-12-11 — Chi tiết hộ và popup nhân khẩu
 
 - Gom Tra cứu và Thêm hộ thành nhóm nút cạnh nhau ở tiêu đề; nút tra cứu có icon kính lúp, nền xanh nhạt và khoảng cách rõ với danh sách.
