@@ -12,6 +12,7 @@
 .household-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .7fr); gap: 1.25rem; align-items: start; }
 .residence-list { min-height: 24rem; border-top: 4px solid #2563eb; }
 .residence-list h2 { color: #17365d; }
+.residence-grid { grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); margin-top: 1.5rem; }
 .household-card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; min-width: 0; }
 .household-detail { grid-column: 1 / -1; }
 .household-card .card-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; color: #52677e; font-size: .875rem; }
@@ -52,7 +53,7 @@
 .households fieldset .role-option { display: flex; gap: .5rem; margin: .7rem 0; }
 .households input[type=checkbox] { width: auto; margin: 0; }
 .member-list li span:last-child { color: #52677e; font-size: .875rem; }
-@media (max-width: 900px) { .household-grid { grid-template-columns: minmax(0, 1fr); } .household-detail { grid-column: auto; } }
+@media (max-width: 900px) { .household-grid, .residence-grid { grid-template-columns: minmax(0, 1fr); } .household-detail { grid-column: auto; } }
 @media (max-width: 600px) { .households { padding: 1rem; } .household-heading { align-items: flex-start; flex-direction: column; } .household-card { padding: 1rem; } .households .pagination { gap: .5rem; } }
 
 /* Household detail actions and resident cards. */
