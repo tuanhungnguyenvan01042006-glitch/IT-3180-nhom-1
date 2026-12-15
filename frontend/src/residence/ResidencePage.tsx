@@ -62,7 +62,7 @@ export default function ResidencePage() {
       <button disabled={busy} onClick={() => { setHouseholdId(''); setResidentId(''); setType(''); setStatus(''); setPage(0); setAction(null) }}>Xóa bộ lọc cư trú</button>
       <button type="button" className="primary" onClick={() => setFilterOpen(false)}>Xong</button>
     </ActionDialog>}
-    <div className="household-grid"><section className="household-card" aria-label="Danh sách cư trú" aria-busy={loading}>
+    <div className="household-grid residence-grid"><section className="household-card residence-list" aria-label="Danh sách cư trú" aria-busy={loading}>
       <h2>Hồ sơ cư trú · {data?.totalElements ?? 0}</h2>
       {loading ? <p role="status">Đang tải hồ sơ…</p> : <>{data?.items.length === 0 ? <p className="empty">Không có hồ sơ phù hợp.</p> : <ul className="member-list">{data?.items.map(record => <li key={record.id}>
         <div><strong>{types[record.type]} · Nhân khẩu {record.residentId}</strong><p>{record.startDate} → {record.endDate ?? 'Chưa xác định'} · {statuses[record.status]}</p>
