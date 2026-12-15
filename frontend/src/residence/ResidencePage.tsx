@@ -54,7 +54,10 @@ export default function ResidencePage() {
     <h1 id="residence-title">Tạm trú, tạm vắng</h1><p>Chọn nhân khẩu đã có trong hộ đang hoạt động. Khoảng ngày tính cả hai ngày biên; để trống ngày kết thúc nếu chưa xác định.</p>
     {notice && <p className="success" role="status">{notice}</p>}
     {error && <div className="alert" role="alert">{error} <button onClick={() => void load()} disabled={busy}>Tải lại hồ sơ</button></div>}
-    <button type="button" onClick={() => setFilterOpen(true)}>Bộ lọc cư trú</button>
+    <button type="button" className="household-search-button residence-filter-button" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+      Bộ lọc cư trú
+    </button>
     {(householdId || residentId || type || status) && <p role="status">Đang áp dụng bộ lọc{residentId && ` · Nhân khẩu #${residentId}`}</p>}
     {filterOpen && <ActionDialog title="Bộ lọc cư trú" busy={busy} onClose={() => setFilterOpen(false)}><ResidentSelector householdId={householdId} residentId={residentId} disabled={busy} onHousehold={id => { setHouseholdId(id); setResidentId(''); setPage(0); setAction(null) }} onResident={id => { setResidentId(id); setPage(0); setAction(null) }} />
       <div className="field"><label htmlFor="residence-type-filter">Lọc loại hồ sơ</label><select id="residence-type-filter" value={type} disabled={busy} onChange={event => { setType(event.target.value); setPage(0) }}><option value="">Tất cả</option>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
