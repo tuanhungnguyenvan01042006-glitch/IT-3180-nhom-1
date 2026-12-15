@@ -4,6 +4,8 @@ BlueMoon là dự án phần mềm hỗ trợ Ban quản trị chung cư quản 
 
 Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vite cho frontend, MySQL và Flyway cho dữ liệu. Chức năng tài khoản đang được phát triển và review; chưa dùng cho vận hành thực tế.
 
+Hướng dẫn chạy thử từ mã nguồn và tài khoản demo: [Cài đặt local](docs/Huong_Dan_Cai_Dat_Local.md).
+
 ## Môi trường phát triển
 
 Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, thống kê khoản thu/hộ/thời gian/dân cư và xuất Excel. Nguồn đóng góp tự nguyện được bổ sung qua V18, không tạo công nợ; xem [báo cáo xác minh](docs/planning/sprints/Sprint_05_Acceptance_Report.md). Profile `apartments` hiện nạp chuỗi V1–V18; sao lưu database trước khi nâng cấp. Các mô tả từng sprint và giới hạn H2 bên dưới được đối chiếu theo báo cáo mới nhất.
@@ -61,7 +63,7 @@ Hai vai trò là `ADMIN` (Admin) và `MANAGER` (Quản trị viên). Quản tr�
 
 ### Thiết lập Admin đầu tiên
 
-Không có mật khẩu mặc định hoặc tài khoản Admin tự tạo. Trên cơ sở dữ liệu phát triển riêng, đăng ký tài khoản trước; người quản trị database có thẩm quyền xác nhận đúng tài khoản, rồi trong một transaction gán vai trò `ADMIN` và chuyển trạng thái thành `ACTIVE` trực tiếp trong `users` và `user_roles`. Không đưa mật khẩu hoặc dữ liệu cư dân vào mã nguồn. Sau đó đăng nhập và quản lý các tài khoản khác qua giao diện; quy trình bootstrap cho môi trường vận hành cần được nhóm phê duyệt trước khi sử dụng thực tế.
+Ở chế độ thông thường không có mật khẩu mặc định hoặc tài khoản Admin tự tạo; chế độ local-demo tùy chọn được mô tả trong hướng dẫn cài đặt local. Trên cơ sở dữ liệu phát triển riêng, đăng ký tài khoản trước; người quản trị database có thẩm quyền xác nhận đúng tài khoản, rồi trong một transaction gán vai trò `ADMIN` và chuyển trạng thái thành `ACTIVE` trực tiếp trong `users` và `user_roles`. Không đưa mật khẩu hoặc dữ liệu cư dân vào mã nguồn. Sau đó đăng nhập và quản lý các tài khoản khác qua giao diện; quy trình bootstrap cho môi trường vận hành cần được nhóm phê duyệt trước khi sử dụng thực tế.
 
 Ví dụ trên MySQL phát triển, thay `ten_dang_nhap_da_xac_minh` bằng tài khoản đã đăng ký và kiểm tra kết quả truy vấn trước khi chạy phần còn lại:
 

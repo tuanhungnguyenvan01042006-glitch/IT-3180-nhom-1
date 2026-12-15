@@ -1,0 +1,8 @@
+services:
+  mysql:
+    environment:
+      MYSQL_DATABASE: bluemoon_demo
+    volumes:
+      - demo_mysql_data:/var/lib/mysql
+volumes:
+  demo_mysql_data:

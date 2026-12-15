@@ -1,5 +1,7 @@
 # Nhật ký thay đổi
 
+- Bổ sung hướng dẫn cài đặt local và profile demo tạo tài khoản thử trên database MySQL riêng khi chưa có người dùng.
+
 ## 2026-12-12 — Điều hướng thống kê khoản thu
 
 - Tách thống kê phí bắt buộc và đóng góp tự nguyện thành hai trang con trong nhóm Thống kê khoản thu. Làm nổi bật nút đổi kỳ và loại phí trong bảng.
