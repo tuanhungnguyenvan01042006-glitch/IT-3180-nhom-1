@@ -13,11 +13,14 @@ test('history and household workspace present their respective actions', async (
     assert.match(history, /Lọc loại biến động/)
     assert.doesNotMatch(history, /<form[^>]*novalidate/)
     assert.doesNotMatch(history, /id="change-type"/)
+    for (const key of ['ADD', 'MOVE_IN', 'MOVE_OUT']) assert.match(history, new RegExp(`<option value="${key}"`))
+    for (const key of ['TRANSFER', 'HEAD_CHANGE', 'SPLIT']) assert.doesNotMatch(history, new RegExp(`<option value="${key}"`))
 
     const editor = renderToStaticMarkup(React.createElement(ChangesPage, { editHouseholdId: '1' }))
     assert.match(editor, /Ghi nhận biến động/)
     assert.match(editor, /id="change-type"/)
-    for (const label of ['Chuyển đến', 'Chuyển đi', 'Chuyển hộ', 'Đổi chủ hộ', 'Tách hộ']) assert.ok(editor.includes(label))
+    for (const label of ['Thêm nhân khẩu', 'Chuyển đến', 'Chuyển đi']) assert.ok(editor.includes(label))
+    for (const key of ['TRANSFER', 'HEAD_CHANGE', 'SPLIT']) assert.doesNotMatch(editor, new RegExp(`<option value="${key}"`))
     assert.match(editor, /id="scope-household" disabled=""/)
     assert.doesNotMatch(editor, /Lịch sử biến động/)
 

@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Loại biến động nhân khẩu
+
+- Thu gọn lựa chọn ghi nhận và lọc biến động còn Thêm nhân khẩu, Chuyển đến và Chuyển đi. Các bản ghi lịch sử cũ vẫn được giữ và hiển thị khi xem tất cả.
+
 ## 2026-12-15 — Ghi nhận biến động trong chi tiết hộ
 
 - Đưa các thao tác biến động vào chi tiết hộ gia đình, giữ trang Biến động nhân khẩu để lọc và tra cứu lịch sử. Sau khi ghi nhận, cập nhật lại thông tin hộ và danh sách thành viên.
