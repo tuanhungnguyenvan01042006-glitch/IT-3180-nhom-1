@@ -19,10 +19,11 @@ function formatDate(value: string) {
   return `${day}/${month}/${year}`
 }
 
-export function DistributionChart({ title, description, items }: {
+export function DistributionChart({ title, description, items, centerLabel = 'cư dân' }: {
   title: string
   description: string
   items: ResidentDistribution[]
+  centerLabel?: string
 }) {
   const total = items.reduce((sum, item) => sum + item.count, 0)
   const colors = ['#2563eb', '#0f766e', '#b45309', '#64748b', '#7c3aed', '#be185d']
@@ -39,7 +40,7 @@ export function DistributionChart({ title, description, items }: {
       ? <p className="resident-statistics-state">Chưa có cư dân phù hợp để thống kê.</p>
       : <div className="resident-statistics-distribution">
         <div className="resident-statistics-donut" aria-hidden="true" style={{ background: `conic-gradient(${segments.join(', ')})` }}>
-          <div className="resident-statistics-donut-center"><strong>{total.toLocaleString('vi-VN')}</strong><span>cư dân</span></div>
+          <div className="resident-statistics-donut-center"><strong>{total.toLocaleString('vi-VN')}</strong><span>{centerLabel}</span></div>
         </div>
         <ul className="resident-statistics-legend" aria-label={title}>
           {items.map((item, index) => <li key={item.category}>
@@ -119,6 +120,8 @@ export default function ResidentStatisticsPage() {
   const displayedChanges = currentChangeTypes(report?.changesByType ?? [])
   const totalChangeCount = displayedChanges.reduce((sum, item) => sum + item.count, 0)
   const maximumChangeCount = Math.max(...displayedChanges.map(item => item.count), 0)
+  const genderItems = (report?.genderDistribution ?? []).filter(item => item.category === 'MALE' || item.category === 'FEMALE')
+  const excludedGenderCount = (report?.genderDistribution ?? []).filter(item => item.category !== 'MALE' && item.category !== 'FEMALE').reduce((sum, item) => sum + item.count, 0)
 
   return <section className="resident-statistics-page">
     <div className="page-heading">
@@ -172,7 +175,7 @@ export default function ResidentStatisticsPage() {
       {loading && <p className="resident-statistics-loading" role="status">Đang cập nhật số liệu biến động...</p>}
 
       <div className="resident-statistics-chart-grid">
-        <DistributionChart title="Phân bố giới tính" description="Cư dân thuộc hộ đang hoạt động." items={report.genderDistribution} />
+        <DistributionChart title="Phân bố giới tính" description={`Tỷ lệ tính trên cư dân Nam và Nữ thuộc hộ đang hoạt động.${excludedGenderCount ? ` Không tính ${excludedGenderCount.toLocaleString('vi-VN')} cư dân thuộc nhóm giới tính khác hoặc chưa xác định.` : ''}`} items={genderItems} centerLabel="nam và nữ" />
         <DistributionChart title="Phân bố độ tuổi" description="Tuổi tròn tại ngày thống kê, chia theo nhóm để theo dõi cơ cấu cư dân." items={report.ageDistribution} />
       </div>
 

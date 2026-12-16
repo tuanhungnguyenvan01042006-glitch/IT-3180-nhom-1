@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Biểu đồ giới tính
+
+- Biểu đồ giới tính chỉ hiển thị Nam và Nữ, tính tỷ lệ theo tổng hai nhóm và ghi rõ số cư dân không thuộc phạm vi biểu đồ khi có.
+
 ## 2026-12-16 — Họ tên trong lịch sử biến động
 
 - Hiển thị họ tên hiện tại của nhân khẩu trong lịch sử biến động, bao gồm nhân khẩu đã chuyển đi. Giữ mã làm phương án dự phòng khi chưa có tên.
