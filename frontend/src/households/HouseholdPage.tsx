@@ -12,7 +12,6 @@ import HouseholdWorkspace from './HouseholdWorkspace'
 import ActionDialog from '../fees/FeeActionDialog'
 import { memberRelationships, relationshipLabels } from './relationshipLabels'
 import { changeApi, expectedVersions, PendingChange } from '../changes/changeApi'
-import ChangesPage from '../changes/ChangesPage'
 
 const emptyHousehold: HouseholdDraft = { apartmentId: '', note: '' }
 const emptyResident: ResidentDraft = {
@@ -47,8 +46,6 @@ export default function HouseholdPage() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [memberStep, setMemberStep] = useState<ResidentStep>(null)
   const [memberBusy, setMemberBusy] = useState(false)
-  const [changeOpen, setChangeOpen] = useState(false)
-  const [memberRevision, setMemberRevision] = useState(0)
   const [residentOpen, setResidentOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
   const [closeReason, setCloseReason] = useState('')
@@ -214,15 +211,15 @@ export default function HouseholdPage() {
     finally { submitting.current = false; setBusy(false) }
   }
   function chooseHousehold(id: string) {
-    setMemberStep(null); setChangeOpen(false); setHousehold(null); setDetailError(''); setResidentOpen(false); setSelectedId(id); setSelectedHead(''); setCreateOpen(false); setCloseOpen(false); setCloseReason(''); setNotice(''); setFormError(''); setFields({})
+    setMemberStep(null); setHousehold(null); setDetailError(''); setResidentOpen(false); setSelectedId(id); setSelectedHead(''); setCreateOpen(false); setCloseOpen(false); setCloseReason(''); setNotice(''); setFormError(''); setFields({})
   }
 
-  const stepTitle = closeOpen ? 'Ngưng hoạt động hộ' : residentOpen ? 'Thêm nhân khẩu ban đầu' : changeOpen ? 'Ghi nhận biến động nhân khẩu' : memberStep?.title ?? null
+  const stepTitle = closeOpen ? 'Ngưng hoạt động hộ' : residentOpen ? 'Thêm nhân khẩu ban đầu' : memberStep?.title ?? null
   function backToHousehold() {
     if (memberStep) memberStep.back()
-    else { setCloseOpen(false); setResidentOpen(false); setChangeOpen(false); setFormError(''); setFields({}) }
+    else { setCloseOpen(false); setResidentOpen(false); setFormError(''); setFields({}) }
   }
-  function closeWorkspace() { if (!busy && !memberBusy) { setSelectedId(null); setHousehold(null); setMemberStep(null); setCloseOpen(false); setResidentOpen(false); setChangeOpen(false) } }
+  function closeWorkspace() { if (!busy && !memberBusy) { setSelectedId(null); setHousehold(null); setMemberStep(null); setCloseOpen(false); setResidentOpen(false) } }
 
   const apartmentCode = (id: string) => apartments.find(value => value.id === id)?.apartmentNumber ?? id
 
@@ -355,9 +352,7 @@ export default function HouseholdPage() {
             </div>
 
           </div>}
-          {changeOpen && <section data-workspace-step><ChangesPage editHouseholdId={household.id} inactiveHousehold={household.status === 'INACTIVE'} onBusyChange={setMemberBusy} onChanged={async () => { await refresh(); setMemberRevision(value => value + 1); setMemberBusy(false); setChangeOpen(false); setNotice('Đã ghi nhận biến động nhân khẩu.') }} /></section>}
-          <ResidentPanel key={`${household.id}-${memberRevision}`} household={household} overviewHidden={closeOpen || residentOpen || changeOpen} onScreenChange={setMemberStep} onBusyChange={setMemberBusy} onChanged={async message => { await refresh(); if (message) setNotice(message) }} />
-          {household.status !== 'DRAFT' && !stepTitle && <div className="household-footer-actions"><button type="button" className="household-search-button" disabled={busy || memberBusy} onClick={() => { setNotice(''); setChangeOpen(true) }}>{household.status === 'ACTIVE' ? 'Ghi nhận biến động nhân khẩu' : 'Ghi nhận nhân khẩu chuyển đến'}</button></div>}
+          <ResidentPanel key={household.id} household={household} overviewHidden={closeOpen || residentOpen} onScreenChange={setMemberStep} onBusyChange={setMemberBusy} onChanged={async message => { await refresh(); if (message) setNotice(message) }} />
           {household.status !== 'INACTIVE' && !stepTitle && <div className="household-footer-actions">
             <button type="button" className="household-danger-button" disabled={busy || (household.status === 'DRAFT' && members.length > 0)} title={household.status === 'DRAFT' && members.length > 0 ? 'Hộ nháp còn nhân khẩu đang hoạt động nên chưa thể ngưng.' : undefined} onClick={() => { setCloseReason(''); setFormError(''); setCloseOpen(true) }}>Ngưng hoạt động hộ</button>
           </div>}

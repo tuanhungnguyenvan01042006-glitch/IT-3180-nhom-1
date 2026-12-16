@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Chuyển đi từ danh sách thành viên
+
+- Đưa thao tác chuyển đi vào từng nhân khẩu đang cư trú, có xác nhận và lý do. Bỏ lối ghi nhận biến động riêng trong chi tiết hộ và thao tác chuyển đến trên giao diện.
+
 ## 2026-12-16 — Biểu đồ giới tính
 
 - Biểu đồ giới tính chỉ hiển thị Nam và Nữ, tính tỷ lệ theo tổng hai nhóm và ghi rõ số cư dân không thuộc phạm vi biểu đồ khi có.
