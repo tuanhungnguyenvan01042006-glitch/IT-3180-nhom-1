@@ -13,6 +13,8 @@ test('history and household workspace present their respective actions', async (
     assert.match(history, /Lọc loại biến động/)
     assert.doesNotMatch(history, /<form[^>]*novalidate/)
     assert.doesNotMatch(history, /id="change-type"/)
+    assert.match(history, /id="history-household"/)
+    assert.doesNotMatch(history, /id="scope-resident"/)
     for (const key of ['ADD', 'MOVE_IN', 'MOVE_OUT']) assert.match(history, new RegExp(`<option value="${key}"`))
     for (const key of ['TRANSFER', 'HEAD_CHANGE', 'SPLIT']) assert.doesNotMatch(history, new RegExp(`<option value="${key}"`))
 
@@ -22,6 +24,7 @@ test('history and household workspace present their respective actions', async (
     for (const label of ['Thêm nhân khẩu', 'Chuyển đến', 'Chuyển đi']) assert.ok(editor.includes(label))
     for (const key of ['TRANSFER', 'HEAD_CHANGE', 'SPLIT']) assert.doesNotMatch(editor, new RegExp(`<option value="${key}"`))
     assert.match(editor, /id="scope-household" disabled=""/)
+    assert.match(editor, /id="scope-resident"/)
     assert.doesNotMatch(editor, /Lịch sử biến động/)
 
     const inactive = renderToStaticMarkup(React.createElement(ChangesPage, { editHouseholdId: '2', inactiveHousehold: true }))

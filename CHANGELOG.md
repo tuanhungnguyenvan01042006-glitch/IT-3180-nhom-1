@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Tra cứu lịch sử theo hộ
+
+- Bỏ bộ lọc nhân khẩu trên trang lịch sử biến động. Chọn hộ sẽ hiển thị lịch sử liên quan đến hộ đó, bao gồm nhân khẩu đã chuyển đi; biểu mẫu ghi nhận vẫn cho phép chọn nhân khẩu.
+
 ## 2026-12-16 — Loại biến động nhân khẩu
 
 - Thu gọn lựa chọn ghi nhận và lọc biến động còn Thêm nhân khẩu, Chuyển đến và Chuyển đi. Các bản ghi lịch sử cũ vẫn được giữ và hiển thị khi xem tất cả.

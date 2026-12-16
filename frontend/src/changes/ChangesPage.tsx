@@ -73,11 +73,11 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
     const current = ++sequence.current
     setLoading(true); setHistoryError('')
     try {
-      const result = await changeApi.list(page, { householdId, residentId, ...historyFilters }, signal)
+      const result = await changeApi.list(page, { householdId, ...historyFilters }, signal)
       if (!signal?.aborted && current === sequence.current) setData(result)
     } catch (cause) { if (!signal?.aborted && current === sequence.current) setHistoryError(cause instanceof Error ? cause.message : 'Không tải được lịch sử.') }
     finally { if (!signal?.aborted && current === sequence.current) setLoading(false) }
-  }, [page, householdId, residentId, historyFilters])
+  }, [page, householdId, historyFilters])
   useEffect(() => { const controller = new AbortController(); void Promise.resolve().then(() => loadHistory(controller.signal)); return () => controller.abort() }, [loadHistory])
 
   async function build() {
@@ -152,9 +152,12 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
   return <section className={editing ? 'changes-editor' : 'households'} aria-label={editing ? 'Ghi nhận biến động' : undefined}>
     {!editing && <><h1>Biến động nhân khẩu</h1><p>Tra cứu lịch sử thay đổi nhân khẩu và người thực hiện.</p></>}
     {notice && <p className="success" role="status">{notice}</p>}{error && <p className="alert" role="alert">{error}</p>}
-    <div className="household-card"><ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy} lockHousehold={editing}
+    <div className="household-card">{editing ? <ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy} lockHousehold
       onHousehold={id => { setHouseholdId(id); setSourceSnapshot(null); setResidentId(''); setResidentSnapshot(null); setSelectedIds([]); setSourceHead(''); setTargetHead(''); setRelationships({}); setPage(0) }}
-      onResident={(id, resident) => { setResidentId(id); setResidentSnapshot(resident ?? null); setPage(0) }} />
+      onResident={(id, resident) => { setResidentId(id); setResidentSnapshot(resident ?? null); setPage(0) }} /> :
+      <div className="field"><label htmlFor="history-household">Hộ gia đình</label><select id="history-household" value={householdId} disabled={busy} onChange={event => { setHouseholdId(event.target.value); setPage(0) }}>
+        <option value="">Tất cả hộ gia đình</option>{households.map(h => <option key={h.id} value={h.id}>{h.code} · {h.apartmentCode ?? h.apartmentId} · {h.status}</option>)}
+      </select></div>}
       <button disabled={busy} onClick={() => { setDirectoryVersion(value => value + 1); setResidentSnapshot(null); setResidentId(''); void loadOptions(); void loadMembers(); void loadHistory() }}>Tải lại dữ liệu biến động</button></div>
     <div>{editing && <section className="household-card"><h2>Ghi nhận biến động</h2><form onSubmit={submit} noValidate>
       <fieldset disabled={busy || memberLoading} className="change-fields"><legend>Thông tin biến động</legend>
