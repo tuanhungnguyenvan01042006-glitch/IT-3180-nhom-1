@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Làm rõ điều kiện ghi nhận biến động
+
+- Thông báo điều kiện trạng thái nhân khẩu khi chọn chuyển đến hoặc chuyển đi, kiểm tra trước khi xác nhận và xóa thông báo thành công cũ khi mở biểu mẫu mới.
+
 ## 2026-12-16 — Biểu đồ thống kê dân cư
 
 - Thể hiện giới tính và nhóm tuổi bằng biểu đồ vòng có số lượng, tỷ lệ và trạng thái rỗng. Biểu đồ biến động chỉ hiển thị ba loại đang sử dụng và tổng tương ứng.

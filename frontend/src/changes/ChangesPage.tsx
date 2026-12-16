@@ -115,6 +115,8 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
     if (!reason.trim() || reason.trim().length > 500) errors.reason = 'Nhập lý do, tối đa 500 ký tự.'
     if (type === 'ADD') Object.assign(errors, validateResidentDraft(personal))
     if (!['ADD', 'SPLIT'].includes(type) && !residentId) errors.residentId = 'Chọn nhân khẩu.'
+    if (residentId && type === 'MOVE_IN' && residentSnapshot?.status !== 'INACTIVE') errors.residentId = 'Chuyển đến chỉ áp dụng cho nhân khẩu đã ngừng cư trú. Hãy chọn nhân khẩu có trạng thái đã ngừng.'
+    if (residentId && type === 'MOVE_OUT' && residentSnapshot?.status !== 'ACTIVE') errors.residentId = 'Chuyển đi chỉ áp dụng cho nhân khẩu đang cư trú.'
     if (['MOVE_IN', 'TRANSFER'].includes(type) && !targetId) errors.targetId = 'Chọn hộ đích.'
     if (type === 'SPLIT') {
       if (!selectedIds.length || selectedIds.length >= members.length) errors.residentIds = 'Chỉ chọn một phần thành viên của hộ nguồn.'
@@ -154,7 +156,7 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
     {notice && <p className="success" role="status">{notice}</p>}{error && <p className="alert" role="alert">{error}</p>}
     {editing ? <div className="household-card"><ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy} lockHousehold
       onHousehold={id => { setHouseholdId(id); setSourceSnapshot(null); setResidentId(''); setResidentSnapshot(null); setSelectedIds([]); setSourceHead(''); setTargetHead(''); setRelationships({}); setPage(0) }}
-      onResident={(id, resident) => { setResidentId(id); setResidentSnapshot(resident ?? null); setPage(0) }} />
+      onResident={(id, resident) => { setResidentId(id); setResidentSnapshot(resident ?? null); setFields(current => { const next = { ...current }; delete next.residentId; return next }); setError(''); setPage(0) }} />
       <button disabled={busy} onClick={() => { setDirectoryVersion(value => value + 1); setResidentSnapshot(null); setResidentId(''); void loadOptions(); void loadMembers(); void loadHistory() }}>Tải lại dữ liệu biến động</button></div> :
       <section className="household-card change-filter-card" aria-labelledby="history-filter-title"><h2 id="history-filter-title">Bộ lọc lịch sử</h2><p>Danh sách tự cập nhật khi thay đổi điều kiện lọc.</p><div className="change-filter-grid">
       <div className="field"><label htmlFor="history-household">Hộ gia đình</label><select id="history-household" value={householdId} disabled={busy} onChange={event => { setHouseholdId(event.target.value); setPage(0) }}>
@@ -165,7 +167,10 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
       </div><div className="form-actions"><button type="button" disabled={busy} onClick={() => { setHouseholdId(''); setResidentId(''); setHistoryFilters({ type: '', fromDate: '', toDate: '' }); setPage(0) }}>Xóa bộ lọc lịch sử</button><button type="button" disabled={busy} onClick={() => { void loadOptions(); void loadHistory() }}>Tải lại dữ liệu</button></div></section>}
     <div>{editing && <section className="household-card"><h2>Ghi nhận biến động</h2><form onSubmit={submit} noValidate>
       <fieldset disabled={busy || memberLoading} className="change-fields"><legend>Thông tin biến động</legend>
-      <div className="field"><label htmlFor="change-type">Loại biến động</label><select id="change-type" value={type} onChange={event => { setType(event.target.value as ChangeType); setFields({}); setNotice('') }}>{selectableTypes.filter(key => !inactiveHousehold || key === 'MOVE_IN').map(key => <option key={key} value={key}>{labels[key]}</option>)}</select></div>
+      <div className="field"><label htmlFor="change-type">Loại biến động</label><select id="change-type" value={type} onChange={event => { setType(event.target.value as ChangeType); setFields({}); setNotice(''); setError('') }}>{selectableTypes.filter(key => !inactiveHousehold || key === 'MOVE_IN').map(key => <option key={key} value={key}>{labels[key]}</option>)}</select>
+        {type === 'MOVE_IN' && <p className="field-help">Chọn nhân khẩu đã ngừng cư trú ở phần Nhân khẩu phía trên để ghi nhận chuyển đến.</p>}
+        {type === 'MOVE_OUT' && <p className="field-help">Chọn nhân khẩu đang cư trú ở phần Nhân khẩu phía trên để ghi nhận chuyển đi.</p>}
+      </div>
       <p>Ngày hiệu lực: {businessToday()}</p>
       {type === 'ADD' && <>
         {([['fullName', 'Họ tên', 'text'], ['dateOfBirth', 'Ngày sinh', 'date'], ['identityNumber', 'CCCD (không bắt buộc)', 'text']] as const).map(([key, label, inputType]) => <div className="field" key={key}><label htmlFor={`change-${key}`}>{label}</label><input id={`change-${key}`} type={inputType} value={personal[key]} maxLength={key === 'identityNumber' ? 12 : 120} aria-invalid={!!fields[key]} aria-describedby={`change-${key}-error`} onChange={event => setPersonal({ ...personal, [key]: event.target.value })} /><p className="field-error" id={`change-${key}-error`}>{fields[key]}</p></div>)}
