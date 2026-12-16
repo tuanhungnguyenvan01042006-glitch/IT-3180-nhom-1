@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Nhóm điều hướng quản lý dân cư
+
+- Gom các trang hộ và nhân khẩu, tạm trú tạm vắng, biến động nhân khẩu và thống kê dân cư vào nhóm điều hướng có thể mở đóng.
+
 ## 2026-12-16 — Tự động hủy cư trú khi chuyển đi
 
 - Khi xác nhận chuyển đi, tự động hủy hồ sơ tạm trú hoặc tạm vắng đang hiệu lực và sắp diễn ra trong cùng giao dịch, giữ lịch sử và lý do hủy.
