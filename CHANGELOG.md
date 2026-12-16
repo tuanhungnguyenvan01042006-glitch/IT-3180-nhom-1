@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Họ tên trên hồ sơ cư trú
+
+- Hiển thị họ tên nhân khẩu trong danh sách cư trú, bộ lọc đang áp dụng và biểu mẫu đăng ký để dễ nhận diện.
+
 ## 2026-12-16 — Thu gọn lựa chọn biến động
 
 - Bỏ Chuyển đến khỏi bộ lọc lịch sử và biểu đồ thống kê. Các bản ghi cũ vẫn xuất hiện trong lịch sử khi chọn Tất cả.
