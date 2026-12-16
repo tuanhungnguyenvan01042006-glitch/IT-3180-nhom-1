@@ -4,7 +4,7 @@ import { householdApi, type Household, type Resident } from '../households/house
 export type ChangeType = 'ADD' | 'MOVE_IN' | 'MOVE_OUT' | 'TRANSFER' | 'HEAD_CHANGE' | 'SPLIT'
 export type ChangeState = { residentId: string; householdId: string; householdCode: string; apartmentId: string; headResidentId: string; status: string; relationship: string }
 export type Change = {
-  id: string; operationId: string; residentId: string; type: ChangeType; effectiveOn: string
+  id: string; operationId: string; residentId: string; residentName: string | null; type: ChangeType; effectiveOn: string
   fromHouseholdId: string | null; toHouseholdId: string | null; recordedBy: string; actorDisplayName: string
   recordedAt: string; reason: string; before: ChangeState | null; after: ChangeState
 }

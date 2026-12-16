@@ -317,7 +317,9 @@ public class ResidentChangeService {
             return cb.and(filters.toArray(Predicate[]::new));
         }, paging);
         var names = actors.displayNames(result.stream().map(ResidentChange::getRecordedBy).collect(Collectors.toSet()));
-        var values = result.stream().map(r -> new ChangeView(r.getId().toString(), r.getOperationId(), r.getResidentId().toString(),
+        var residentNames = residents.findAllById(result.stream().map(ResidentChange::getResidentId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(Resident::getId, Resident::getFullName));
+        var values = result.stream().map(r -> new ChangeView(r.getId().toString(), r.getOperationId(), r.getResidentId().toString(), residentNames.get(r.getResidentId()),
                 r.getType().name(), r.getEffectiveOn(), id(r.getFromHouseholdId()), id(r.getToHouseholdId()), r.getRecordedBy().toString(),
                 names.getOrDefault(r.getRecordedBy(), "Tài khoản"), r.getRecordedAt(), r.getReason(),
                 r.getBeforeState() == null ? null : json.readTree(r.getBeforeState()), json.readTree(r.getAfterState()))).toList();

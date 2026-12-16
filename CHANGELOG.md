@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Họ tên trong lịch sử biến động
+
+- Hiển thị họ tên hiện tại của nhân khẩu trong lịch sử biến động, bao gồm nhân khẩu đã chuyển đi. Giữ mã làm phương án dự phòng khi chưa có tên.
+
 ## 2026-12-16 — Làm rõ điều kiện ghi nhận biến động
 
 - Thông báo điều kiện trạng thái nhân khẩu khi chọn chuyển đến hoặc chuyển đi, kiểm tra trước khi xác nhận và xóa thông báo thành công cũ khi mở biểu mẫu mới.

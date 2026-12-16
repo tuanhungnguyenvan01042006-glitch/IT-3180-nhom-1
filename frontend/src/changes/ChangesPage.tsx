@@ -195,7 +195,7 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
       <h2>Lịch sử biến động · {data?.totalElements ?? 0}</h2>
       {historyError && <p className="alert" role="alert">{historyError} <button onClick={() => void loadHistory()}>Thử lại</button></p>}
       {loading ? <p role="status">Đang tải lịch sử…</p> : data?.items.length === 0 ? <p className="empty">Chưa có biến động phù hợp.</p> : <ol className="change-timeline">{data?.items.map(change => <li key={change.id}>
-        <h3>{labels[change.type]} · Nhân khẩu {change.residentId}</h3><p>{change.effectiveOn} · {change.actorDisplayName}</p><p>{change.reason}</p>
+        <h3>{labels[change.type]} · {change.residentName || `Nhân khẩu ${change.residentId}`}</h3><p>{change.effectiveOn} · {change.actorDisplayName}</p><p>{change.reason}</p>
         <details><summary>Thông tin trước và sau</summary><p>Trước: {stateText(change.before)}</p><p>Sau: {stateText(change.after)}</p><p>Ghi nhận: {new Date(change.recordedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</p></details>
       </li>)}</ol>}
       <nav className="pagination" aria-label="Phân trang biến động"><button disabled={busy || page === 0} onClick={() => setPage(page - 1)}>Trang trước</button><span>{page + 1} / {Math.max(1, data?.totalPages ?? 1)}</span><button disabled={busy || !data || page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Trang sau</button></nav>
