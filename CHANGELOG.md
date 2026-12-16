@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Biểu đồ thống kê dân cư
+
+- Thể hiện giới tính và nhóm tuổi bằng biểu đồ vòng có số lượng, tỷ lệ và trạng thái rỗng. Biểu đồ biến động chỉ hiển thị ba loại đang sử dụng và tổng tương ứng.
+
 ## 2026-12-16 — Bộ lọc lịch sử biến động
 
 - Gom hộ gia đình, loại biến động và khoảng ngày vào một khu vực lọc chung, có nút xóa điều kiện và tải lại dữ liệu. Danh sách tự cập nhật theo điều kiện đã chọn.
