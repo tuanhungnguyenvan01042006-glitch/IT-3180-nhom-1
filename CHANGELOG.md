@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Thu gọn lựa chọn biến động
+
+- Bỏ Chuyển đến khỏi bộ lọc lịch sử và biểu đồ thống kê. Các bản ghi cũ vẫn xuất hiện trong lịch sử khi chọn Tất cả.
+
 ## 2026-12-16 — Chuyển đi từ danh sách thành viên
 
 - Đưa thao tác chuyển đi vào từng nhân khẩu đang cư trú, có xác nhận và lý do. Bỏ lối ghi nhận biến động riêng trong chi tiết hộ và thao tác chuyển đến trên giao diện.

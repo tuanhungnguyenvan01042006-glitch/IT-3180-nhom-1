@@ -18,7 +18,7 @@ export type ResidentStatisticsReport = {
 }
 
 export function currentChangeTypes(items: ResidentStatisticsReport['changesByType']) {
-  return items.filter(item => ['ADD', 'MOVE_IN', 'MOVE_OUT'].includes(item.type))
+  return items.filter(item => ['ADD', 'MOVE_OUT'].includes(item.type))
 }
 
 export const residentStatisticsApi = {

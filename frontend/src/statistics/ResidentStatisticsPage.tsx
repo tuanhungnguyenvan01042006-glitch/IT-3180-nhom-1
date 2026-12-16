@@ -183,11 +183,11 @@ export default function ResidentStatisticsPage() {
         <div className="list-heading">
           <div>
             <h2>Biến động nhân khẩu</h2>
-            <p>{formatDate(applied.fromDate)} – {formatDate(applied.toDate)} · {totalChangeCount.toLocaleString('vi-VN')} lượt thuộc ba loại hiển thị</p>
+            <p>{formatDate(applied.fromDate)} – {formatDate(applied.toDate)} · {totalChangeCount.toLocaleString('vi-VN')} lượt thuộc hai loại hiển thị</p>
           </div>
         </div>
         {loading ? <p className="resident-statistics-state" role="status">Đang tải số liệu biến động...</p>
-          : totalChangeCount === 0 ? <p className="resident-statistics-state">Không có biến động thuộc ba loại hiển thị trong khoảng thời gian đã chọn.</p>
+          : totalChangeCount === 0 ? <p className="resident-statistics-state">Không có biến động thuộc hai loại hiển thị trong khoảng thời gian đã chọn.</p>
             : <div className="resident-statistics-bars" role="list" aria-label="Biến động nhân khẩu theo loại">
               {displayedChanges.map(item => <div className="resident-statistics-bar-row" key={item.type} role="listitem">
                 <span className="resident-statistics-bar-label">{item.label}</span>

@@ -19,8 +19,8 @@ test('history and household workspace present their respective actions', async (
     assert.doesNotMatch(history, /id="change-type"/)
     assert.match(history, /id="history-household"/)
     assert.doesNotMatch(history, /id="scope-resident"/)
-    for (const key of ['ADD', 'MOVE_IN', 'MOVE_OUT']) assert.match(history, new RegExp(`<option value="${key}"`))
-    for (const key of ['TRANSFER', 'HEAD_CHANGE', 'SPLIT']) assert.doesNotMatch(history, new RegExp(`<option value="${key}"`))
+    for (const key of ['ADD', 'MOVE_OUT']) assert.match(history, new RegExp(`<option value="${key}"`))
+    for (const key of ['MOVE_IN', 'TRANSFER', 'HEAD_CHANGE', 'SPLIT']) assert.doesNotMatch(history, new RegExp(`<option value="${key}"`))
 
     const editor = renderToStaticMarkup(React.createElement(ChangesPage, { editHouseholdId: '1' }))
     assert.match(editor, /Ghi nhận biến động/)

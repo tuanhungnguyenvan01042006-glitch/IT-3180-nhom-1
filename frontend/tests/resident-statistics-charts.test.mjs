@@ -19,6 +19,6 @@ test('resident charts show counts, percentages, empty state and only current mov
     assert.match(empty, /Chưa có cư dân phù hợp/)
     assert.doesNotMatch(empty, /NaN|conic-gradient/)
     const changes = ['ADD', 'MOVE_IN', 'MOVE_OUT', 'TRANSFER', 'HEAD_CHANGE', 'SPLIT'].map(type => ({ type, label: type, count: 1 }))
-    assert.deepEqual(currentChangeTypes(changes).map(item => item.type), ['ADD', 'MOVE_IN', 'MOVE_OUT'])
+    assert.deepEqual(currentChangeTypes(changes).map(item => item.type), ['ADD', 'MOVE_OUT'])
   } finally { await server.close() }
 })
