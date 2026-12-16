@@ -124,7 +124,11 @@ public class ResidentChangeService {
         if (resident != null) {
             if (from.getHeadResidentId() != null && from.getHeadResidentId().equals(resident.getId()))
                 throw conflict("HEAD_REQUIRED", "Cần đổi chủ hộ trước khi chuyển chủ hộ hiện tại.");
-            unfinished(resident);
+            if (c.type() == ResidentChange.Type.MOVE_OUT) {
+                var now = clock.instant();
+                records.findUnfinishedForUpdate(resident.getId(), LocalDate.now(clock))
+                        .forEach(record -> record.cancel(now, "Tự động hủy do nhân khẩu chuyển đi."));
+            } else unfinished(resident);
         }
         switch (c.type()) {
             case ADD -> {

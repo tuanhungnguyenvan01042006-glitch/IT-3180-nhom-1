@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Tự động hủy cư trú khi chuyển đi
+
+- Khi xác nhận chuyển đi, tự động hủy hồ sơ tạm trú hoặc tạm vắng đang hiệu lực và sắp diễn ra trong cùng giao dịch, giữ lịch sử và lý do hủy.
+
 ## 2026-12-16 — Họ tên trên hồ sơ cư trú
 
 - Hiển thị họ tên nhân khẩu trong danh sách cư trú, bộ lọc đang áp dụng và biểu mẫu đăng ký để dễ nhận diện.
