@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-16 — Bộ lọc lịch sử biến động
+
+- Gom hộ gia đình, loại biến động và khoảng ngày vào một khu vực lọc chung, có nút xóa điều kiện và tải lại dữ liệu. Danh sách tự cập nhật theo điều kiện đã chọn.
+
 ## 2026-12-16 — Tra cứu lịch sử theo hộ
 
 - Bỏ bộ lọc nhân khẩu trên trang lịch sử biến động. Chọn hộ sẽ hiển thị lịch sử liên quan đến hộ đó, bao gồm nhân khẩu đã chuyển đi; biểu mẫu ghi nhận vẫn cho phép chọn nhân khẩu.

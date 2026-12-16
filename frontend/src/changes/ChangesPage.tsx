@@ -152,13 +152,17 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
   return <section className={editing ? 'changes-editor' : 'households'} aria-label={editing ? 'Ghi nhận biến động' : undefined}>
     {!editing && <><h1>Biến động nhân khẩu</h1><p>Tra cứu lịch sử thay đổi nhân khẩu và người thực hiện.</p></>}
     {notice && <p className="success" role="status">{notice}</p>}{error && <p className="alert" role="alert">{error}</p>}
-    <div className="household-card">{editing ? <ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy} lockHousehold
+    {editing ? <div className="household-card"><ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy} lockHousehold
       onHousehold={id => { setHouseholdId(id); setSourceSnapshot(null); setResidentId(''); setResidentSnapshot(null); setSelectedIds([]); setSourceHead(''); setTargetHead(''); setRelationships({}); setPage(0) }}
-      onResident={(id, resident) => { setResidentId(id); setResidentSnapshot(resident ?? null); setPage(0) }} /> :
+      onResident={(id, resident) => { setResidentId(id); setResidentSnapshot(resident ?? null); setPage(0) }} />
+      <button disabled={busy} onClick={() => { setDirectoryVersion(value => value + 1); setResidentSnapshot(null); setResidentId(''); void loadOptions(); void loadMembers(); void loadHistory() }}>Tải lại dữ liệu biến động</button></div> :
+      <section className="household-card change-filter-card" aria-labelledby="history-filter-title"><h2 id="history-filter-title">Bộ lọc lịch sử</h2><p>Danh sách tự cập nhật khi thay đổi điều kiện lọc.</p><div className="change-filter-grid">
       <div className="field"><label htmlFor="history-household">Hộ gia đình</label><select id="history-household" value={householdId} disabled={busy} onChange={event => { setHouseholdId(event.target.value); setPage(0) }}>
         <option value="">Tất cả hộ gia đình</option>{households.map(h => <option key={h.id} value={h.id}>{h.code} · {h.apartmentCode ?? h.apartmentId} · {h.status}</option>)}
-      </select></div>}
-      <button disabled={busy} onClick={() => { setDirectoryVersion(value => value + 1); setResidentSnapshot(null); setResidentId(''); void loadOptions(); void loadMembers(); void loadHistory() }}>Tải lại dữ liệu biến động</button></div>
+      </select></div>
+      <div className="field"><label htmlFor="history-type">Loại biến động</label><select id="history-type" value={historyFilters.type} disabled={busy} onChange={event => { setHistoryFilters({ ...historyFilters, type: event.target.value }); setPage(0) }}><option value="">Tất cả</option>{selectableTypes.map(key => <option key={key} value={key}>{labels[key]}</option>)}</select></div>
+      {([['fromDate', 'Từ ngày'], ['toDate', 'Đến ngày']] as const).map(([key, label]) => <div className="field" key={key}><label htmlFor={`history-${key}`}>{label}</label><input id={`history-${key}`} type="date" disabled={busy} value={historyFilters[key]} onChange={event => { setHistoryFilters({ ...historyFilters, [key]: event.target.value }); setPage(0) }} /></div>)}
+      </div><div className="form-actions"><button type="button" disabled={busy} onClick={() => { setHouseholdId(''); setResidentId(''); setHistoryFilters({ type: '', fromDate: '', toDate: '' }); setPage(0) }}>Xóa bộ lọc lịch sử</button><button type="button" disabled={busy} onClick={() => { void loadOptions(); void loadHistory() }}>Tải lại dữ liệu</button></div></section>}
     <div>{editing && <section className="household-card"><h2>Ghi nhận biến động</h2><form onSubmit={submit} noValidate>
       <fieldset disabled={busy || memberLoading} className="change-fields"><legend>Thông tin biến động</legend>
       <div className="field"><label htmlFor="change-type">Loại biến động</label><select id="change-type" value={type} onChange={event => { setType(event.target.value as ChangeType); setFields({}); setNotice('') }}>{selectableTypes.filter(key => !inactiveHousehold || key === 'MOVE_IN').map(key => <option key={key} value={key}>{labels[key]}</option>)}</select></div>
@@ -184,9 +188,6 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
       </fieldset>
     </form>{confirming && <ActionDialog title={`Xác nhận ${labels[type].toLowerCase()}?`} busy={busy} onClose={() => setConfirming(false)}><p>Biến động có hiệu lực hôm nay và được lưu vào lịch sử.</p><div className="form-actions"><button type="button" data-cancel onClick={() => setConfirming(false)}>Quay lại</button><button type="button" className="primary" onClick={() => { void submit({ preventDefault() {} } as FormEvent) }}>Xác nhận</button></div></ActionDialog>}</section>}{!editing && <section className="household-card" aria-label="Lịch sử biến động" aria-busy={loading}>
       <h2>Lịch sử biến động · {data?.totalElements ?? 0}</h2>
-      <div className="field"><label htmlFor="history-type">Lọc loại biến động</label><select id="history-type" value={historyFilters.type} onChange={event => { setHistoryFilters({ ...historyFilters, type: event.target.value }); setPage(0) }}><option value="">Tất cả</option>{selectableTypes.map(key => <option key={key} value={key}>{labels[key]}</option>)}</select></div>
-      {([['fromDate', 'Từ ngày'], ['toDate', 'Đến ngày']] as const).map(([key, label]) => <div className="field" key={key}><label htmlFor={`history-${key}`}>{label}</label><input id={`history-${key}`} type="date" value={historyFilters[key]} onChange={event => { setHistoryFilters({ ...historyFilters, [key]: event.target.value }); setPage(0) }} /></div>)}
-      <button disabled={busy} onClick={() => { setHouseholdId(''); setResidentId(''); setHistoryFilters({ type: '', fromDate: '', toDate: '' }); setPage(0) }}>Xóa bộ lọc lịch sử</button>
       {historyError && <p className="alert" role="alert">{historyError} <button onClick={() => void loadHistory()}>Thử lại</button></p>}
       {loading ? <p role="status">Đang tải lịch sử…</p> : data?.items.length === 0 ? <p className="empty">Chưa có biến động phù hợp.</p> : <ol className="change-timeline">{data?.items.map(change => <li key={change.id}>
         <h3>{labels[change.type]} · Nhân khẩu {change.residentId}</h3><p>{change.effectiveOn} · {change.actorDisplayName}</p><p>{change.reason}</p>
