@@ -40,5 +40,13 @@ class FeeBrowserTests {
         var process=pb.start();
         try { assertTrue(process.waitFor(90,TimeUnit.SECONDS),"Browser test timeout"); assertEquals(0,process.exitValue(),Files.readString(log)); }
         finally { if(process.isAlive()) process.destroyForcibly(); }
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM payments p JOIN household_fees hf ON hf.id=p.household_fee_id
+                WHERE hf.household_id=? AND p.status='CANCELLED' AND p.amount=0 AND p.original_amount=50000.25
+                """, Integer.class, household));
+        assertEquals(java.util.Set.of("ADJUST", "CANCEL"), java.util.Set.copyOf(jdbc.queryForList("""
+                SELECT pa.action FROM payment_adjustments pa JOIN payments p ON p.id=pa.payment_id
+                JOIN household_fees hf ON hf.id=p.household_fee_id WHERE hf.household_id=?
+                """, String.class, household)));
     }
 }

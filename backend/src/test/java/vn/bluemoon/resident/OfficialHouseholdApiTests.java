@@ -19,8 +19,8 @@ import static vn.bluemoon.resident.ApartmentTestSupport.send;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:h2:mem:officialhousehold;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
+    "spring.datasource.url=${OFFICIAL_HOUSEHOLD_DB_URL:jdbc:h2:mem:officialhousehold;MODE=MySQL;DB_CLOSE_DELAY=-1}",
+    "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}", "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
     "spring.flyway.locations=classpath:db/migration,classpath:db/apartments",
     "bluemoon.apartments.data-enabled=true", "bluemoon.apartments.api-enabled=true"
 })
@@ -33,7 +33,7 @@ class OfficialHouseholdApiTests {
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test void createsHeadAndRejectsDuplicateOrMissingHead() throws Exception {
-        Apartment apartment = apartments.saveAndFlush(new Apartment("OFFICIAL", null, (short) 6, new BigDecimal("75")));
+        Apartment apartment = apartments.saveAndFlush(new Apartment("OFFICIAL", "OFFICIAL", (short) 6, new BigDecimal("75")));
         String base = "\"apartmentId\":\"" + apartment.getId() + "\"";
         assertEquals(400, send(port, "POST", "/api/households", "{" + base + "}", "write").statusCode());
         String withoutId = "\"head\":{\"fullName\":\"Chu ho\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"OTHER\"}";

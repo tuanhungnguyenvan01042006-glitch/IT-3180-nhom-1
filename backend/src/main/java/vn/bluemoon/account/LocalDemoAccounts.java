@@ -11,7 +11,7 @@ import javax.sql.DataSource;
 
 /** Explicit opt-in for disposable local databases only. */
 @Configuration
-@Profile("local-demo")
+@Profile("local-demo & !production")
 class LocalDemoAccounts {
     @Bean
     ApplicationRunner createLocalDemoAccounts(JdbcTemplate jdbc, DataSource dataSource, TransactionTemplate transactions) {

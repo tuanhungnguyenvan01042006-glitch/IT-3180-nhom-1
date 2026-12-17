@@ -4,6 +4,13 @@ $taskContainer = 'bluemoon-us05-' + [guid]::NewGuid().ToString('N').Substring(0,
 $taskPassword = [guid]::NewGuid().ToString('N')
 $taskRootPassword = [guid]::NewGuid().ToString('N')
 $taskVariables = @('TEST_DB_URL','TEST_DB_USERNAME','TEST_DB_PASSWORD','APARTMENTS_TEST_DB_URL','APARTMENTS_TEST_DB_USERNAME','APARTMENTS_TEST_DB_PASSWORD','APARTMENTS_SCHEMA_DB_URL','ACCOUNT_V2_MIGRATION_DB_URL','ACCOUNT_BASELINE_MIGRATION_DB_URL','FEE_TEST_DB_URL','FEE_TEST_DB_USER','FEE_TEST_DB_PASSWORD','FEE_BROWSER_DB_URL','FEE_BROWSER_DB_USER','FEE_BROWSER_DB_PASSWORD','FEE_MIGRATION_DB_URL','FEE_MIGRATION_DB_USER','FEE_MIGRATION_DB_PASSWORD')
+$taskExtraDatabases = @{
+    ROLE_UPGRADE_DB_URL = 'role_upgrade_test'
+    APARTMENT_GUARD_DB_URL = 'apartment_guard_test'
+    REPORTING_MIGRATION_DB_URL = 'reporting_migration_test'
+    OFFICIAL_HOUSEHOLD_DB_URL = 'official_household_test'
+}
+$taskVariables += @($taskExtraDatabases.Keys)
 $taskPrevious = @{}
 foreach ($name in $taskVariables) { $taskPrevious[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
 $taskExit = 1
@@ -26,6 +33,12 @@ try {
     'CREATE DATABASE fee_test; CREATE DATABASE fee_browser_test; CREATE DATABASE fee_migration_test; GRANT ALL ON fee_test.* TO us05; GRANT ALL ON fee_browser_test.* TO us05; GRANT ALL ON fee_migration_test.* TO us05; CREATE DATABASE baseline_test; CREATE DATABASE schema_test; CREATE DATABASE account_v2_test; CREATE DATABASE account_baseline_test; GRANT ALL ON baseline_test.* TO us05; GRANT ALL ON schema_test.* TO us05; GRANT ALL ON account_v2_test.* TO us05; GRANT ALL ON account_baseline_test.* TO us05;' | docker exec -i $taskContainer sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql --user=root --batch'
     if ($LASTEXITCODE -ne 0) { throw 'Cannot create isolated test databases.' }
     $taskPort = (docker port $taskContainer 3306/tcp).Trim().Split(':')[-1]
+    foreach ($taskVariable in $taskExtraDatabases.Keys) {
+        $taskDatabase = $taskExtraDatabases[$taskVariable]
+        "CREATE DATABASE $taskDatabase; GRANT ALL ON $taskDatabase.* TO us05;" | docker exec -i $taskContainer sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql --user=root --batch'
+        if ($LASTEXITCODE -ne 0) { throw "Cannot create isolated test database $taskDatabase." }
+        [Environment]::SetEnvironmentVariable($taskVariable, "jdbc:mysql://127.0.0.1:$taskPort/$taskDatabase", 'Process')
+    }
     $env:TEST_DB_URL = "jdbc:mysql://127.0.0.1:$taskPort/baseline_test"
     $env:APARTMENTS_TEST_DB_URL = "jdbc:mysql://127.0.0.1:$taskPort/apartments_test"
     $env:APARTMENTS_SCHEMA_DB_URL = "jdbc:mysql://127.0.0.1:$taskPort/schema_test"

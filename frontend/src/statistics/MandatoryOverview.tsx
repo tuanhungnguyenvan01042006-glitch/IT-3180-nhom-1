@@ -3,6 +3,7 @@ import WorkspaceDialog from '../components/WorkspaceDialog'
 import { formatVnd } from '../payments/paymentApi'
 import { feeStatisticsApi, type FeeStatisticsItem } from './feeStatisticsApi'
 import { householdStatisticsApi, type HouseholdStatisticsReport } from './householdStatisticsApi'
+import { downloadExcel } from './exportReportApi'
 import './unifiedStatistics.css'
 import './mandatoryOverview.css'
 
@@ -52,6 +53,8 @@ export default function MandatoryOverview() {
   const [yearMode, setYearMode] = useState(false)
   const [data, setData] = useState<{ fees: FeeStatisticsItem[]; households: HouseholdStatisticsReport[] } | null>(null)
   const [error, setError] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
   const [group, setGroup] = useState<Group | null>(null)
   const [selectedType, setSelectedType] = useState('')
   useEffect(() => {
@@ -69,6 +72,8 @@ export default function MandatoryOverview() {
   const fees = data?.fees.filter(fee => fee.periodMonth?.startsWith(yearMode ? month.slice(0, 4) : month)) ?? []
   const availableTypes = new Map(fees.map(fee => [fee.feeTypeId, fee.feeTypeName]))
   const activeType = availableTypes.has(selectedType) ? selectedType : (availableTypes.keys().next().value ?? '')
+  const exportPeriods = [...new Set(fees.filter(fee => fee.feeTypeId === activeType).map(fee => fee.collectionPeriodId))]
+  const exportable = !yearMode && Boolean(activeType) && exportPeriods.length === 1
   const activeName = availableTypes.get(activeType)
   const feeIds = new Set(fees.filter(fee => fee.feeTypeId === activeType).map(fee => fee.feeId))
   const grouped: Record<Group, HouseholdStatisticsReport[]> = { paid: [], partial: [], unpaid: [] }
@@ -95,12 +100,44 @@ export default function MandatoryOverview() {
   function changePeriod(nextMonth: string, nextYearMode: boolean) {
     const nextFees = data?.fees.filter(fee => fee.periodMonth?.startsWith(nextYearMode ? nextMonth.slice(0, 4) : nextMonth)) ?? []
     setSelectedType(nextFees.some(fee => fee.feeTypeId === activeType) ? activeType : (nextFees[0]?.feeTypeId ?? ''))
+    setExportError('')
     setMonth(nextMonth)
     setYearMode(nextYearMode)
     setGroup(null)
   }
+  async function exportDebt() {
+    if (!exportable) {
+      setExportError(yearMode
+        ? 'Hãy chuyển sang xem theo tháng để xuất đúng một kỳ thu.'
+        : 'Chọn tháng có khoản thu đã phát hành để xuất công nợ.')
+      return
+    }
+    setExporting(true)
+    setExportError('')
+    const query = new URLSearchParams({ mandatory: 'true', feeTypeId: activeType, collectionPeriodId: exportPeriods[0] })
+    try {
+      await downloadExcel(`/api/statistics/reports/debts.xlsx?${query}`, 'blue-moon-cong-no.xlsx')
+    } catch (cause) {
+      setExportError(cause instanceof Error ? cause.message : 'Không thể xuất báo cáo công nợ.')
+    } finally {
+      setExporting(false)
+    }
+  }
+  const exportHint = yearMode
+    ? 'API Excel hiện hỗ trợ xuất theo một kỳ thu; chuyển sang chế độ tháng.'
+    : exportable
+      ? `Xuất công nợ ${activeName} của ${periodLabel}.`
+      : 'Chọn tháng có khoản thu đã phát hành để xuất công nợ.'
   return <section className="unified-statistics">
-    <header className="page-heading"><div><h1>Thống kê thu phí bắt buộc</h1><p>Theo dõi kết quả thu phí bắt buộc theo kỳ.</p></div></header>
+    <header className="page-heading"><div><h1>Thống kê thu phí bắt buộc</h1><p>Theo dõi kết quả thu phí bắt buộc theo kỳ.</p></div>
+      <div className="overview-export">
+        <button className="secondary-button" type="button" disabled={!exportable || exporting} aria-describedby="overview-export-hint" onClick={() => void exportDebt()}>
+          {exporting ? 'Đang xuất…' : 'Xuất công nợ Excel'}
+        </button>
+        <p id="overview-export-hint">{exportHint}</p>
+      </div>
+    </header>
+    {exportError && <p className="form-error" role="alert">{exportError}</p>}
     <section className="form-card unified-card"><div className="unified-filter-grid">
       <label className="field">{yearMode ? 'Năm' : 'Tháng'}{yearMode ? <input type="number" min="1900" max="9999" value={month.slice(0, 4)} onChange={event => changePeriod(`${event.target.value}-${month.slice(5)}`, yearMode)} /> : <input type="month" value={month} onChange={event => changePeriod(event.target.value, yearMode)} />}</label>
       <button className="primary-button overview-period-button" type="button" onClick={() => changePeriod(month, !yearMode)}>{yearMode ? 'Thống kê theo tháng' : 'Thống kê theo năm'}</button>
@@ -110,7 +147,7 @@ export default function MandatoryOverview() {
     {data && <><section className="form-card unified-card"><h2>Tổng quan thu phí</h2><p>{yearMode ? `Năm ${month.slice(0, 4)}` : `Tháng ${month.slice(5)}/${month.slice(0, 4)}`} · Các khoản đã phát hành</p>
       <dl className="unified-metrics"><div><dt>Tổng phải thu bắt buộc</dt><dd>{formatVnd(money(due))}</dd></div><div className="unified-received"><dt>Tổng đã thu bắt buộc</dt><dd>{formatVnd(money(paid))}</dd></div><div className="unified-unpaid"><dt>Tổng còn phải thu</dt><dd>{formatVnd(money(remaining))}</dd></div><div><dt>Tỷ lệ thu phí</dt><dd>{ratio(paid, due)}%</dd></div></dl>
       {yearMode ? <AnnualChart fees={fees} year={month.slice(0, 4)} /> : <div className="overview-status"><h2>Trạng thái thanh toán của các hộ</h2>
-        {activeName ? <><label className="field overview-type">Loại phí<select value={activeType} onChange={event => { setSelectedType(event.target.value); setGroup(null) }}>{[...availableTypes].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+        {activeName ? <>        <label className="field overview-type">Loại phí<select value={activeType} onChange={event => { setSelectedType(event.target.value); setExportError(''); setGroup(null) }}>{[...availableTypes].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
           <p>{activeName} · {periodLabel}. Mỗi hộ được tính một lần theo tổng các khoản thuộc loại phí này.</p>
           <div className="overview-chart"><div className="overview-donut" style={{ background: count ? `conic-gradient(#16a05a 0 ${paidAngle}%, #eab308 ${paidAngle}% ${partialAngle}%, #dc2626 ${partialAngle}% 100%)` : '#e2e8f0' }}><div><strong>{count}</strong><span>Hộ gia đình</span></div></div><div className="overview-legend">{(['paid', 'partial', 'unpaid'] as Group[]).map(key => <button type="button" key={key} className="overview-group" onClick={() => setGroup(key)}><span className={`overview-dot ${key}`} />{labels[key]} <strong>{grouped[key].length}</strong></button>)}</div></div></> : <p>Không có loại phí đã phát hành trong kỳ này.</p>}
       </div>}

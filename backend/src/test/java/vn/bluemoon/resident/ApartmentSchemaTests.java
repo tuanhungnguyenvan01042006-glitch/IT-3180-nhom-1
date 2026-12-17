@@ -43,17 +43,23 @@ class ApartmentSchemaTests {
         }
         assertEquals(1, Flyway.configure().dataSource(pool).locations(locations).target("9").load().migrate().migrationsExecuted);
         assertEquals(4, Flyway.configure().dataSource(pool).locations(locations).target("13").load().migrate().migrationsExecuted);
+        assertEquals(6, Flyway.configure().dataSource(pool).locations(locations).target("19").load().migrate().migrationsExecuted);
         var flyway = Flyway.configure().dataSource(pool).locations(locations).load();
-        assertEquals(6, flyway.migrate().migrationsExecuted);
+        assertEquals(1, flyway.migrate().migrationsExecuted);
+        assertEquals("20", flyway.info().current().getVersion().getVersion());
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted);
         try (var c = DriverManager.getConnection(url,user,password); var s = c.createStatement()) {
             try (var rs = s.executeQuery("SELECT r.full_name,rr.end_date FROM residents r JOIN residence_records rr ON rr.resident_id=r.id WHERE identity_number='000000000099'")) {
                 assertTrue(rs.next()); assertEquals("Pre V8 resident", rs.getString(1)); assertNull(rs.getDate(2));
             }
-            try (var rs = s.executeQuery("SELECT status,password_hash,auth_version,phone_number FROM users WHERE username='upgrade_account'")) {
+            try (var rs = s.executeQuery("""
+                    SELECT status,password_hash,auth_version,phone_number,login_attempt_count,login_window_expires_at
+                    FROM users WHERE username='upgrade_account'
+                    """)) {
                 assertTrue(rs.next()); assertEquals("PENDING",rs.getString(1));
                 assertEquals("preserved-hash",rs.getString(2)); assertEquals(0,rs.getLong(3)); assertNull(rs.getString(4));
+                assertEquals(0, rs.getInt(5)); assertNull(rs.getTimestamp(6));
             }
             try (var rs = s.executeQuery("SELECT area FROM apartments WHERE code='UPGRADE-APARTMENT'")) {
                 assertTrue(rs.next()); assertEquals(new java.math.BigDecimal("75.50"),rs.getBigDecimal(1));

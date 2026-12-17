@@ -30,7 +30,7 @@ Trong PowerShell tại thư mục gốc:
 .\scripts\Start-BackendLocal.ps1 -Demo
 ```
 
-Giữ cửa sổ này mở. Script đọc tài khoản MySQL từ `.env`, chạy backend cổng 8080 với profile `apartments,local-demo`. Flyway tạo schema và các migration V1–V19 trên database mới. Chỉ khi bảng người dùng trống, hệ thống tự tạo cả hai tài khoản demo trong một transaction. Lần chạy sau giữ nguyên tài khoản, mật khẩu và dữ liệu đã có; nếu database đã có người dùng thì không tự thêm tài khoản demo. Không chạy profile demo với database khác; ứng dụng chỉ chấp nhận MySQL loopback có tên `bluemoon_demo`.
+Giữ cửa sổ này mở. Script đọc tài khoản MySQL từ `.env`, chạy backend cổng 8080 với profile `apartments,local-demo`. Flyway tạo schema và các migration V1–V20 trên database mới. Hai tài khoản demo hiện có chỉ dùng với database thử nghiệm có thể bỏ sau khi dùng, trên MySQL loopback có tên `bluemoon_demo`. Bootstrap tạo cả hai trong một transaction khi bảng người dùng trống và giữ dữ liệu giữa các lần khởi động của cùng lần dùng thử. Profile `production` vô hiệu hóa bootstrap kể cả khi `local-demo` được bật cùng lúc.
 
 ## 4. Khởi động frontend
 
