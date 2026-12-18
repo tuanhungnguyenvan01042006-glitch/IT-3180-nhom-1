@@ -56,4 +56,20 @@ class ApartmentBrowserTests {
             assertEquals(0, process.exitValue(), Files.readString(log));
         } finally { if (process.isAlive()) process.destroyForcibly(); }
     }
+
+    @Test void browserStoredAndReflectedXssRemainInert() throws Exception {
+        Path log = Path.of("target/xss-browser/browser.log");
+        Files.createDirectories(log.getParent());
+        var processBuilder = new ProcessBuilder("node", "../frontend/tests/browser-smoke.mjs", "http://127.0.0.1:" + port,
+                System.getenv("APARTMENTS_UI_DIST"), log.getParent().toAbsolutePath().toString())
+                .redirectErrorStream(true).redirectOutput(log.toFile());
+        processBuilder.environment().put("BLUEMOON_BROWSER_ACCOUNTS", JsonMapper.builder().build()
+                .writeValueAsString(Map.of("manager", account("MANAGER", "ACTIVE"))));
+        processBuilder.environment().put("BLUEMOON_XSS_ONLY", "true");
+        var process = processBuilder.start();
+        try {
+            assertTrue(process.waitFor(120, TimeUnit.SECONDS), "Browser XSS test timeout");
+            assertEquals(0, process.exitValue(), Files.readString(log));
+        } finally { if (process.isAlive()) process.destroyForcibly(); }
+    }
 }

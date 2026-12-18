@@ -1,7 +1,9 @@
 package vn.bluemoon.resident;
 
 import java.net.http.HttpClient;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,6 +13,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.json.JsonMapper;
+import vn.bluemoon.resident.entity.Apartment;
+import vn.bluemoon.resident.entity.Household;
+import vn.bluemoon.resident.entity.Resident;
+import vn.bluemoon.resident.repository.ApartmentRepository;
+import vn.bluemoon.resident.repository.HouseholdRepository;
+import vn.bluemoon.resident.repository.ResidentRepository;
 import static org.junit.jupiter.api.Assertions.*;
 import static vn.bluemoon.resident.ApartmentTestSupport.*;
 
@@ -25,6 +33,9 @@ import static vn.bluemoon.resident.ApartmentTestSupport.*;
 class ResidentSecurityIntegrationTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired ApartmentRepository apartments;
+    @Autowired HouseholdRepository households;
+    @Autowired ResidentRepository residents;
     private final JsonMapper json = JsonMapper.builder().build();
 
     @Test void realRolesProtectEveryResidentRouteBeforeBindingAndLeaveDataUnchanged() throws Exception {
@@ -32,7 +43,40 @@ class ResidentSecurityIntegrationTests {
         var admin = account(port, "ACTIVE", "ADMIN");
         var viewer = account(port, "ACTIVE", "VIEWER");
         var anonymous = client();
-        long before = jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Long.class);
+        String suffix = UUID.randomUUID().toString().replace("-", "");
+        var apartment = apartments.saveAndFlush(new Apartment("SEC-" + suffix.substring(0, 8), null, (short) 6,
+                new java.math.BigDecimal("75.50")));
+        var household = households.saveAndFlush(new Household("SH" + suffix.substring(0, 8), apartment.getId(), null));
+        var resident = residents.saveAndFlush(new Resident(household.getId(), "Security Resident",
+                LocalDate.of(1990, 1, 1), Resident.Gender.OTHER, null, Resident.Relationship.OTHER));
+        String residentPath = "/api/residents/" + resident.getId();
+        var residentBeforeDeniedMutation = jdbc.queryForMap(
+                "SELECT full_name, household_id, relationship, status, version FROM residents WHERE id = ?",
+                resident.getId());
+        var householdBeforeDeniedMutation = jdbc.queryForMap(
+                "SELECT status, head_resident_id, version FROM households WHERE id = ?", household.getId());
+        String residentUpdate = "{\"fullName\":\"Unauthorized Change\",\"dateOfBirth\":\"1990-01-01\","
+                + "\"gender\":\"OTHER\",\"version\":0}";
+        String activateHousehold = "{\"headResidentId\":\"" + resident.getId()
+                + "\",\"startedOn\":\"2026-01-01\",\"version\":0}";
+        assertEquals(403, request(viewer, port, "PUT", residentPath, residentUpdate, true).statusCode());
+        assertEquals(401, request(anonymous, port, "PUT", residentPath, residentUpdate, true).statusCode());
+        assertEquals(403, request(viewer, port, "DELETE", residentPath + "?expectedVersion=0", null, true).statusCode());
+        assertEquals(401, request(anonymous, port, "DELETE", residentPath + "?expectedVersion=0", null, true).statusCode());
+        assertEquals(403, request(viewer, port, "POST", "/api/households/" + household.getId() + "/activate",
+                activateHousehold, true).statusCode());
+        assertEquals(residentBeforeDeniedMutation, jdbc.queryForMap(
+                "SELECT full_name, household_id, relationship, status, version FROM residents WHERE id = ?",
+                resident.getId()));
+        assertEquals(householdBeforeDeniedMutation, jdbc.queryForMap(
+                "SELECT status, head_resident_id, version FROM households WHERE id = ?", household.getId()));
+
+        var tableCountsBefore = List.of(
+                jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM households", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM residents", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM residence_records", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM resident_changes", Long.class));
         for (String root : List.of("/api/apartments", "/api/households", "/api/residents")) {
             String list = root.equals("/api/residents") ? root + "?householdId=9223372036854775807" : root;
             for (HttpClient allowed : List.of(manager, admin)) {
@@ -50,7 +94,13 @@ class ResidentSecurityIntegrationTests {
             }
         }
         assertEquals(403, request(viewer, port, "POST", "/api/households/1/activate", "{", true).statusCode());
-        assertEquals(before, jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Long.class));
+        var tableCountsAfter = List.of(
+                jdbc.queryForObject("SELECT COUNT(*) FROM apartments", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM households", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM residents", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM residence_records", Long.class),
+                jdbc.queryForObject("SELECT COUNT(*) FROM resident_changes", Long.class));
+        assertEquals(tableCountsBefore, tableCountsAfter);
     }
 
     @Test void lockedPendingRoleRevocationAndLogoutCannotReuseResidentAccess() throws Exception {

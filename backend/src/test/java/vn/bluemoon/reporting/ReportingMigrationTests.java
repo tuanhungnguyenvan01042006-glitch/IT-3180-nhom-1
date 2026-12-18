@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ReportingMigrationTests {
     @Test void upgradesVersion18PreservingPaymentHistoryAndEnforcingSourceConstraints() {
-        String url=System.getenv().getOrDefault("APARTMENTS_SCHEMA_DB_URL","jdbc:h2:mem:report_upgrade;MODE=MySQL;DB_CLOSE_DELAY=-1");
+        String url=System.getenv().getOrDefault("REPORTING_MIGRATION_DB_URL","jdbc:h2:mem:report_upgrade;MODE=MySQL;DB_CLOSE_DELAY=-1");
         var ds=new SingleConnectionDataSource(url,System.getenv().getOrDefault("APARTMENTS_TEST_DB_USERNAME","sa"),
                 System.getenv().getOrDefault("APARTMENTS_TEST_DB_PASSWORD",""),true);
         try {

@@ -1,5 +1,10 @@
 # Quyết định dự án
 
+## Bảo vệ đăng nhập và cấu hình HTTPS — 2026-12-17
+
+- Tối đa năm lần thử mỗi cửa sổ 15 phút. Tài khoản đã đăng ký dùng bộ đếm trên hàng `users` trong MySQL với khóa hàng, dùng chung giữa các backend trỏ tới cùng DB. Chỉ số chưa đăng ký dùng tối đa 10.000 mục RAM mỗi tiến trình và giải phóng mục hết hạn. Đăng nhập thành công đặt lại cửa sổ tài khoản, hết lượt trả HTTP 429 và giữ trạng thái do Admin quản lý. Chính sách ingress và hành vi nhiều replica chưa được xác minh ở staging.
+- Môi trường HTTPS bật `apartments,production`. Profile production dùng cookie Secure, tắt Swagger/OpenAPI và chặn bootstrap demo. Cấu hình phiên chỉ nhận cookie.
+
 ## Thống kê tài chính hợp nhất — 2026-12-12
 
 - Một trang thống kê dùng chung bộ lọc tính chất, loại phí/kỳ hoặc đợt đóng góp và hộ gia đình. Chọn hộ trực tiếp để đổi phạm vi tổng hợp và xem giao dịch của mỗi khoản. Đóng góp tự nguyện chỉ có số tiền đã thu.

@@ -30,12 +30,16 @@ test('editing personal details preserves undisplayed identity and active members
   } finally { globalThis.fetch = original }
 })
 
-test('residence validates inclusive and open-ended dates and sends null end with real CSRF client', async () => {
+test('unit: residence validates inclusive and open-ended dates', () => {
   const draft = { residentId: '2', type: 'TEMPORARY_STAY', startDate: '2026-12-10', endDate: '', note: '' }
   assert.deepEqual(validateResidence(draft), {})
   assert.deepEqual(validateResidence({ ...draft, endDate: draft.startDate }), {})
   assert.ok(validateResidence({ ...draft, startDate: '2026-02-30' }).startDate)
   assert.ok(validateResidence({ ...draft, endDate: '2026-12-09' }).endDate)
+})
+
+test('residence sends null end with the shared CSRF client', async () => {
+  const draft = { residentId: '2', type: 'TEMPORARY_STAY', startDate: '2026-12-10', endDate: '', note: '' }
   const original = globalThis.fetch
   const calls = []
   globalThis.fetch = async (path, options) => { calls.push({ path, options }); return new Response(JSON.stringify(path === '/api/auth/csrf' ? { token: 'token', headerName: 'X-CSRF-TOKEN' } : {})) }

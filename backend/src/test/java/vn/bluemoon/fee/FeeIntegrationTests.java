@@ -117,7 +117,10 @@ class FeeIntegrationTests {
         assertEquals(409,req(manager,"POST","/api/fees",fee,true).statusCode());
         assertEquals(400,req(manager,"POST","/api/fees",fee.replace("2500","-1"),true).statusCode());
         assertEquals(403,req(manager,"POST","/api/fees",fee,false).statusCode());
-        assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM fees",Integer.class));
-        assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM collection_periods",Integer.class));
+        // Only the valid contribution and mandatory fee above create rows; the missing-date request is rejected.
+        assertEquals(java.util.Set.of(voluntaryId, feeId),
+                java.util.Set.copyOf(jdbc.queryForList("SELECT id FROM fees", Long.class)));
+        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM collection_periods",Integer.class));
+        assertEquals(2,jdbc.queryForObject("SELECT COUNT(DISTINCT collection_period_id) FROM fees",Integer.class));
     }
 }

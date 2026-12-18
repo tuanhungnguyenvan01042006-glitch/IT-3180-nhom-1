@@ -1,127 +1,32 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import './payments.css'
-import ActionDialog from '../fees/FeeActionDialog'
 import WorkspaceDialog from '../components/WorkspaceDialog'
 import FeePage, { type FeeManagerHandle } from '../fees/FeePage'
+import { PaymentEntryDialog } from './PaymentEntryDialog'
+import { PaymentIcon } from './PaymentIcon'
+import { PaymentReceipt } from './PaymentReceipt'
+import { ReceivableFiltersDialog } from './ReceivableFiltersDialog'
+import { ReceivableList } from './ReceivableList'
 import {
   emptyPaymentHistoryFilters,
   emptyReceivableFilters,
   formatPeriod,
+  formatRecordedAt,
   formatVnd,
   paymentApi,
-  paymentStatusLabel,
   validPaymentAmount,
   type PaymentHistory,
   type PaymentHistoryFilters,
   type PaymentHistoryOptions,
   type PaymentHistoryPage,
   type Receivable,
+  type ReceivableFilterOptions,
   type ReceivableFilters,
   type ReceivablePage as Page,
-  type ReceivableFilterOptions,
-} from './paymentApi'
-
-function PaymentIcon({ name }: { name: 'plus' | 'calendar' | 'history' | 'settings' | 'search' | 'arrow' }) {
-  const paths = {
-    plus: <path d="M12 5v14M5 12h14" />,
-    calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18m-12 5 2 2 4-4"/></>,
-    history: <><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/><path d="M12 7v5l3 2"/></>,
-    settings: <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="9" cy="18" r="2" fill="white"/></>,
-    search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>,
-    arrow: <path d="m9 5 7 7-7 7" />,
-  }
-  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
-}
+} from './paymentApi.ts'
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Không thể thực hiện yêu cầu.'
-}
-
-function householdOptionLabel(value: ReceivableFilterOptions['households'][number]) {
-  return [
-    value.code,
-    value.apartmentNumber ? `Căn ${value.apartmentNumber}` : '',
-    value.headName ?? '',
-  ].filter(Boolean).join(' · ')
-}
-
-function formatRecordedAt(value: string) {
-  return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
-}
-
-function paymentReceiptStatus(status: PaymentHistory['status']) {
-  if (status === 'ACTIVE') return 'Có hiệu lực'
-  if (status === 'ADJUSTED') return 'Đã điều chỉnh'
-  return 'Đã hủy'
-}
-
-function PaymentReceiptContent({ payment, titleId }: { payment: PaymentHistory; titleId: string }) {
-  const cancelled = payment.status === 'CANCELLED'
-  return <article className={`payment-receipt-paper${cancelled ? ' is-cancelled' : ''}`}>
-    <header className="payment-receipt-header">
-      <div className="payment-receipt-brand"><span aria-hidden="true">BM</span><div><strong>BlueMoon</strong><small>QUẢN LÝ CHUNG CƯ</small></div></div>
-      <p className="payment-receipt-reference">Mã giao dịch <strong>#{payment.id}</strong></p>
-    </header>
-    <div className="payment-receipt-title">
-      <p className="eyebrow">CHỨNG TỪ THANH TOÁN</p>
-      <h2 id={titleId}>BIÊN NHẬN THANH TOÁN</h2>
-      <span className={`payment-status payment-status-${payment.status.toLowerCase()}`}>{paymentReceiptStatus(payment.status)}</span>
-    </div>
-    {cancelled && <p className="payment-receipt-cancelled">ĐÃ HỦY — KHÔNG CÓ GIÁ TRỊ XÁC NHẬN THANH TOÁN</p>}
-    <dl className="payment-receipt-details">
-      <div><dt>Hộ gia đình</dt><dd>{payment.householdCode}</dd></div>
-      <div><dt>Chủ hộ</dt><dd>{payment.headName || 'Chưa có chủ hộ'}</dd></div>
-      <div><dt>Căn hộ</dt><dd>{payment.apartmentNumber || 'Chưa cập nhật'}</dd></div>
-      <div><dt>Khoản thu</dt><dd>{payment.feeName}</dd></div>
-      <div><dt>Đợt thu</dt><dd>{formatPeriod(payment.periodMonth)}</dd></div>
-      <div className="payment-receipt-amount"><dt>Số tiền hiệu lực</dt><dd>{formatVnd(payment.amount)}</dd></div>
-      {(payment.status !== 'ACTIVE') && <div><dt>Số tiền ghi nhận ban đầu</dt><dd>{formatVnd(payment.originalAmount)}</dd></div>}
-      <div><dt>Thời gian ghi nhận</dt><dd>{formatRecordedAt(payment.recordedAt)}</dd></div>
-      <div><dt>Người ghi nhận</dt><dd>{payment.recorderName}</dd></div>
-    </dl>
-    <footer className="payment-receipt-footer">
-      {cancelled
-        ? 'Tài liệu này chỉ phản ánh trạng thái lịch sử của giao dịch đã hủy, không xác nhận hộ đã thanh toán.'
-        : 'Biên nhận được lập từ dữ liệu giao dịch thanh toán trong hệ thống BlueMoon.'}
-    </footer>
-  </article>
-}
-
-function ReceivableList({ data, page, loading, error, busy, overdue = false, onPage, onChoose, onRetry, actions }: {
-  data: Page | null; page: number; loading: boolean; error: string; busy: boolean; overdue?: boolean
-  onPage: (page: number) => void; onChoose: (row: Receivable) => void; onRetry: () => void
-  actions?: ReactNode
-}) {
-  return (
-    <section className="form-card payment-list" aria-labelledby={overdue ? "overdue-title" : "receivables-title"} aria-busy={loading}>
-      <div className="payment-section-title payment-list-heading">
-        <div><h2 id={overdue ? "overdue-title" : "receivables-title"}>{overdue ? "Khoản thu trễ hạn" : "Công nợ và ghi nhận"}</h2><p>{overdue ? "Đã qua hạn đóng và còn thiếu tiền, bao gồm khoản đã nộp một phần." : "Theo dõi các khoản còn hạn, số tiền từng hộ đã đóng và còn thiếu. Chọn khoản thu để ghi nhận thanh toán."}</p></div>
-        <div className="payment-list-tools"><span className="count-badge">{loading || error ? '—' : data?.totalElements ?? 0} khoản</span>{!overdue && <span className="payment-incomplete-count" title="Gồm khoản chưa thanh toán và thanh toán một phần còn thiếu tiền"><strong>{loading || error ? '—' : data?.incompleteCount ?? '—'}</strong> khoản chưa hoàn thành</span>}{actions}</div>
-      </div>
-      {loading ? <p className="payment-state" role="status"><span className="spinner" /> Đang tải danh sách phải thu…</p>
-        : error ? <div className="payment-alert" role="alert"><p>{error}</p><button className="secondary-button" onClick={onRetry}>Tải lại</button></div>
-          : data?.items.length === 0 ? <p className="payment-state">{overdue ? "Không có khoản trễ hạn phù hợp với bộ lọc." : "Không có khoản phải thu còn hạn phù hợp với bộ lọc."}</p>
-            : <div className="payment-table-scroll"><table className="payment-table">
-              <thead><tr>
-                <th scope="col">Hộ gia đình</th><th scope="col">Khoản thu · đợt thu</th>
-                <th scope="col">Phải đóng</th><th scope="col">Đã đóng</th>
-                <th scope="col">Còn thiếu</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
-              </tr></thead>
-              <tbody>{data?.items.map(row => <tr key={row.householdFeeId}>
-                <th scope="row"><strong>{row.householdCode}</strong><small>{row.headName || 'Chưa có chủ hộ'} · Căn {row.apartmentNumber || '—'}</small></th>
-                <td><strong>{row.feeName}</strong><small>{row.feeTypeName} · {formatPeriod(row.periodMonth)}{row.dueDate ? ` · Hạn ${row.dueDate.split('-').reverse().join('/')}` : ''}</small></td>
-                <td>{formatVnd(row.amountDue)}</td><td>{formatVnd(row.paidAmount)}</td><td className={row.remainingAmount === '0.00' || row.remainingAmount === '0' ? 'payment-zero' : 'payment-remaining'}>{formatVnd(row.remainingAmount)}</td>
-                <td>{overdue && <span className="payment-status payment-status-overdue">Trễ hạn</span>}<span className={`payment-status payment-status-${row.status.toLowerCase()}`}>{paymentStatusLabel(row.status)}</span></td>
-                <td><button className="secondary-button payment-record-button" disabled={busy || row.status === 'PAID'} onClick={() => onChoose(row)}>{row.status === 'PAID' ? 'Đã hoàn tất' : 'Ghi nhận nộp'}</button></td>
-              </tr>)}</tbody>
-            </table></div>}
-      {!loading && !error && data && data.totalPages > 1 && <nav className="payment-pagination" aria-label={overdue ? "Phân trang khoản trễ hạn" : "Phân trang danh sách còn hạn"}>
-        <button className="secondary-button" onClick={() => onPage(page - 1)} disabled={page === 0 || busy}>Trang trước</button>
-        <span>{page * data.size + 1}–{page * data.size + data.items.length} / {data.totalElements} khoản · Trang {page + 1} / {data.totalPages}</span>
-        <button className="secondary-button" onClick={() => onPage(page + 1)} disabled={page + 1 >= data.totalPages || busy}>Trang sau</button>
-      </nav>}
-    </section>
-  )
 }
 
 export default function PaymentPage() {
@@ -161,7 +66,6 @@ export default function PaymentPage() {
   const [adjustmentReason, setAdjustmentReason] = useState('')
   const [adjustmentError, setAdjustmentError] = useState('')
   const [adjustmentBusy, setAdjustmentBusy] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
   const feeManager = useRef<FeeManagerHandle>(null)
   const historyFilterButton = useRef<HTMLButtonElement>(null)
   const sequence = useRef(0)
@@ -235,11 +139,6 @@ export default function PaymentPage() {
       .catch(cause => { if (!controller.signal.aborted) setHistoryError(message(cause)) })
     return () => controller.abort()
   }, [historyOpen])
-
-  useEffect(() => {
-    if (selected) dialog.current?.showModal()
-    else dialog.current?.close()
-  }, [selected])
 
   function applyFilters(event: FormEvent) {
     event.preventDefault()
@@ -384,46 +283,15 @@ export default function PaymentPage() {
     }}>Tải lại bộ lọc</button></div>}
 
     <FeePage mode="mandatory" ref={feeManager} onUpdated={async () => { await load(); try { setOptions(await paymentApi.filterOptions()); setOptionsError('') } catch (cause) { setOptionsError(message(cause)) } }} />
-    {filterOpen && <ActionDialog title="Tìm kiếm và lọc công nợ" busy={loading} onClose={() => setFilterOpen(false)}>
-    <form className="payment-filters" onSubmit={applyFilters}>
-      <p className="payment-confirm-copy">Áp dụng cho cả danh sách còn hạn và trễ hạn.</p>
-      <div className="payment-filter-grid">
-        <label className="field" htmlFor="payment-search">Tìm hộ hoặc khoản thu
-          <input id="payment-search" value={filterDraft.search} maxLength={120} placeholder="Mã hộ, chủ hộ, căn hộ, khoản thu" onChange={event => setFilterDraft({ ...filterDraft, search: event.target.value })} />
-        </label>
-        <label className="field" htmlFor="payment-household">Hộ gia đình
-          <select id="payment-household" value={filterDraft.householdId} onChange={event => setFilterDraft({ ...filterDraft, householdId: event.target.value })}>
-            <option value="">Tất cả hộ</option>
-            {options?.households.map(value => <option key={value.id} value={value.id}>{householdOptionLabel(value)}</option>)}
-          </select>
-        </label>
-        <label className="field" htmlFor="payment-period">Đợt thu
-          <select id="payment-period" value={filterDraft.collectionPeriodId} onChange={event => setFilterDraft({ ...filterDraft, collectionPeriodId: event.target.value })}>
-            <option value="">Tất cả đợt thu</option>
-            {options?.collectionPeriods.map(value => <option key={value.id} value={value.id}>{formatPeriod(value.periodMonth)}</option>)}
-          </select>
-        </label>
-        <label className="field" htmlFor="payment-status">Trạng thái công nợ
-          <select id="payment-status" value={filterDraft.status} onChange={event => setFilterDraft({ ...filterDraft, status: event.target.value })}>
-            <option value="">Tất cả trạng thái</option>
-            <option value="UNPAID">Chưa thanh toán</option>
-            <option value="PARTIALLY_PAID">Thanh toán một phần</option>
-            <option value="PAID">Đã thanh toán</option>
-          </select>
-        </label>
-      </div>
-      <div className="payment-filter-actions">
-        <button className="primary-button" type="submit" disabled={loading}>Áp dụng bộ lọc</button>
-        <button className="secondary-button" type="button" disabled={loading} onClick={() => {
-          setFilterDraft(emptyReceivableFilters)
-          setFilters(emptyReceivableFilters)
-          setPage(0)
-          setOverduePage(0)
-          setFilterOpen(false)
-          setNotice('')
-        }}>Xóa bộ lọc</button>
-      </div>
-    </form></ActionDialog>}
+    <ReceivableFiltersDialog open={filterOpen} busy={loading} draft={filterDraft} options={options} onDraftChange={setFilterDraft}
+      onSubmit={applyFilters} onClose={() => setFilterOpen(false)} onClear={() => {
+        setFilterDraft(emptyReceivableFilters)
+        setFilters(emptyReceivableFilters)
+        setPage(0)
+        setOverduePage(0)
+        setFilterOpen(false)
+        setNotice('')
+      }} />
 
     <ReceivableList data={data} page={page} loading={loading} error={error} busy={busy} onPage={setPage} onChoose={choosePayment} onRetry={() => void load()}
       actions={<button type="button" className="secondary-button payment-search-button" onClick={() => { setFilterDraft({ ...filters }); setFilterOpen(true) }}><PaymentIcon name="search" />Tìm kiếm và bộ lọc{Object.values(filters).some(Boolean) && <span className="payment-filter-dot" aria-label="Đang áp dụng bộ lọc" />}</button>} />
@@ -547,7 +415,7 @@ export default function PaymentPage() {
         </div>
       </div>}
       {receipt && <div className="payment-step-content payment-receipt-step">
-        <PaymentReceiptContent payment={receipt} titleId="payment-receipt-title" />
+        <PaymentReceipt payment={receipt} titleId="payment-receipt-title" />
         {receipt.status === 'CANCELLED' && <p className="payment-receipt-warning" role="status">Giao dịch đã hủy không thể được in như một biên nhận thanh toán hợp lệ.</p>}
         {receiptError && <p className="field-error" role="alert">{receiptError}</p>}
         <div className="payment-dialog-actions payment-receipt-actions">
@@ -574,30 +442,8 @@ export default function PaymentPage() {
     </WorkspaceDialog>}
 
 
-    <dialog ref={dialog} className="payment-dialog" onCancel={event => {
-      if (busy) event.preventDefault()
-      else setSelected(null)
-    }} aria-labelledby="payment-dialog-title">
-      {selected && <form onSubmit={submitPayment} noValidate>
-        <p className="eyebrow">XÁC NHẬN GIAO DỊCH</p>
-        <h2 id="payment-dialog-title">Ghi nhận nộp tiền</h2>
-        <p className="payment-confirm-copy">Xác nhận số tiền thực nhận từ hộ gia đình trước khi lưu giao dịch.</p>
-        <div className="payment-confirm-summary">
-          <div><span>Hộ gia đình</span><strong>{selected.householdCode} · {selected.headName || 'Chưa có chủ hộ'}</strong></div>
-          <div><span>Khoản thu</span><strong>{selected.feeName} · {formatPeriod(selected.periodMonth)}</strong></div>
-          <div><span>Còn thiếu</span><strong>{formatVnd(selected.remainingAmount)}</strong></div>
-        </div>
-        <label className="field" htmlFor="payment-amount">Số tiền nhận (đồng)
-          <input id="payment-amount" autoFocus inputMode="decimal" maxLength={20} value={amount} aria-invalid={!!amountError} aria-describedby={amountError ? 'payment-amount-error' : 'payment-amount-help'} disabled={busy} onChange={event => { setAmount(event.target.value); setAmountError('') }} />
-        </label>
-        {amountError ? <p className="field-error" id="payment-amount-error">{amountError}</p> : <p className="field-hint" id="payment-amount-help">Có thể ghi nhận toàn phần hoặc một phần, không vượt quá số còn thiếu.</p>}
-        {dialogError && <p className="form-error" role="alert">{dialogError}</p>}
-        <div className="payment-dialog-actions">
-          <button className="secondary-button" type="button" disabled={busy} onClick={() => setSelected(null)}>Hủy</button>
-          <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Đang ghi nhận…' : 'Xác nhận thanh toán'}</button>
-        </div>
-      </form>}
-    </dialog>
-    {receipt && <div className="payment-receipt-print" aria-hidden="true"><PaymentReceiptContent payment={receipt} titleId="payment-receipt-print-title" /></div>}
+    <PaymentEntryDialog selected={selected} amount={amount} amountError={amountError} dialogError={dialogError} busy={busy}
+      onAmountChange={value => { setAmount(value); setAmountError('') }} onDismiss={() => setSelected(null)} onSubmit={submitPayment} />
+    {receipt && <div className="payment-receipt-print" aria-hidden="true"><PaymentReceipt payment={receipt} titleId="payment-receipt-print-title" /></div>}
   </section>
 }
