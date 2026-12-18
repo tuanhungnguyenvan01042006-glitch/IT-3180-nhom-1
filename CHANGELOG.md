@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## 2026-12-19 — Cổng cư dân
+
+- Bổ sung tài khoản đại diện hộ, màn hình xem hóa đơn và lịch sử thanh toán theo hộ. Hướng dẫn tại [Cổng cư dân](docs/Resident_Portal.md).
+
 - Bổ sung hướng dẫn cài đặt local và profile demo tạo tài khoản thử trên database MySQL riêng khi chưa có người dùng.
 
 ## 2026-12-12 — Điều hướng thống kê khoản thu

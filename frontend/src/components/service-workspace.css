@@ -1,0 +1,33 @@
+.service-workspace { display: grid; gap: 24px; min-width: 0; }
+.service-workspace .page-heading { margin: 0; }
+.service-workspace .page-heading .eyebrow { color: var(--blue); }
+.service-workspace .page-heading h1 { font-size: 1.5rem; }
+.service-panel { min-width: 0; overflow: hidden; }
+.service-panel-head, .service-panel-body { padding: 24px; }
+.service-panel-head h2 { font-size: 1.25rem; color: var(--navy); margin: 0 0 6px; }
+.service-panel-head p { color: #53647c; font-size: .875rem; line-height: 1.5; margin: 0; }
+.service-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.service-toolbar .field { width: min(260px, 100%); }
+.service-toolbar .count-badge { align-self: center; }
+.service-panel .table-wrap { overflow-x: auto; }
+.service-panel table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.service-panel th, .service-panel td { padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; }
+.service-panel th { background: #f6f8fb; color: var(--navy); white-space: nowrap; }
+.service-panel td .secondary-button { min-height: 36px; padding: 0 12px; }
+.service-panel .empty-state { padding: 48px 16px; }
+.service-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.service-tabs button { display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 16px; border: 1px solid #d7dfeb; border-radius: 12px; background: white; color: var(--navy); text-align: left; }
+.service-tabs button[aria-pressed='true'] { border-color: #89aaff; background: #edf3ff; }
+.service-tabs button:hover { border-color: var(--blue); }
+.service-tab-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; background: #eaf1fb; color: var(--blue); border-radius: 9px; font-size: 1.25rem; }
+.service-tabs strong, .service-tabs small { display: block; }
+.service-tabs strong { font-size: .875rem; }
+.service-tabs small { margin-top: 5px; font-size: .75rem; color: #53647c; }
+.service-panel-body .form-stack { max-width: 440px; }
+.service-panel-body .primary-button { align-self: start; margin-top: 12px; }
+@media (max-width: 600px) {
+  .service-workspace .page-heading { align-items: flex-start; flex-direction: column; }
+  .service-panel-head, .service-panel-body { padding: 16px; }
+  .service-tabs { grid-template-columns: 1fr; }
+  .service-tabs button { min-height: 64px; }
+}
