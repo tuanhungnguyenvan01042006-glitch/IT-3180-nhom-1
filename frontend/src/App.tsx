@@ -52,6 +52,7 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [residentMenuOpen, setResidentMenuOpen] = useState(false)
   const pageTitle: Record<typeof page, string> = { utility: 'Phí điện, nước và Internet', parking: 'Quản lý gửi xe', login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí bắt buộc', statistics: 'Thống kê thu phí bắt buộc', 'voluntary-statistics': 'Thống kê đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
   const collectionActive = page === 'payments' || page === 'contributions'
   const collectionExpanded = collectionOpen || collectionActive
@@ -88,11 +89,16 @@ function App() {
   return <div className="app-shell">
     <aside className="sidebar"><Brand light/><div className="sidebar-section">KHÔNG GIAN LÀM VIỆC</div><nav aria-label="Điều hướng chính" className="sidebar-nav">{canManageResidents && <button className={page === 'dashboard' ? 'nav-item active' : 'nav-item'} aria-current={page === 'dashboard' ? 'page' : undefined} onClick={() => { setPage('dashboard'); setError(''); setNotice('') }}><Icon name="users"/> Tổng quan</button>}<button className={page === 'profile' ? 'nav-item active' : 'nav-item'} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}><Icon name="profile"/> Hồ sơ cá nhân</button>{account.roles.includes('ADMIN') && <button className={page === 'users' ? 'nav-item active' : 'nav-item'} aria-current={page === 'users' ? 'page' : undefined} onClick={openUsers} disabled={busy}><Icon name="users"/> Quản lý tài khoản</button>}{canManageResidents && <>
       <button className={page === 'apartments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'apartments' ? 'page' : undefined} onClick={() => { setPage('apartments'); setError(''); setNotice('') }}><Icon name="users"/> Căn hộ</button>
-      <button className={page === 'households' ? 'nav-item active' : 'nav-item'} aria-current={page === 'households' ? 'page' : undefined} onClick={() => { setPage('households'); setError(''); setNotice('') }}><Icon name="users"/> Hộ gia đình và nhân khẩu</button>
-      <button className={page === 'utility' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('utility')}><Icon name="users"/> Phí điện, nước, Internet</button>
-      <button className={page === 'parking' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('parking')}><Icon name="users"/> Quản lý gửi xe</button>
-      <button className={page === 'residence' ? 'nav-item active' : 'nav-item'} aria-current={page === 'residence' ? 'page' : undefined} onClick={() => { setPage('residence'); setError(''); setNotice('') }}><Icon name="users"/> Tạm trú, tạm vắng</button>
-      <button className={page === 'changes' ? 'nav-item active' : 'nav-item'} aria-current={page === 'changes' ? 'page' : undefined} onClick={() => { setPage('changes'); setError(''); setNotice('') }}><Icon name="users"/> Biến động nhân khẩu</button>
+      <div className="nav-group"><button type="button" className={`nav-item nav-group-toggle${['households', 'residence', 'changes', 'resident-statistics'].includes(page) ? ' nav-group-current' : ''}`} aria-expanded={residentMenuOpen} aria-controls="resident-navigation" onClick={() => setResidentMenuOpen(open => !open)}><Icon name="users"/><span>Quản lý dân cư</span><span className="nav-group-arrow" aria-hidden="true">{residentMenuOpen ? '⌃' : '⌄'}</span></button>
+        <div id="resident-navigation" className="nav-submenu" hidden={!residentMenuOpen}>
+          <button className={page === 'households' ? 'nav-item active' : 'nav-item'} aria-current={page === 'households' ? 'page' : undefined} onClick={() => { setPage('households'); setError(''); setNotice('') }}>Hộ gia đình và nhân khẩu</button>
+          <button className={page === 'residence' ? 'nav-item active' : 'nav-item'} aria-current={page === 'residence' ? 'page' : undefined} onClick={() => { setPage('residence'); setError(''); setNotice('') }}>Tạm trú, tạm vắng</button>
+          <button className={page === 'changes' ? 'nav-item active' : 'nav-item'} aria-current={page === 'changes' ? 'page' : undefined} onClick={() => { setPage('changes'); setError(''); setNotice('') }}>Biến động nhân khẩu</button>
+          <button className={page === 'resident-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'resident-statistics' ? 'page' : undefined} onClick={() => { setPage('resident-statistics'); setError(''); setNotice('') }}>Thống kê dân cư</button>
+        </div>
+      </div>
+      <button className={page === 'utility' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('utility'); setError(''); setNotice('') }}><Icon name="users"/> Phí điện, nước, Internet</button>
+      <button className={page === 'parking' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('parking'); setError(''); setNotice('') }}><Icon name="users"/> Quản lý gửi xe</button>
       <div className="collection-nav-group" onMouseEnter={() => setCollectionOpen(true)} onMouseLeave={() => { if (!collectionActive) setCollectionOpen(false) }} onFocus={() => setCollectionOpen(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !collectionActive) setCollectionOpen(false) }}>
         <button type="button" className={collectionActive ? 'nav-item collection-parent active' : 'nav-item collection-parent'} aria-expanded={collectionExpanded} aria-controls="collection-subnav" onClick={() => setCollectionOpen(true)}><Icon name="users"/><span>Quản lý khoản thu</span><span aria-hidden="true">{collectionExpanded ? '⌃' : '⌄'}</span></button>
         <div id="collection-subnav" className="collection-subnav" hidden={!collectionExpanded}>
@@ -107,7 +113,6 @@ function App() {
           <button type="button" className={page === 'voluntary-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'voluntary-statistics' ? 'page' : undefined} onClick={() => { setPage('voluntary-statistics'); setError(''); setNotice('') }}>Đóng góp tự nguyện</button>
         </div>
       </div>
-      <button className={page === 'resident-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'resident-statistics' ? 'page' : undefined} onClick={() => { setPage('resident-statistics'); setError(''); setNotice('') }}><Icon name="users"/> Thống kê dân cư</button>
     </>}</nav><div className="sidebar-bottom"><span className="sidebar-badge"><Icon name="shield" size={16}/></span><div><strong>BlueMoon v1.0</strong><small>Cổng thông tin quản trị</small></div></div></aside>
     <div className="workspace"><header className="topbar"><div className="breadcrumb"><span>BlueMoon</span><span className="breadcrumb-slash">/</span><>{collectionActive && <><span>Quản lý khoản thu</span><span className="breadcrumb-slash">/</span></>}{statisticsActive && <><span>Thống kê khoản thu</span><span className="breadcrumb-slash">/</span></>}<strong>{pageTitle[page]}</strong></></div><div className="topbar-actions"><div className="topbar-user"><span className="avatar">{initials(account.full_name)}</span><span className="user-meta"><strong>{account.full_name}</strong><small>{account.roles.map(roleLabel).join(', ')}</small></span></div><button className="logout-button" onClick={logout} disabled={busy} aria-label="Đăng xuất"><Icon name="logout"/><span>Đăng xuất</span></button></div></header>
       <main className="main-content">{(page === 'users' || page === 'profile') && <div className="page-heading"><div><p className="eyebrow">QUẢN LÝ TÀI KHOẢN</p><h1>{pageTitle[page]}</h1><p>{page === 'users' ? 'Xem và quản lý quyền truy cập của các thành viên.' : page === 'profile' ? 'Quản lý thông tin cá nhân và bảo mật tài khoản của bạn.' : ''}</p></div><div className="page-heading-icon"><Icon name={page === 'users' ? 'users' : 'profile'} size={23}/></div></div>}
@@ -125,7 +130,7 @@ function App() {
         {canManageResidents && page === 'statistics' && <UnifiedStatisticsPage />}
         {canManageResidents && page === 'voluntary-statistics' && <ExistingStatisticsPage />}
         {canManageResidents && page === 'resident-statistics' && <ResidentStatisticsPage />}
-        {canManageResidents && page === 'dashboard' && <DashboardPage onNavigate={destination => setPage(destination === 'time-statistics' ? 'statistics' : destination)} />}
+        {canManageResidents && page === 'dashboard' && <DashboardPage onNavigate={destination => { setPage(destination === 'time-statistics' ? 'statistics' : destination); if (['households', 'residence', 'changes', 'resident-statistics'].includes(destination)) setResidentMenuOpen(true) }} />}
       </main><footer className="workspace-footer"><span>BlueMoon · Hệ thống quản lý chung cư</span><span>Không gian quản trị</span></footer></div>
   </div>
 }

@@ -12,6 +12,8 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
   const [data, setData] = useState<ResidentPage | null>(null)
   const [totalMembers, setTotalMembers] = useState(0)
   const [deactivating, setDeactivating] = useState<Resident | null>(null)
+  const [movingOut, setMovingOut] = useState<Resident | null>(null)
+  const [moveReason, setMoveReason] = useState('')
   const [page, setPage] = useState(0)
   const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(true)
@@ -24,6 +26,7 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
   const [adding, setAdding] = useState(false)
   const [newMember, setNewMember] = useState<ResidentDraft>({ fullName: '', dateOfBirth: '', gender: 'UNSPECIFIED', relationship: 'OTHER', identityNumber: '' })
   const pendingAdd = useRef(new PendingChange())
+  const pendingMove = useRef(new PendingChange())
   const submitting = useRef(false)
   const sequence = useRef(0)
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -39,7 +42,7 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
 
   useEffect(() => { onBusyChange(busy); return () => onBusyChange(false) }, [busy, onBusyChange])
   function returnToOverview() {
-    setSelected(null); setAdding(false); setDeactivating(null); setError(''); setFields({}); onScreenChange(null)
+    setSelected(null); setAdding(false); setDeactivating(null); setMovingOut(null); setMoveReason(''); setError(''); setFields({}); onScreenChange(null)
   }
   function startStep(title: string) { onScreenChange({ title, back: returnToOverview }) }
   async function save(event: FormEvent) {
@@ -64,6 +67,23 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thực hiện được yêu cầu.') }
     finally { submitting.current = false; setBusy(false) }
   }
+  async function moveOut(event: FormEvent) {
+    event.preventDefault()
+    if (!movingOut || submitting.current) return
+    if (!moveReason.trim()) { setError('Vui lòng nhập lý do chuyển đi.'); return }
+    submitting.current = true; setBusy(true); setError('')
+    try {
+      const effectiveOn = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+      const body = { residentId: movingOut.id, fromHouseholdId: household.id, effectiveOn, reason: moveReason.trim(), expectedVersions: expectedVersions([household], [movingOut]) }
+      const signature = JSON.stringify(body)
+      const command = await pendingMove.current.prepare(signature, async () => ({ path: '/api/resident-changes/move-out', body }))
+      await changeApi.execute(command.path, command.body, command.key)
+      pendingMove.current.clear(); returnToOverview(); await load(); await onChanged('Đã ghi nhận nhân khẩu chuyển đi.')
+    } catch (cause) {
+      if (cause instanceof ApiError && (cause.status === 400 || cause.status === 409)) pendingMove.current.clear()
+      setError(cause instanceof Error ? cause.message : 'Không ghi nhận được chuyển đi.')
+    } finally { submitting.current = false; setBusy(false) }
+  }
   async function addMember(event: FormEvent) {
     event.preventDefault()
     if (submitting.current) return
@@ -84,7 +104,7 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
     finally { submitting.current = false; setBusy(false) }
   }
   return <section className="household-edit" aria-label="Nhân khẩu trong hộ" hidden={overviewHidden}>
-    <div hidden={adding || !!selected || !!deactivating}>
+    <div hidden={adding || !!selected || !!deactivating || !!movingOut}>
     <div className="member-panel-heading"><div><p className="eyebrow">THÀNH VIÊN TRONG HỘ</p></div><div className="member-total" aria-live="polite"><span>Tổng nhân khẩu:</span><strong>{totalMembers}</strong></div>
     {household.status === 'ACTIVE' && <button type="button" className="primary member-add-button" disabled={busy || loading} onClick={() => { setAdding(true); setFields({}); setError(''); startStep('Thêm nhân khẩu') }}>+ Thêm nhân khẩu</button>}</div>
     <label htmlFor="member-status">Trạng thái nhân khẩu</label><select id="member-status" value={status} disabled={busy}
@@ -93,11 +113,12 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
     {loading ? <p role="status">Đang tải nhân khẩu…</p> : <>
       <p className="member-filter-count">{status ? `${data?.totalElements ?? 0} nhân khẩu phù hợp bộ lọc` : 'Danh sách thành viên và thông tin cư trú'}</p>
       {data?.items.length === 0 ? <p className="empty">Không có nhân khẩu phù hợp.</p> : <ul className="member-list">{data?.items.map(value => <li key={value.id}>
-        <div className="member-info"><strong>{value.fullName}</strong><span>Ngày sinh: {value.dateOfBirth.split('-').reverse().join('/')} · {relationshipLabels[value.relationship] ?? 'Không xác định'}</span><span className={`badge ${value.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{value.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã ngừng'}</span></div>
+        <div className="member-info"><strong>{value.fullName}</strong><span>Ngày sinh: {value.dateOfBirth.split('-').reverse().join('/')} · {relationshipLabels[value.relationship] ?? 'Không xác định'}</span><span className={`badge ${value.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{value.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã ngừng'}</span>{household.status === 'ACTIVE' && value.status === 'ACTIVE' && value.id === household.headResidentId && <span>Cần đổi chủ hộ trước khi chuyển đi.</span>}</div>
         <button type="button" className="member-edit-button" aria-label={`Sửa thông tin ${value.fullName}`} disabled={busy || household.status === 'INACTIVE'} onClick={() => {
           setSelected(value); setDraft({ fullName: value.fullName, dateOfBirth: value.dateOfBirth, gender: value.gender,
             relationship: value.relationship === 'HEAD' ? 'OTHER' : value.relationship, identityNumber: '' }); setReplaceIdentity(false); setFields({}); setError(''); startStep(`Sửa thông tin ${value.fullName}`)
         }}>Sửa thông tin</button>
+        {household.status === 'ACTIVE' && value.status === 'ACTIVE' && <button type="button" disabled={busy || value.id === household.headResidentId} title={value.id === household.headResidentId ? 'Cần đổi chủ hộ trước khi chuyển đi.' : undefined} aria-label={`Chuyển đi ${value.fullName}`} onClick={() => { setError(''); setMoveReason(''); setMovingOut(value); startStep(`Chuyển đi ${value.fullName}`) }}>Chuyển đi</button>}
         {household.status === 'DRAFT' && value.status === 'ACTIVE' && <button disabled={busy} onClick={() => { setError(''); setDeactivating(value); startStep('Ngừng nhân khẩu trong hộ nháp?') }}>Ngừng {value.fullName}</button>}
       </li>)}</ul>}
       <nav className="pagination" aria-label="Phân trang nhân khẩu"><button disabled={busy || page === 0} onClick={() => setPage(page - 1)}>Trước</button>
@@ -113,6 +134,7 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
       <button className="primary" disabled={busy}>Lưu nhân khẩu</button>
     </form></section>}
     {deactivating && <section data-workspace-step><p>{deactivating.fullName} sẽ ngừng hoạt động. Lịch sử được giữ lại.</p>{error && <p className="alert" role="alert">{error}</p>}<div className="form-actions"><button type="button" data-cancel disabled={busy} onClick={returnToOverview}>Hủy</button><button type="button" className="household-danger-button" disabled={busy} onClick={() => void deactivate(deactivating)}>Xác nhận</button></div></section>}
+    {movingOut && <section data-workspace-step><form onSubmit={moveOut}><p>Xác nhận {movingOut.fullName} chuyển đi khỏi hộ {household.code}. Nhân khẩu sẽ ngừng cư trú; các hồ sơ tạm trú, tạm vắng đang hiệu lực hoặc sắp diễn ra sẽ được tự động hủy và giữ lại trong lịch sử.</p><div className="field"><label htmlFor="move-out-reason">Lý do chuyển đi</label><textarea id="move-out-reason" required maxLength={500} value={moveReason} disabled={busy} onChange={event => setMoveReason(event.target.value)} /></div>{error && <p className="alert" role="alert">{error}</p>}<div className="form-actions"><button type="button" data-cancel disabled={busy} onClick={returnToOverview}>Hủy</button><button type="submit" className="household-danger-button" disabled={busy}>{busy ? 'Đang ghi nhận…' : 'Xác nhận chuyển đi'}</button></div></form></section>}
     {selected && <section data-workspace-step><form onSubmit={save} noValidate>
       {error && <p className="alert" role="alert">{error}</p>}
 

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { householdApi, type Household, type Resident } from './householdApi'
 
-export default function ResidentSelector({ householdId, residentId, onHousehold, onResident, activeOnly = true, disabled = false }: {
-  householdId: string; residentId: string; onHousehold: (id: string) => void; onResident: (id: string, resident?: Resident) => void; activeOnly?: boolean; disabled?: boolean
+export default function ResidentSelector({ householdId, residentId, onHousehold, onResident, activeOnly = true, disabled = false, lockHousehold = false }: {
+  householdId: string; residentId: string; onHousehold: (id: string) => void; onResident: (id: string, resident?: Resident) => void; activeOnly?: boolean; disabled?: boolean; lockHousehold?: boolean
 }) {
   const [households, setHouseholds] = useState<Household[]>([])
   const [members, setMembers] = useState<Resident[]>([])
@@ -40,7 +40,7 @@ export default function ResidentSelector({ householdId, residentId, onHousehold,
     return () => controller.abort()
   }, [householdId, activeOnly, retry])
   return <div className="resident-selector">
-    <div className="field"><label htmlFor="scope-household">Hộ gia đình</label><select id="scope-household" disabled={disabled} value={householdId} onChange={event => onHousehold(event.target.value)}>
+    <div className="field"><label htmlFor="scope-household">Hộ gia đình</label><select id="scope-household" disabled={disabled || lockHousehold} value={householdId} onChange={event => onHousehold(event.target.value)}>
       <option value="">Chọn hộ gia đình</option>{households.map(value => <option key={value.id} value={value.id}>{value.code} · {value.apartmentCode ?? value.apartmentId} · {value.status}</option>)}</select></div>
     <div className="field"><label htmlFor="scope-resident">Nhân khẩu</label><select id="scope-resident" disabled={disabled || !householdId || loading} value={residentId} onChange={event => onResident(event.target.value, members.find(value => value.id === event.target.value))}>
       <option value="">{loading ? 'Đang tải…' : 'Chọn nhân khẩu'}</option>{members.map(value => <option key={value.id} value={value.id}>{value.fullName} · {value.status} · ID {value.id}</option>)}</select></div>

@@ -4,10 +4,10 @@ import java.time.*;
 import java.util.List;
 import vn.bluemoon.resident.entity.ResidenceRecord;
 
-public record ResidenceView(String id, String residentId, String householdId, String type,
+public record ResidenceView(String id, String residentId, String residentName, String householdId, String type,
         LocalDate startDate, LocalDate endDate, String status, String note, Instant cancelledAt, String cancelReason, long version) {
-    public static ResidenceView from(ResidenceRecord r, LocalDate today) {
-        return new ResidenceView(r.getId().toString(), r.getResidentId().toString(), r.getHouseholdId().toString(),
+    public static ResidenceView from(ResidenceRecord r, LocalDate today, String residentName) {
+        return new ResidenceView(r.getId().toString(), r.getResidentId().toString(), residentName, r.getHouseholdId().toString(),
                 r.getType().name(), r.getStartDate(), r.getEndDate(), r.statusOn(today).name(), r.getNote(),
                 r.getCancelledAt(), r.getCancelReason(), r.getVersion());
     }

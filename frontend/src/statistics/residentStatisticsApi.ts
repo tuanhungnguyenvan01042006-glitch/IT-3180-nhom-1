@@ -17,6 +17,10 @@ export type ResidentStatisticsReport = {
   totalChanges: number
 }
 
+export function currentChangeTypes(items: ResidentStatisticsReport['changesByType']) {
+  return items.filter(item => ['ADD', 'MOVE_OUT'].includes(item.type))
+}
+
 export const residentStatisticsApi = {
   report: (fromDate: string, toDate: string, signal?: AbortSignal) => {
     const query = new URLSearchParams({ fromDate, toDate })

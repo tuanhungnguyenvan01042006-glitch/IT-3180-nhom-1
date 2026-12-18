@@ -14,7 +14,11 @@ class ResidentChangeSchemaTests extends ResidentWorkflowTestSupport {
         String resident = json.readTree(result.body()).get("affectedResidentIds").get(0).asString();
         var before = ok(200, "GET", "/api/resident-changes?residentId=" + resident, null);
         ok(200, "PUT", "/api/residents/" + resident, Map.of("fullName", "Changed name", "dateOfBirth", "2000-01-01", "gender", "OTHER", "version", 0));
-        assertEquals(before, ok(200, "GET", "/api/resident-changes?residentId=" + resident, null));
+        var after = ok(200, "GET", "/api/resident-changes?residentId=" + resident, null);
+        assertEquals("Audit resident", before.get("items").get(0).get("residentName").asString());
+        assertEquals("Changed name", after.get("items").get(0).get("residentName").asString());
+        for (String field : List.of("id", "operationId", "residentId", "type", "effectiveOn", "reason", "before", "after"))
+            assertEquals(before.get("items").get(0).get(field), after.get("items").get(0).get(field));
         String actor = before.get("items").get(0).get("recordedBy").asString();
         assertThrows(DataAccessException.class, () -> jdbc.update("DELETE FROM residents WHERE id=?", resident));
         assertThrows(DataAccessException.class, () -> jdbc.update("DELETE FROM users WHERE id=?", actor));
