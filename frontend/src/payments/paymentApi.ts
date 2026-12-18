@@ -28,11 +28,13 @@ export type ReceivablePage = {
 }
 
 export type ReceivableFilterOptions = {
+  feeTypes: Array<{ id: string; name: string }>
   households: Array<{ id: string; code: string; headName: string | null; apartmentNumber: string | null }>
   collectionPeriods: Array<{ id: string; periodMonth: string }>
 }
 
 export type ReceivableFilters = {
+  feeTypeId: string
   search: string
   householdId: string
   collectionPeriodId: string
@@ -96,6 +98,7 @@ export type PaymentHistoryFilters = {
 }
 
 export const emptyReceivableFilters: ReceivableFilters = {
+  feeTypeId: '',
   search: '',
   householdId: '',
   collectionPeriodId: '',

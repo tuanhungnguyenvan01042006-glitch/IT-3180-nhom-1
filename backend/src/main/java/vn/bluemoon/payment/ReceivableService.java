@@ -33,7 +33,7 @@ public class ReceivableService {
     }
 
     public ReceivablePage list(
-            int page, int size, String search, String householdId, String collectionPeriodId, String status, String scope) {
+            int page, int size, String search, String householdId, String collectionPeriodId, String status, String scope, String feeTypeId) {
         if (page < 0 || size < 1 || size > 100) {
             throw invalid("Trang phải không âm; số dòng từ 1 đến 100.");
         }
@@ -42,6 +42,7 @@ public class ReceivableService {
         }
         Long household = parseId(householdId, "Mã hộ gia đình không hợp lệ.");
         Long period = parseId(collectionPeriodId, "Mã đợt thu không hợp lệ.");
+        Long type = parseId(feeTypeId, "Loại phí không hợp lệ.");
         if (status != null && !status.isBlank()
                 && !List.of("UNPAID", "PARTIALLY_PAID", "PAID").contains(status)) {
             throw invalid("Trạng thái thanh toán không hợp lệ.");
@@ -52,6 +53,10 @@ public class ReceivableService {
         var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         StringBuilder where = new StringBuilder(" WHERE ft.mandatory = TRUE AND f.published = TRUE");
         List<Object> parameters = new ArrayList<>();
+        if (type != null) {
+            where.append(" AND ft.id = ?");
+            parameters.add(type);
+        }
         if (scope.equals("ACTIVE")) {
             where.append(" AND f.due_date >= ?"); parameters.add(today);
         } else if (scope.equals("OVERDUE")) {
@@ -149,7 +154,11 @@ public class ReceivableService {
                         """,
                 (rs, row) -> new ReceivableFilterOptions.PeriodOption(
                         Long.toString(rs.getLong(1)), rs.getObject(2, java.time.LocalDate.class)));
-        return new ReceivableFilterOptions(households, periods);
+        var types = jdbc.query("""
+            SELECT DISTINCT ft.id,ft.name FROM fee_types ft JOIN fees f ON f.fee_type_id=ft.id
+            JOIN household_fees hf ON hf.fee_id=f.id WHERE ft.mandatory=TRUE AND f.published=TRUE ORDER BY ft.name
+            """, (rs,row) -> new ReceivableFilterOptions.TypeOption(rs.getString(1),rs.getString(2)));
+        return new ReceivableFilterOptions(households, periods, types);
     }
 
     private Long parseId(String value, String message) {

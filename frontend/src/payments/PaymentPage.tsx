@@ -388,6 +388,12 @@ export default function PaymentPage() {
     <form className="payment-filters" onSubmit={applyFilters}>
       <p className="payment-confirm-copy">Áp dụng cho cả danh sách còn hạn và trễ hạn.</p>
       <div className="payment-filter-grid">
+        <label className="field" htmlFor="payment-type">Loại phí
+          <select id="payment-type" value={filterDraft.feeTypeId} onChange={event => setFilterDraft({ ...filterDraft, feeTypeId: event.target.value })}>
+            <option value="">Tất cả loại phí</option>
+            {options?.feeTypes?.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}
+          </select>
+        </label>
         <label className="field" htmlFor="payment-search">Tìm hộ hoặc khoản thu
           <input id="payment-search" value={filterDraft.search} maxLength={120} placeholder="Mã hộ, chủ hộ, căn hộ, khoản thu" onChange={event => setFilterDraft({ ...filterDraft, search: event.target.value })} />
         </label>
