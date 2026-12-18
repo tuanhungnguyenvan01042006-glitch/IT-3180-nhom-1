@@ -64,7 +64,9 @@ public class ResidenceService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         }, paging);
-        return new ResidenceView.Page(result.stream().map(r -> ResidenceView.from(r, today)).toList(),
+        var names = residents.findAllById(result.stream().map(ResidenceRecord::getResidentId).collect(java.util.stream.Collectors.toSet()))
+                .stream().collect(java.util.stream.Collectors.toMap(Resident::getId, Resident::getFullName));
+        return new ResidenceView.Page(result.stream().map(r -> ResidenceView.from(r, today, names.get(r.getResidentId()))).toList(),
                 result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
     @Transactional(readOnly = true)
@@ -122,7 +124,7 @@ public class ResidenceService {
     private void version(ResidenceRecord record, long expected) {
         if (record.getVersion() != expected) throw conflict("STALE_VERSION", "Dữ liệu đã đổi. Vui lòng tải lại.");
     }
-    private ResidenceView view(ResidenceRecord record) { return ResidenceView.from(record, LocalDate.now(clock)); }
+    private ResidenceView view(ResidenceRecord record) { return ResidenceView.from(record, LocalDate.now(clock), residents.findById(record.getResidentId()).map(Resident::getFullName).orElse(null)); }
     private ApartmentException notFound() { return new ApartmentException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy hồ sơ hoặc nhân khẩu."); }
     private ApartmentException conflict(String code, String message) { return new ApartmentException(HttpStatus.CONFLICT, code, message); }
 }

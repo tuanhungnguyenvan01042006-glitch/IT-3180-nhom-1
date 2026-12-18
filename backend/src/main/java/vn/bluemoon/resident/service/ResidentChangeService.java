@@ -124,7 +124,11 @@ public class ResidentChangeService {
         if (resident != null) {
             if (from.getHeadResidentId() != null && from.getHeadResidentId().equals(resident.getId()))
                 throw conflict("HEAD_REQUIRED", "Cần đổi chủ hộ trước khi chuyển chủ hộ hiện tại.");
-            unfinished(resident);
+            if (c.type() == ResidentChange.Type.MOVE_OUT) {
+                var now = clock.instant();
+                records.findUnfinishedForUpdate(resident.getId(), LocalDate.now(clock))
+                        .forEach(record -> record.cancel(now, "Tự động hủy do nhân khẩu chuyển đi."));
+            } else unfinished(resident);
         }
         switch (c.type()) {
             case ADD -> {
@@ -317,7 +321,9 @@ public class ResidentChangeService {
             return cb.and(filters.toArray(Predicate[]::new));
         }, paging);
         var names = actors.displayNames(result.stream().map(ResidentChange::getRecordedBy).collect(Collectors.toSet()));
-        var values = result.stream().map(r -> new ChangeView(r.getId().toString(), r.getOperationId(), r.getResidentId().toString(),
+        var residentNames = residents.findAllById(result.stream().map(ResidentChange::getResidentId).collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(Resident::getId, Resident::getFullName));
+        var values = result.stream().map(r -> new ChangeView(r.getId().toString(), r.getOperationId(), r.getResidentId().toString(), residentNames.get(r.getResidentId()),
                 r.getType().name(), r.getEffectiveOn(), id(r.getFromHouseholdId()), id(r.getToHouseholdId()), r.getRecordedBy().toString(),
                 names.getOrDefault(r.getRecordedBy(), "Tài khoản"), r.getRecordedAt(), r.getReason(),
                 r.getBeforeState() == null ? null : json.readTree(r.getBeforeState()), json.readTree(r.getAfterState()))).toList();

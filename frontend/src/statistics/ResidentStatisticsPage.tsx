@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { residentStatisticsApi, type ResidentDistribution, type ResidentStatisticsReport } from './residentStatisticsApi'
+import { currentChangeTypes, residentStatisticsApi, type ResidentDistribution, type ResidentStatisticsReport } from './residentStatisticsApi'
 import { downloadExcel } from './exportReportApi'
 import './residentStatistics.css'
 
@@ -19,14 +19,18 @@ function formatDate(value: string) {
   return `${day}/${month}/${year}`
 }
 
-function DistributionChart({ title, description, items, color }: {
+export function DistributionChart({ title, description, items, centerLabel = 'cư dân' }: {
   title: string
   description: string
   items: ResidentDistribution[]
-  color: 'blue' | 'teal'
+  centerLabel?: string
 }) {
   const total = items.reduce((sum, item) => sum + item.count, 0)
-  const maximum = Math.max(...items.map(item => item.count), 0)
+  const colors = ['#2563eb', '#0f766e', '#b45309', '#64748b', '#7c3aed', '#be185d']
+  const segments = items.map((item, index) => {
+    const start = items.slice(0, index).reduce((sum, value) => sum + value.count, 0)
+    return `${colors[index % colors.length]} ${total ? start * 100 / total : 0}% ${total ? (start + item.count) * 100 / total : 0}%`
+  })
 
   return <section className="form-card resident-statistics-chart">
     <div className="list-heading">
@@ -34,14 +38,16 @@ function DistributionChart({ title, description, items, color }: {
     </div>
     {total === 0
       ? <p className="resident-statistics-state">Chưa có cư dân phù hợp để thống kê.</p>
-      : <div className="resident-statistics-bars" role="list" aria-label={title}>
-        {items.map(item => <div className="resident-statistics-bar-row" key={item.category} role="listitem">
-          <span className="resident-statistics-bar-label">{item.label}</span>
-          <div className="resident-statistics-track" aria-hidden="true">
-            <span className={`resident-statistics-bar resident-statistics-bar-${color}`} style={{ width: `${(item.count / maximum) * 100}%` }} />
-          </div>
-          <strong className="resident-statistics-bar-count">{item.count.toLocaleString('vi-VN')}</strong>
-        </div>)}
+      : <div className="resident-statistics-distribution">
+        <div className="resident-statistics-donut" aria-hidden="true" style={{ background: `conic-gradient(${segments.join(', ')})` }}>
+          <div className="resident-statistics-donut-center"><strong>{total.toLocaleString('vi-VN')}</strong><span>{centerLabel}</span></div>
+        </div>
+        <ul className="resident-statistics-legend" aria-label={title}>
+          {items.map((item, index) => <li key={item.category}>
+            <span className="resident-statistics-legend-label"><span className="resident-statistics-swatch" aria-hidden="true" style={{ backgroundColor: colors[index % colors.length] }} />{item.label}</span>
+            <strong>{item.count.toLocaleString('vi-VN')} người · {(item.count * 100 / total).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</strong>
+          </li>)}
+        </ul>
       </div>}
   </section>
 }
@@ -111,8 +117,11 @@ export default function ResidentStatisticsPage() {
     }
   }
 
-  const totalChangeCount = report?.changesByType.reduce((sum, item) => sum + item.count, 0) ?? 0
-  const maximumChangeCount = Math.max(...(report?.changesByType.map(item => item.count) ?? []), 0)
+  const displayedChanges = currentChangeTypes(report?.changesByType ?? [])
+  const totalChangeCount = displayedChanges.reduce((sum, item) => sum + item.count, 0)
+  const maximumChangeCount = Math.max(...displayedChanges.map(item => item.count), 0)
+  const genderItems = (report?.genderDistribution ?? []).filter(item => item.category === 'MALE' || item.category === 'FEMALE')
+  const excludedGenderCount = (report?.genderDistribution ?? []).filter(item => item.category !== 'MALE' && item.category !== 'FEMALE').reduce((sum, item) => sum + item.count, 0)
 
   return <section className="resident-statistics-page">
     <div className="page-heading">
@@ -166,21 +175,21 @@ export default function ResidentStatisticsPage() {
       {loading && <p className="resident-statistics-loading" role="status">Đang cập nhật số liệu biến động...</p>}
 
       <div className="resident-statistics-chart-grid">
-        <DistributionChart title="Phân bố giới tính" description="Cư dân thuộc hộ đang hoạt động." items={report.genderDistribution} color="blue" />
-        <DistributionChart title="Phân bố độ tuổi" description="Tuổi tròn tại ngày thống kê, chia theo nhóm để theo dõi cơ cấu cư dân." items={report.ageDistribution} color="teal" />
+        <DistributionChart title="Phân bố giới tính" description={`Tỷ lệ tính trên cư dân Nam và Nữ thuộc hộ đang hoạt động.${excludedGenderCount ? ` Không tính ${excludedGenderCount.toLocaleString('vi-VN')} cư dân thuộc nhóm giới tính khác hoặc chưa xác định.` : ''}`} items={genderItems} centerLabel="nam và nữ" />
+        <DistributionChart title="Phân bố độ tuổi" description="Tuổi tròn tại ngày thống kê, chia theo nhóm để theo dõi cơ cấu cư dân." items={report.ageDistribution} />
       </div>
 
       <section className="form-card resident-statistics-changes">
         <div className="list-heading">
           <div>
             <h2>Biến động nhân khẩu</h2>
-            <p>{formatDate(applied.fromDate)} – {formatDate(applied.toDate)} · {report.totalChanges.toLocaleString('vi-VN')} lượt biến động</p>
+            <p>{formatDate(applied.fromDate)} – {formatDate(applied.toDate)} · {totalChangeCount.toLocaleString('vi-VN')} lượt thuộc hai loại hiển thị</p>
           </div>
         </div>
         {loading ? <p className="resident-statistics-state" role="status">Đang tải số liệu biến động...</p>
-          : totalChangeCount === 0 ? <p className="resident-statistics-state">Không có biến động trong khoảng thời gian đã chọn.</p>
+          : totalChangeCount === 0 ? <p className="resident-statistics-state">Không có biến động thuộc hai loại hiển thị trong khoảng thời gian đã chọn.</p>
             : <div className="resident-statistics-bars" role="list" aria-label="Biến động nhân khẩu theo loại">
-              {report.changesByType.map(item => <div className="resident-statistics-bar-row" key={item.type} role="listitem">
+              {displayedChanges.map(item => <div className="resident-statistics-bar-row" key={item.type} role="listitem">
                 <span className="resident-statistics-bar-label">{item.label}</span>
                 <div className="resident-statistics-track" aria-hidden="true">
                   <span className="resident-statistics-bar resident-statistics-bar-amber" style={{ width: `${(item.count / maximumChangeCount) * 100}%` }} />
