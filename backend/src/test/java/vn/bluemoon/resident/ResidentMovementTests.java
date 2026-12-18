@@ -66,13 +66,15 @@ class ResidentMovementTests extends ResidentWorkflowTestSupport {
         for (String query : List.of("page=-1", "size=101", "type=BAD", "residentId=1&residentId=2", "fromDate=2026-12-10&toDate=2026-12-09", "sort=reason,desc"))
             assertEquals(400, call("GET", "/api/resident-changes?" + query, null).statusCode());
     }
-    @Test void scheduledResidenceBlocksMovementUntilCancelled() throws Exception {
+    @Test void movingOutCancelsScheduledResidence() throws Exception {
         var a = activeHousehold(2);
         var record = ok(201, "POST", "/api/residence-records", Map.of("residentId", a[2], "type", "TEMPORARY_STAY", "startDate", "2090-01-01"));
         var move = move("move-out", a[2], a[0], null);
-        assertEquals(409, change("/api/resident-changes/move-out", move, UUID.randomUUID().toString()).statusCode());
-        ok(200, "POST", "/api/residence-records/" + record.get("id").asString() + "/cancel", Map.of("reason", "Chuyển đi", "version", 0));
         assertEquals(200, change("/api/resident-changes/move-out", move, UUID.randomUUID().toString()).statusCode());
+        var cancelled = ok(200, "GET", "/api/residence-records/" + record.get("id").asString(), null);
+        assertEquals("CANCELLED", cancelled.get("status").asString());
+        assertEquals("Tự động hủy do nhân khẩu chuyển đi.", cancelled.get("cancelReason").asString());
+        assertEquals("INACTIVE", jdbc.queryForObject("SELECT status FROM residents WHERE id=?", String.class, a[2]));
     }
     @Test void concurrentIdenticalKeyReplaysOnceAndOtherActorCannotReplay() throws Exception {
         var a = activeHousehold(1); var body = add(a[0]); String key = UUID.randomUUID().toString();

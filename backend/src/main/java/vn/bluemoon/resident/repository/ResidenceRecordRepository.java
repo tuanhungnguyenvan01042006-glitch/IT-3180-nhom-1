@@ -19,4 +19,7 @@ public interface ResidenceRecordRepository extends JpaRepository<ResidenceRecord
     long countOverlapping(long residentId, LocalDate startDate, LocalDate endDate);
     @Query("select count(r) from ResidenceRecord r where r.residentId = :residentId and r.cancelledAt is null and (r.endDate is null or r.endDate >= :today)")
     long countUnfinished(long residentId, LocalDate today);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ResidenceRecord r where r.residentId = :residentId and r.cancelledAt is null and (r.endDate is null or r.endDate >= :today) order by r.id")
+    java.util.List<ResidenceRecord> findUnfinishedForUpdate(long residentId, LocalDate today);
 }

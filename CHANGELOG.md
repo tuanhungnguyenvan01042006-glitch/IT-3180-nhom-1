@@ -45,6 +45,59 @@
 - Trang Đóng góp tự nguyện có tạo/phát hành, nháp/sắp diễn ra, các đợt đang diễn ra và tổng đã nhận, lịch sử theo đợt/hộ/người ghi nhận, cùng biểu mẫu ghi nhận mới.
 - Bắt buộc ngày bắt đầu/kết thúc khi tạo đợt tự nguyện; backend chỉ nhận tiền trong khoảng hai ngày này (bao gồm cả hai). Lịch sử trang đóng góp chỉ hiện đợt đang diễn ra; dữ liệu hết hạn vẫn được bảo toàn cho báo cáo. Không đổi schema.
 
+## 2026-12-16 — Nhóm điều hướng quản lý dân cư
+
+- Gom các trang hộ và nhân khẩu, tạm trú tạm vắng, biến động nhân khẩu và thống kê dân cư vào nhóm điều hướng có thể mở đóng.
+
+## 2026-12-16 — Tự động hủy cư trú khi chuyển đi
+
+- Khi xác nhận chuyển đi, tự động hủy hồ sơ tạm trú hoặc tạm vắng đang hiệu lực và sắp diễn ra trong cùng giao dịch, giữ lịch sử và lý do hủy.
+
+## 2026-12-16 — Họ tên trên hồ sơ cư trú
+
+- Hiển thị họ tên nhân khẩu trong danh sách cư trú, bộ lọc đang áp dụng và biểu mẫu đăng ký để dễ nhận diện.
+
+## 2026-12-16 — Thu gọn lựa chọn biến động
+
+- Bỏ Chuyển đến khỏi bộ lọc lịch sử và biểu đồ thống kê. Các bản ghi cũ vẫn xuất hiện trong lịch sử khi chọn Tất cả.
+
+## 2026-12-16 — Chuyển đi từ danh sách thành viên
+
+- Đưa thao tác chuyển đi vào từng nhân khẩu đang cư trú, có xác nhận và lý do. Bỏ lối ghi nhận biến động riêng trong chi tiết hộ và thao tác chuyển đến trên giao diện.
+
+## 2026-12-16 — Biểu đồ giới tính
+
+- Biểu đồ giới tính chỉ hiển thị Nam và Nữ, tính tỷ lệ theo tổng hai nhóm và ghi rõ số cư dân không thuộc phạm vi biểu đồ khi có.
+
+## 2026-12-16 — Họ tên trong lịch sử biến động
+
+- Hiển thị họ tên hiện tại của nhân khẩu trong lịch sử biến động, bao gồm nhân khẩu đã chuyển đi. Giữ mã làm phương án dự phòng khi chưa có tên.
+
+## 2026-12-16 — Làm rõ điều kiện ghi nhận biến động
+
+- Thông báo điều kiện trạng thái nhân khẩu khi chọn chuyển đến hoặc chuyển đi, kiểm tra trước khi xác nhận và xóa thông báo thành công cũ khi mở biểu mẫu mới.
+
+## 2026-12-16 — Biểu đồ thống kê dân cư
+
+- Thể hiện giới tính và nhóm tuổi bằng biểu đồ vòng có số lượng, tỷ lệ và trạng thái rỗng. Biểu đồ biến động chỉ hiển thị ba loại đang sử dụng và tổng tương ứng.
+
+## 2026-12-16 — Bộ lọc lịch sử biến động
+
+- Gom hộ gia đình, loại biến động và khoảng ngày vào một khu vực lọc chung, có nút xóa điều kiện và tải lại dữ liệu. Danh sách tự cập nhật theo điều kiện đã chọn.
+
+## 2026-12-16 — Tra cứu lịch sử theo hộ
+
+- Bỏ bộ lọc nhân khẩu trên trang lịch sử biến động. Chọn hộ sẽ hiển thị lịch sử liên quan đến hộ đó, bao gồm nhân khẩu đã chuyển đi; biểu mẫu ghi nhận vẫn cho phép chọn nhân khẩu.
+
+## 2026-12-16 — Loại biến động nhân khẩu
+
+- Thu gọn lựa chọn ghi nhận và lọc biến động còn Thêm nhân khẩu, Chuyển đến và Chuyển đi. Các bản ghi lịch sử cũ vẫn được giữ và hiển thị khi xem tất cả.
+
+## 2026-12-15 — Ghi nhận biến động trong chi tiết hộ
+
+- Đưa các thao tác biến động vào chi tiết hộ gia đình, giữ trang Biến động nhân khẩu để lọc và tra cứu lịch sử. Sau khi ghi nhận, cập nhật lại thông tin hộ và danh sách thành viên.
+- Cho phép chọn nhân khẩu đã ngừng cư trú trong hộ ngừng hoạt động để ghi nhận chuyển đến hộ đang hoạt động. Hộp xác nhận được hiển thị trước khi gửi thay đổi.
+
 ## 2026-12-11 — Chi tiết hộ và popup nhân khẩu
 
 - Gom Tra cứu và Thêm hộ thành nhóm nút cạnh nhau ở tiêu đề; nút tra cứu có icon kính lúp, nền xanh nhạt và khoảng cách rõ với danh sách.

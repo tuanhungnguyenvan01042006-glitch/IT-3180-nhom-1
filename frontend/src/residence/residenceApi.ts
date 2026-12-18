@@ -1,7 +1,7 @@
 import { request } from '../api.ts'
 
 export type Residence = {
-  id: string; residentId: string; householdId: string; type: 'TEMPORARY_STAY' | 'TEMPORARY_ABSENCE'
+  id: string; residentId: string; residentName: string | null; householdId: string; type: 'TEMPORARY_STAY' | 'TEMPORARY_ABSENCE'
   startDate: string; endDate: string | null; status: 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
   note: string | null; cancelledAt: string | null; cancelReason: string | null; version: number
 }
