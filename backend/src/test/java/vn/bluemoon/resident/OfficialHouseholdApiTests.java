@@ -19,8 +19,9 @@ import static vn.bluemoon.resident.ApartmentTestSupport.send;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:h2:mem:officialhousehold;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "spring.datasource.username=sa", "spring.datasource.password=",
+    "spring.datasource.url=${APARTMENTS_TEST_DB_URL:jdbc:h2:mem:officialhousehold;MODE=MySQL;DB_CLOSE_DELAY=-1}",
+    "spring.datasource.username=${APARTMENTS_TEST_DB_USERNAME:sa}",
+    "spring.datasource.password=${APARTMENTS_TEST_DB_PASSWORD:}",
     "spring.flyway.locations=classpath:db/migration,classpath:db/apartments",
     "bluemoon.apartments.data-enabled=true", "bluemoon.apartments.api-enabled=true"
 })
@@ -38,13 +39,14 @@ class OfficialHouseholdApiTests {
         assertEquals(400, send(port, "POST", "/api/households", "{" + base + "}", "write").statusCode());
         String withoutId = "\"head\":{\"fullName\":\"Chu ho\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"OTHER\"}";
         assertEquals(400, send(port, "POST", "/api/households", "{" + base + "," + withoutId + "}", "write").statusCode());
-        String head = "\"head\":{\"fullName\":\"Chu ho\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"OTHER\",\"identityNumber\":\"123456789012\"}";
-        assertEquals(400, send(port, "POST", "/api/households", "{" + base + "," + head.replace("123456789012", "123") + "}", "write").statusCode());
+        String identityNumber = String.format("%012d", Math.floorMod(System.nanoTime(), 1_000_000_000_000L));
+        String head = "\"head\":{\"fullName\":\"Chu ho\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"OTHER\",\"identityNumber\":\"" + identityNumber + "\"}";
+        assertEquals(400, send(port, "POST", "/api/households", "{" + base + "," + head.replace(identityNumber, "123") + "}", "write").statusCode());
         var created = send(port, "POST", "/api/households", "{" + base + "," + head + "}", "write");
         assertEquals(201, created.statusCode(), created.body());
         var body = json.readTree(created.body());
         String generatedCode = body.get("code").asString();
-        assertEquals("H0001", generatedCode);
+        assertTrue(generatedCode.matches("H[0-9]{4,}"), generatedCode);
         assertEquals("ACTIVE", body.get("status").asString());
         assertEquals(Resident.Relationship.HEAD, residents.findById(Long.parseLong(body.get("headResidentId").asString())).orElseThrow().getRelationship());
         var conflict = send(port, "POST", "/api/households", "{" + base + "," + head + "}", "write");
@@ -74,10 +76,12 @@ class OfficialHouseholdApiTests {
         assertEquals(Resident.Status.INACTIVE, residents.findById(headId).orElseThrow().getStatus());
         assertEquals(Resident.Status.INACTIVE, residents.findById(child.getId()).orElseThrow().getStatus());
         assertEquals(409, send(port, "POST", "/api/households", "{" + base + "," + head + "}", "write").statusCode());
-        String nextHead = head.replace("123456789012", "123456789013");
+        String nextIdentityNumber = String.format("%012d", (Long.parseLong(identityNumber) + 1) % 1_000_000_000_000L);
+        String nextHead = head.replace(identityNumber, nextIdentityNumber);
         var next = send(port, "POST", "/api/households", "{" + base + "," + nextHead + "}", "write");
         assertEquals(201, next.statusCode(), next.body());
         assertNotEquals(generatedCode, json.readTree(next.body()).get("code").asString());
-        assertEquals("H0002", json.readTree(next.body()).get("code").asString());
+        String nextCode = json.readTree(next.body()).get("code").asString();
+        assertEquals("H" + String.format("%04d", Integer.parseInt(generatedCode.substring(1)) + 1), nextCode);
     }
 }

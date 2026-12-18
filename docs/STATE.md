@@ -1,5 +1,11 @@
 # Trạng thái dự án
 
+## Sprint 06 — xác minh local — 2026-12-18
+
+- Nhánh local `feature/sprint-06`: frontend test 29/29, lint/build đạt; backend `mvn verify` đạt 117 test, 0 lỗi/failure, 3 skipped trên MySQL 8.4 cô lập. Ba ca skipped cần Edge/Playwright.
+- Sửa test hộ theo API tạo hộ hiện hành, cô lập database test migration và cấu hình CI workflow tại workspace. Dockerfile ứng dụng được build; Compose stack riêng smoke-test đạt (MySQL healthy, UI 200, CSRF API 200).
+- Còn review độc lập, UAT, benchmark API/SQL, kiểm thử backup/restore và quyết định phát hành/production. Chưa có thao tác GitHub.
+
 ## UI chi tiết hộ và nhân khẩu — 2026-12-11
 
 - Tinh chỉnh nút tra cứu: chuyển cạnh Thêm hộ ở đầu trang, thêm SVG kính lúp và kiểu nút xanh nhạt; nhóm nút co giãn trên màn hình nhỏ. Chỉ kiểm tra build frontend cho chỉnh sửa này.

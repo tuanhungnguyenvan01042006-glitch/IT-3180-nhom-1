@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 2026-12-18 — Docker và xác minh Sprint 06 local
+
+- Thêm Dockerfile frontend/backend, Nginx proxy và Compose profile `app`; build image và smoke-test local đạt.
+- Đồng bộ test hộ gia đình với API hiện hành, tách database migration test, và bổ sung các biến MySQL vào runner cùng CI config.
+- Kiểm thử local đạt: frontend 29/29 test, lint/build đạt; backend 117 test, 0 lỗi/failure, 3 skipped trên MySQL 8.4 cô lập.
+- Chưa nghiệm thu UAT, review độc lập, benchmark hiệu năng, backup/restore hoặc triển khai production.
+
 ## 2026-12-16 — Nhóm điều hướng quản lý dân cư
 
 - Gom các trang hộ và nhân khẩu, tạm trú tạm vắng, biến động nhân khẩu và thống kê dân cư vào nhóm điều hướng có thể mở đóng.

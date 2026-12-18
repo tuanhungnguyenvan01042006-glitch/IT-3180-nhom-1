@@ -44,10 +44,8 @@ class HouseholdApiTests {
     }
 
     private String createHousehold(Apartment apartment, String code) throws Exception {
-        var response = send(port, "POST", "/api/households",
-                "{\"code\":\"" + code + "\",\"apartmentId\":\"" + apartment.getId() + "\"}", "write");
-        assertEquals(201, response.statusCode(), response.body());
-        return json.readTree(response.body()).get("id").asString();
+        Household draft = households.saveAndFlush(new Household(code.toUpperCase(java.util.Locale.ROOT), apartment.getId(), null));
+        return draft.getId().toString();
     }
 
     private String createResident(String householdId, String name, String relationship) throws Exception {
@@ -161,15 +159,16 @@ class HouseholdApiTests {
     }
 
     @Test
-    void rejectsDuplicateCodeAndMissingOrInactiveApartment() throws Exception {
-        Apartment apartment = apartment();
-        createHousehold(apartment, "HH-DUPLICATE");
-        assertEquals(409, send(port, "POST", "/api/households",
-                "{\"code\":\"hh-duplicate\",\"apartmentId\":\"" + apartment.getId() + "\"}", "write").statusCode());
+    void rejectsUnknownFieldsAndInvalidOrMissingApartment() throws Exception {
+        String head = "\"head\":{\"fullName\":\"Test Head\",\"dateOfBirth\":\"1990-01-01\",\"gender\":\"OTHER\",\"identityNumber\":\"123456789012\"}";
+        var unknownField = send(port, "POST", "/api/households",
+                "{\"code\":\"HH-CLIENT-CODE\",\"apartmentId\":\"1\"," + head + "}", "write");
+        assertEquals(400, unknownField.statusCode());
+        assertTrue(unknownField.body().contains("\"field\":\"body\""));
         assertEquals(404, send(port, "POST", "/api/households",
-                "{\"code\":\"HH-ORPHAN\",\"apartmentId\":\"9223372036854775807\"}", "write").statusCode());
+                "{\"apartmentId\":\"9223372036854775807\"," + head + "}", "write").statusCode());
         var invalid = send(port, "POST", "/api/households",
-                "{\"code\":\"HH-BAD\",\"apartmentId\":12}", "write");
+                "{\"apartmentId\":12," + head + "}", "write");
         assertEquals(400, invalid.statusCode());
         assertTrue(invalid.body().contains("\"field\":\"apartmentId\""));
     }

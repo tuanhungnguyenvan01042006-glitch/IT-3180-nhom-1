@@ -10,6 +10,7 @@ Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, th�
 
 - Java 25, Node.js 24 và npm; backend có Maven Wrapper. Để dùng MySQL qua Compose cần Docker Engine đang chạy.
 - Sao chép `.env.example` thành `.env`, đặt mật khẩu riêng và không commit file này. Chạy `docker compose up -d` tại thư mục gốc để khởi động MySQL; dữ liệu được giữ trong volume `mysql_data`.
+- Để chạy toàn bộ ứng dụng trong Docker, dùng `docker compose --profile app up --build -d`; mở http://localhost:5173. Frontend chuyển `/api` tới backend và MySQL. Hướng dẫn đầy đủ tại [Cài đặt local](docs/Huong_Dan_Cai_Dat_Local.md).
 - Trên Windows, tại root chạy `.\scripts\Start-BackendLocal.ps1`: script đọc `MYSQL_USER`/`MYSQL_PASSWORD` dạng giá trị literal trong `.env` (có thể bao quanh bằng nháy), dùng database `bluemoon` tại `127.0.0.1:3306` và bật profile `apartments`. Các biến môi trường `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` đã đặt được ưu tiên. Script không in mật khẩu.
 - Nếu chạy trực tiếp, Spring không tự đọc `.env`: đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` khớp MySQL; từ `backend` chạy `.\mvnw.cmd '-Dspring-boot.run.profiles=apartments' spring-boot:run` hoặc `bash ./mvnw -Dspring-boot.run.profiles=apartments spring-boot:run` trên Unix. Backend dùng port 8080.
 - Trong `frontend`, chạy `npm ci` rồi `npm run dev`; kiểm tra bằng `npm run lint` và `npm run build`.
