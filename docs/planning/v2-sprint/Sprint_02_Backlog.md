@@ -45,11 +45,12 @@ Mục tiêu Sprint: Ghi nhận thông báo nhà cung cấp và lập khoản thu
 | S2-T19 | US31–33 | UC-V2-03/04/05 | Kiểm thử nhập dữ liệu cho điện, nước, Internet và kiểm tra phân quyền. | Kiểm thử | Cao | Todo |
 | S2-T20 | US31–33 | UC-V2-03/04/05 | Kiểm thử hồi quy module khoản thu V1, migration và dữ liệu đã tồn tại. | Kiểm thử | Cao | Todo |
 
-## Điểm cần xác nhận
+## Quyết định đã xác nhận
 
-- Actor Kế toán trong Excel được ánh xạ sang quyền V1 theo quyết định đã thống nhất cho Sprint 01.
-- Theo N02, nhập số tiền theo từng hộ từ thông báo nhà cung cấp. Cần xác nhận chi tiết bắt buộc của thông báo và việc đối chiếu tổng tiền.
-- Tệp đính kèm và chỉ số công tơ chỉ triển khai khi được xác nhận.
+- Dùng quyền ADMIN và MANAGER hiện có.
+- Không đính kèm PDF/ảnh. Lưu thông tin hóa đơn để đối chiếu.
+- Cho phép chênh lệch tổng phân bổ và tổng hóa đơn. Hiển thị chênh lệch trước khi phát hành.
+- Giữ căn cứ ban đầu, ghi lịch sử điều chỉnh với lý do và người thực hiện.
 
 ## Ràng buộc
 

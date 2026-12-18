@@ -106,9 +106,11 @@ public class FeeService {
         final long feeTypeId=typeId;
         String name=required(in.name(),160);
         if (in.description()!=null && in.description().length()>500) throw invalid("Mô tả quá dài.");
-        var types=jdbc.queryForList("SELECT code,mandatory,active FROM fee_types WHERE id=? FOR UPDATE",feeTypeId);
+        var types=jdbc.queryForList("SELECT code,mandatory,active,calculation_method FROM fee_types WHERE id=? FOR UPDATE",feeTypeId);
         if(types.isEmpty()) throw invalid("Loại phí không tồn tại.");
         var type=normalize(types.getFirst());
+        if (!List.of("AREA","VOLUNTARY").contains(type.get("calculation_method")))
+            throw invalid("Loại phí này phải được lập từ chức năng chuyên dụng.");
         if (!bool(type.get("active"))) throw invalid("Loại phí đã ngừng sử dụng.");
         boolean mandatory=bool(type.get("mandatory"));
         LocalDate month=null; BigDecimal unit=null;
