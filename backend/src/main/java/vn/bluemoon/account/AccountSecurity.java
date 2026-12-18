@@ -27,6 +27,7 @@ class AccountSecurity {
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/accounts/register", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/parking/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/fees", "/api/fees/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/payments", "/api/payments/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/statistics", "/api/statistics/**").hasAnyRole("ADMIN", "MANAGER")
