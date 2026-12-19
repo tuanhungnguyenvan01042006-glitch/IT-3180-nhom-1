@@ -1,5 +1,34 @@
 # Trạng thái dự án
 
+## Final Review limiter đăng nhập — 2026-12-17
+
+- AUTH-04 xác nhận map đầy làm đăng nhập đúng nhận 429. V20 lưu giới hạn của tài khoản trên hàng `users` trong MySQL. Map giới hạn 10.000 số chưa đăng ký giải phóng mục hết hạn khi được truy cập. [Báo cáo sửa lỗi](BUG_FIX_REPORT.md)
+- Hồi quy cuối đạt 170/170 backend, 34/34 frontend và 16/16 kịch bản nghiệp vụ qua Edge trên MySQL 8.4.13 cô lập. Không bỏ qua ca nào. Maven `verify`, frontend lint/build và `git diff --check` đạt. **GO cho commit/push nhánh feature để review.** [Báo cáo hồi quy](REGRESSION_TEST_REPORT.md)
+- Demo chỉ dùng với database local có thể bỏ sau khi thử. Ca production xác nhận không có bootstrap bean hoặc tài khoản mẫu dù bật cùng profile `local-demo`. [Session/CSRF](SESSION_CSRF_TEST_REPORT.md)
+- **NO-GO production** khi còn chờ xác minh HTTPS/proxy, bảo vệ DB/backup, quét dependency đầy đủ, quyết định về SD-06, rủi ro cố ý làm tài khoản hết lượt và sign-off. [Tổng kết Final Review](FINAL_TESTING_SUMMARY.md)
+
+## Bảo mật và hồi quy v1.0 — 2026-12-17
+
+- Nhánh `feature/codex-current` đã chạy hồi quy trên MySQL 8.4.13 cô lập và Edge headless: 167/167 backend, 4 ca browser gồm 16 kịch bản nghiệp vụ và ca XSS, 34/34 frontend. Maven `verify`, frontend lint và build đều PASS, 0 SKIP. [Báo cáo hồi quy](REGRESSION_TEST_REPORT.md)
+- Đã giới hạn đăng nhập sai, cấu hình Secure Cookie cho profile production, nâng Tomcat 11.0.30 và sửa hai test browser lỗi khi chạy chung dữ liệu fixture. [Sửa lỗi](BUG_FIX_REPORT.md) · [Dữ liệu nhạy cảm](SENSITIVE_DATA_TEST_REPORT.md) · [Dependency và cấu hình](DEPENDENCY_SECURITY_TEST_REPORT.md)
+- **NO-GO cho production.** Còn kiểm chứng HTTPS/proxy và bảo vệ DB/backup trên staging, quét dependency đầy đủ, quyết định về tín hiệu đăng ký trùng và sign-off nghiệp vụ. [Tổng kết sáu nhóm bảo mật](FINAL_TESTING_SUMMARY.md) · [Backlog Sprint 06](planning/sprints/Sprint_06_Backlog.md)
+
+## Acceptance Testing v1.0 — 2026-12-17
+
+- Xử lý US28: nút xuất có sẵn ở component không được mount, còn màn “Thu phí bắt buộc” thực tế chưa có nút; selector test ban đầu đúng. Đã bổ sung nút gọi API Excel hiện có trên màn thực tế, giữ bộ lọc kỳ/loại phí và phân quyền backend. Build/lint/frontend test 6/6 PASS; hai test MySQL cô lập (browser tải Excel và kiểm tra quyền API) đều PASS, Apache POI xác minh workbook đủ ba dòng và số tiền/trạng thái chính xác. E2E tổng hợp 16/16 PASS; chưa phải sign-off. [Báo cáo Acceptance Testing](ACCEPTANCE_TEST_REPORT.md)
+
+## System/E2E Testing v1.0 — cập nhật 2026-12-17
+
+- Lượt đầy đủ trước đạt 15/15; lượt MySQL/Edge có mục tiêu chạy lại E2E-12–16, thêm xác minh Excel công nợ tải từ UI và đọc bằng Apache POI; tổng bằng chứng hiện có 16/16. [Báo cáo System/E2E](E2E_TEST_REPORT.md)
+
+## Integration Testing v1.0 — 2026-12-16
+
+- Lượt cuối trên `feature/codex-current` có 107 PASS, 0 FAIL, 1 conditional SKIPPED; ca browser có điều kiện chạy riêng sau đó PASS. Frontend đạt 21 ca với `fetch` giả lập. [Báo cáo Integration Testing](INTEGRATION_TEST_REPORT.md)
+
+## Unit Testing v1.0 — 2026-12-16
+
+- S06-T05 đã chạy trên nhánh feature/codex-current. Backend đạt 68/68, frontend đạt 12/12. Kiểm tra kiểu TypeScript đạt. Integration đã hoàn thành theo [báo cáo Integration Testing](INTEGRATION_TEST_REPORT.md). [Báo cáo Unit Testing](UNIT_TEST_REPORT.md)
+
 ## Cài đặt local dùng thử
 
 - Bổ sung hướng dẫn chạy local, database demo riêng và profile tùy chọn tạo hai tài khoản khi bảng users trống. Kiểm tra build backend, cấu hình Compose và khởi động profile demo trên MySQL 8.4 tạm với cổng riêng. Flyway chạy thành công, cả Admin và Quản lý đăng nhập được, khởi động lại giữ đúng hai tài khoản. Chưa kiểm thử toàn bộ hướng dẫn bằng script và giao diện frontend.
@@ -285,6 +314,4 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Bước tiếp theo
 
-- Review US01–US04, kiểm thử luồng giao diện trên trình duyệt và migration V2/V3 với MySQL từ schema sạch và phiên bản trước; thống nhất quyền cho các module nghiệp vụ và quy trình bootstrap Admin trước khi vận hành.
-- Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; xác minh khởi động cục bộ với MySQL khi môi trường sẵn sàng.
-- Xem [backlog Sprint 01](planning/sprints/Sprint_01_Backlog.md) để triển khai EP02 và kiểm thử chung.
+- Hoàn tất các kiểm tra Sprint 06 còn thiếu: security chuyên biệt, hiệu năng/truy vấn, production deployment, backup/restore và UAT/sign-off.

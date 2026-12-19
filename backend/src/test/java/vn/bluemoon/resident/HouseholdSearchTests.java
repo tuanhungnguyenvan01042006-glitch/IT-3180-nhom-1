@@ -67,6 +67,13 @@ class HouseholdSearchTests {
             assertEquals(200, sorted.statusCode(), sorted.body());
             assertEquals(3, json.readTree(sorted.body()).get("totalElements").asInt());
         }
+
+        String injection = URLEncoder.encode("%' OR 1=1 --", StandardCharsets.UTF_8);
+        for (String field : List.of("code", "headName", "apartmentCode")) {
+            var response = send(port, "GET", "/api/households?" + field + "=" + injection, null, "write");
+            assertEquals(200, response.statusCode(), field + ": " + response.body());
+            assertEquals(0, json.readTree(response.body()).get("totalElements").asInt(), field);
+        }
     }
 
     @Test void rejectsInvalidAndRepeatedFiltersAndUnauthorizedQueries() throws Exception {

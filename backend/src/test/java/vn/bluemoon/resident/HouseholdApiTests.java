@@ -43,11 +43,10 @@ class HouseholdApiTests {
         return apartments.saveAndFlush(new Apartment("HH-API-" + (++apartmentNumber) + "-" + System.nanoTime(), null, (short) 6, new java.math.BigDecimal("75.50")));
     }
 
-    private String createHousehold(Apartment apartment, String code) throws Exception {
-        var response = send(port, "POST", "/api/households",
-                "{\"code\":\"" + code + "\",\"apartmentId\":\"" + apartment.getId() + "\"}", "write");
-        assertEquals(201, response.statusCode(), response.body());
-        return json.readTree(response.body()).get("id").asString();
+    private String createHousehold(Apartment apartment, String code) {
+        // Drafts persist from the legacy workflow. POST /api/households now creates an active household with a head.
+        var draft = households.saveAndFlush(new Household(code.toUpperCase(java.util.Locale.ROOT), apartment.getId(), null));
+        return draft.getId().toString();
     }
 
     private String createResident(String householdId, String name, String relationship) throws Exception {
@@ -57,6 +56,12 @@ class HouseholdApiTests {
                         + "\"relationship\":\"" + relationship + "\"}", "write");
         assertEquals(201, response.statusCode(), response.body());
         return json.readTree(response.body()).get("id").asString();
+    }
+
+    private String officialHouseholdRequest(String apartmentId, String identityNumber) {
+        return "{\"apartmentId\":\"" + apartmentId
+                + "\",\"head\":{\"fullName\":\"Household Head\",\"dateOfBirth\":\"1990-01-01\","
+                + "\"gender\":\"OTHER\",\"identityNumber\":\"" + identityNumber + "\"}}";
     }
 
     private java.net.http.HttpResponse<String> activate(String householdId, String headResidentId) throws Exception {
@@ -161,15 +166,39 @@ class HouseholdApiTests {
     }
 
     @Test
-    void rejectsDuplicateCodeAndMissingOrInactiveApartment() throws Exception {
+    void officialCreationRejectsLegacyCodeAndEnforcesApartmentAvailability() throws Exception {
         Apartment apartment = apartment();
-        createHousehold(apartment, "HH-DUPLICATE");
-        assertEquals(409, send(port, "POST", "/api/households",
-                "{\"code\":\"hh-duplicate\",\"apartmentId\":\"" + apartment.getId() + "\"}", "write").statusCode());
-        assertEquals(404, send(port, "POST", "/api/households",
-                "{\"code\":\"HH-ORPHAN\",\"apartmentId\":\"9223372036854775807\"}", "write").statusCode());
-        var invalid = send(port, "POST", "/api/households",
-                "{\"code\":\"HH-BAD\",\"apartmentId\":12}", "write");
+        String identityNumber = String.format("%012d",
+                Math.floorMod(System.nanoTime(), 1_000_000_000_000L));
+        String request = officialHouseholdRequest(apartment.getId().toString(), identityNumber);
+        String legacyRequest = "{\"code\":\"HH-DUPLICATE\"," + request.substring(1);
+        assertEquals(400, send(port, "POST", "/api/households", legacyRequest, "write").statusCode());
+
+        var created = send(port, "POST", "/api/households", request, "write");
+        assertEquals(201, created.statusCode(), created.body());
+
+        String duplicateApartmentRequest = officialHouseholdRequest(apartment.getId().toString(),
+                String.format("%012d", (Long.parseLong(identityNumber) + 1) % 1_000_000_000_000L));
+        var duplicateApartment = send(port, "POST", "/api/households", duplicateApartmentRequest, "write");
+        assertEquals(409, duplicateApartment.statusCode(), duplicateApartment.body());
+        assertTrue(duplicateApartment.body().contains("ACTIVE_HOUSEHOLD_EXISTS"));
+
+        String unknownApartmentRequest = officialHouseholdRequest("9223372036854775807",
+                String.format("%012d", (Long.parseLong(identityNumber) + 2) % 1_000_000_000_000L));
+        assertEquals(404, send(port, "POST", "/api/households", unknownApartmentRequest, "write").statusCode());
+
+        Apartment inactiveApartment = apartment();
+        inactiveApartment.deactivate();
+        apartments.saveAndFlush(inactiveApartment);
+        String inactiveApartmentRequest = officialHouseholdRequest(inactiveApartment.getId().toString(),
+                String.format("%012d", (Long.parseLong(identityNumber) + 3) % 1_000_000_000_000L));
+        var inactive = send(port, "POST", "/api/households", inactiveApartmentRequest, "write");
+        assertEquals(409, inactive.statusCode(), inactive.body());
+        assertTrue(inactive.body().contains("INVALID_STATE"));
+
+        String invalidApartmentType = request.replace("\"apartmentId\":\"" + apartment.getId() + "\"",
+                "\"apartmentId\":12");
+        var invalid = send(port, "POST", "/api/households", invalidApartmentType, "write");
         assertEquals(400, invalid.statusCode());
         assertTrue(invalid.body().contains("\"field\":\"apartmentId\""));
     }

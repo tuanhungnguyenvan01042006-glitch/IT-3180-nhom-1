@@ -1,5 +1,31 @@
 # Nhật ký thay đổi
 
+## 2026-12-17 — Final Review limiter đăng nhập
+
+- Dùng hàng tài khoản MySQL để giữ số lượt đăng nhập qua các phiên và qua khởi động lại. Tách ngân sách bộ nhớ của số chưa đăng ký để tài khoản hợp lệ vẫn đăng nhập được khi map đạt sức chứa.
+- Thêm hồi quy sức chứa, đồng thời, hết hạn và kiểm tra production không tạo tài khoản demo. [Báo cáo sửa lỗi](docs/BUG_FIX_REPORT.md) · [Hồi quy](docs/REGRESSION_TEST_REPORT.md)
+
+## 2026-12-17 — Bảo mật và hồi quy v1.0
+
+- Giới hạn đăng nhập sai liên tiếp theo số điện thoại. Profile production bật Secure Cookie và tắt Swagger/OpenAPI, bootstrap demo. Cập nhật Tomcat nhúng lên 11.0.30. [Báo cáo sửa lỗi](docs/BUG_FIX_REPORT.md)
+- Ổn định hai ca browser khi chạy chung bộ MySQL, bổ sung kiểm tra cache và nội dung dữ liệu nhạy cảm. [Tổng kết kiểm thử](docs/FINAL_TESTING_SUMMARY.md)
+
+## 2026-12-17 — Xuất Excel công nợ trên thống kê phí bắt buộc
+
+- Thêm nút xuất công nợ vào màn thống kê đang được mount; gọi API hiện có với loại phí và kỳ tháng đang chọn. Vô hiệu hóa ở chế độ năm vì endpoint chỉ hỗ trợ một kỳ thu. Kiểm tra Edge tải file và Apache POI xác minh dữ liệu trên MySQL cô lập.
+
+## 2026-12-16 — System/E2E Testing v1.0
+
+- Cập nhật các kịch bản trình duyệt theo luồng tạo hộ có chủ hộ và điều hướng hiện tại. Bổ sung các bước kiểm tra thanh toán, biên nhận, công nợ và nội dung Excel tải từ giao diện. [Báo cáo System/E2E](docs/E2E_TEST_REPORT.md)
+
+## 2026-12-16 — Integration Testing v1.0
+
+- Mở rộng runner MySQL cô lập cho các fixture migration và tạo hộ. Bổ sung ca hai yêu cầu thanh toán bắt buộc đồng thời và ghi nhận kết quả tích hợp backend/frontend. [Báo cáo Integration Testing](docs/INTEGRATION_TEST_REPORT.md)
+
+## 2026-12-16 — Unit Testing v1.0
+
+- Bổ sung 41 ca unit test backend và 6 ca frontend cho khoản thu, thanh toán, dân cư, đăng ký và thống kê. [Báo cáo Unit Testing](docs/UNIT_TEST_REPORT.md)
+
 - Bổ sung hướng dẫn cài đặt local và profile demo tạo tài khoản thử trên database MySQL riêng khi chưa có người dùng.
 
 ## 2026-12-12 — Điều hướng thống kê khoản thu

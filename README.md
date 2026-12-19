@@ -8,7 +8,7 @@ Hướng dẫn chạy thử từ mã nguồn và tài khoản demo: [Cài đặt
 
 ## Môi trường phát triển
 
-Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, thống kê khoản thu/hộ/thời gian/dân cư và xuất Excel. Nguồn đóng góp tự nguyện được bổ sung qua V18, không tạo công nợ; xem [báo cáo xác minh](docs/planning/sprints/Sprint_05_Acceptance_Report.md). Profile `apartments` hiện nạp chuỗi V1–V18; sao lưu database trước khi nâng cấp. Các mô tả từng sprint và giới hạn H2 bên dưới được đối chiếu theo báo cáo mới nhất.
+Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, thống kê khoản thu/hộ/thời gian/dân cư và xuất Excel. Đóng góp tự nguyện dùng nguồn riêng và không tạo công nợ. Profile `apartments` hiện nạp chuỗi migration tích hợp đến V20. Sao lưu database trước khi nâng cấp. Xem [báo cáo xác minh Sprint 05](docs/planning/sprints/Sprint_05_Acceptance_Report.md) và [hồi quy mới nhất](docs/REGRESSION_TEST_REPORT.md).
 
 - Java 25, Node.js 24 và npm; backend có Maven Wrapper. Để dùng MySQL qua Compose cần Docker Engine đang chạy.
 - Sao chép `.env.example` thành `.env`, đặt mật khẩu riêng và không commit file này. Chạy `docker compose up -d` tại thư mục gốc để khởi động MySQL; dữ liệu được giữ trong volume `mysql_data`.
@@ -16,7 +16,7 @@ Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, th�
 - Nếu chạy trực tiếp, Spring không tự đọc `.env`: đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` khớp MySQL; từ `backend` chạy `.\mvnw.cmd '-Dspring-boot.run.profiles=apartments' spring-boot:run` hoặc `bash ./mvnw -Dspring-boot.run.profiles=apartments spring-boot:run` trên Unix. Backend dùng port 8080.
 - Trong `frontend`, chạy `npm ci` rồi `npm run dev`; kiểm tra bằng `npm run lint` và `npm run build`.
 - Mở `http://localhost:5173`, đăng ký và đăng nhập sau khi Admin kích hoạt/cấp quyền. `ADMIN`/`MANAGER` có các màn hình Căn hộ, Hộ gia đình và nhân khẩu. Vite chuyển `/api` đến `http://localhost:8080`; cookie phiên và CSRF đi qua cùng origin. Với bản build triển khai, máy chủ web cần chuyển tiếp `/api` cùng origin.
-- Swagger UI tại `http://localhost:8080/swagger-ui/index.html`. Profile `apartments` bật cả `bluemoon.apartments.data-enabled` và `bluemoon.apartments.api-enabled`, chạy migration thật V1–V9 và đăng ký API căn hộ, hộ, nhân khẩu, cư trú và biến động. Không bật profile thì module cư dân vẫn đóng; request chưa xác thực trả 401 ngay cả khi mapping tắt. Không chỉ bật riêng cờ API: cần cờ dữ liệu và cả hai Flyway locations của profile.
+- Swagger UI tại `http://localhost:8080/swagger-ui/index.html`. Profile `apartments` bật cả `bluemoon.apartments.data-enabled` và `bluemoon.apartments.api-enabled` và đăng ký API căn hộ, hộ, nhân khẩu, cư trú và biến động. Khi module cư dân đóng, request chưa xác thực vẫn trả 401. Bật API cần cờ dữ liệu và cả hai Flyway locations của profile.
 
 Các thao tác ngừng sử dụng giữ dữ liệu lịch sử. Giao diện hỗ trợ tra cứu hộ theo mã/chủ hộ/căn hộ, quản lý nhân khẩu theo hộ, đăng ký/kết thúc/hủy tạm trú và tạm vắng, thêm/chuyển đến/chuyển đi/chuyển hộ, đổi chủ hộ/tách hộ và xem lịch sử. Chỉ hộ nháp được thêm/ngừng nhân khẩu qua CRUD; hộ ACTIVE dùng màn hình Biến động nhân khẩu. Xem [báo cáo 11 task còn lại và hướng dẫn manual](docs/planning/sprints/Sprint_02_Remaining_Report.md), [API cư dân](docs/api/Sprint_02_Resident_API.md) và [trạng thái](docs/STATE.md).
 
@@ -26,7 +26,7 @@ Migration V8/V9 được kiểm tra trên database test riêng; khi khởi độ
 
 ### Schema sau khi tích hợp Sprint 03–05
 
-Chuỗi migration thống nhất giữ V16 `voluntary_campaign_category` của Sprint 03, tiếp theo V17 `payments`, V18 `payment_adjustments`, V19 `voluntary_payment_sources`. Database Sprint 03 đã có V16 có thể nâng cấp tiếp. Database từng chạy V16 `payments` hoặc V17/V18 của nhánh Sprint 04/05 cũ có lịch sử khác: dùng database phát triển mới; không dùng `repair`, `clean` hoặc sửa lịch sử để ép tương thích. Số phiên bản trong báo cáo Sprint 04/05 trước tích hợp phản ánh nhánh cũ.
+Chuỗi migration thống nhất giữ V16 `voluntary_campaign_category` của Sprint 03, tiếp theo V17 `payments`, V18 `payment_adjustments`, V19 `voluntary_payment_sources` và V20 `account_login_attempts`. Database Sprint 03 đã có V16 có thể nâng cấp tiếp. Database từng chạy V16 `payments` hoặc V17/V18 của nhánh Sprint 04/05 cũ có lịch sử khác: dùng database phát triển mới; không dùng `repair`, `clean` hoặc sửa lịch sử để ép tương thích. Số phiên bản trong báo cáo Sprint 04/05 trước tích hợp phản ánh nhánh cũ.
 
 Các migration thanh toán dùng cú pháp MySQL mà H2 không hỗ trợ đầy đủ (`DROP CHECK`, `ALTER TABLE` nhiều thao tác). Kiểm thử tích hợp schema/thanh toán/báo cáo dùng runner MySQL cô lập bên dưới; runner cấp database riêng cho cả kiểm thử khoản thu và trình duyệt.
 
@@ -45,6 +45,10 @@ Runner tạo container test dùng tmpfs, cổng ngẫu nhiên và credential t�
 
 Nếu PowerShell 5 chạy Maven Wrapper gặp lỗi `.Target[0]` null, có thể truyền đường dẫn Maven **3.10.2** đã được wrapper tải vào `-MavenExecutable`; xem lệnh cụ thể trong báo cáo Sprint 02. Không đổi phiên bản dependency hoặc sửa wrapper để vượt lỗi môi trường.
 
+### Môi trường HTTPS
+
+Bật `SPRING_PROFILES_ACTIVE=apartments,production` cho backend triển khai và phục vụ frontend cùng origin với `/api` qua HTTPS. Profile `production` bật cờ `Secure` trên cookie phiên, tắt Swagger/OpenAPI và vô hiệu hóa bootstrap tài khoản demo. Cấp cấu hình DB qua môi trường triển khai và xác minh các biến override của Spring khi kiểm tra trên staging. Local HTTP tiếp tục dùng profile `apartments`.
+
 ## API đăng ký tài khoản
 
 Gửi `POST /api/accounts/register` với JSON gồm `username`, `fullName`, `phoneNumber`, `password`. Số điện thoại bắt buộc, gồm 10–15 chữ số và không trùng tài khoản khác. Tên đăng nhập dài 3–50 ký tự ASCII chữ, số, dấu chấm hoặc gạch dưới và được lưu chữ thường; họ tên không rỗng, tối đa 100 ký tự; mật khẩu từ 8 ký tự, tối đa 72 byte UTF-8. Thành công trả `201` với `id` và `status: PENDING`; dữ liệu không hợp lệ trả `400`, tên đăng nhập hoặc số điện thoại đã tồn tại trả `409`. Tài khoản mới không có vai trò và cần Admin kích hoạt, cấp quyền.
@@ -59,7 +63,7 @@ Các tài khoản tạo trước migration V10 giữ nguyên dữ liệu nhưng 
 
 Thông tin hồ sơ của tài khoản đang đăng nhập trả thêm `phone_number` để hiển thị số điện thoại; trường này hiện chỉ đọc trên giao diện hồ sơ.
 
-Hai vai trò là `ADMIN` (Admin) và `MANAGER` (Quản trị viên). Quản trị tài khoản chỉ dành cho `ADMIN`; quản lý căn hộ/hộ/nhân khẩu dành cho cả hai. Các tính năng thu phí dự kiến dành cho Quản trị viên. Thay đổi trạng thái hoặc vai trò, và đổi mật khẩu, làm vô hiệu phiên hiện có. Khi triển khai HTTPS, đặt `SESSION_COOKIE_SECURE=true` và cấu hình proxy cùng origin.
+Hai vai trò là `ADMIN` (Admin) và `MANAGER` (Quản trị viên). Quản trị tài khoản chỉ dành cho `ADMIN`; quản lý căn hộ/hộ/nhân khẩu dành cho cả hai. Các tính năng thu phí dự kiến dành cho Quản trị viên. Thay đổi trạng thái hoặc vai trò, và đổi mật khẩu, làm vô hiệu phiên hiện có.
 
 ### Thiết lập Admin đầu tiên
 

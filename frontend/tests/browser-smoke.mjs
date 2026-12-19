@@ -69,9 +69,57 @@ try {
     await wait(`!!(${button})`)
     return evaluate(`${button}.click()`)
   }
+  const clickSelector = async selector => {
+    const button = `document.querySelector(${JSON.stringify(selector)})`
+    await wait(`!!(${button}) && !(${button}).disabled`)
+    await evaluate(`${button}.click()`)
+  }
   const fill = (selector, value, select = false) => evaluate(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});const prototype=input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:${select ? 'HTMLSelectElement' : 'HTMLInputElement'}.prototype;Object.getOwnPropertyDescriptor(prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('${select ? 'change' : 'input'}',{bubbles:true}));})()`)
   const screenshot = async name => { const value = await call('Page.captureScreenshot', { format: 'png' }); await writeFile(join(artifacts, name), Buffer.from(value.data, 'base64')) }
   const api = (path, method = 'GET', body) => evaluate(`(async()=>{const headers={'Content-Type':'application/json'};if('${method}'!=='GET'){const csrf=await fetch('/api/auth/csrf').then(r=>r.json());headers[csrf.headerName]=csrf.token}const response=await fetch(${JSON.stringify(path)},{method:'${method}',headers,body:${body === undefined ? 'undefined' : JSON.stringify(JSON.stringify(body))}});const text=await response.text();return {status:response.status,value:text?JSON.parse(text):null}})()`)
+  const verifyXssPayloads = async () => {
+    const code = `XSS-${Date.now().toString(36).toUpperCase()}`
+    const storedXss = '<img src=x onerror="window.__bluemoonXssExecuted=true">'
+    const xssApartment = await api('/api/apartments', 'POST', {
+      apartmentNumber: code, floor: 6, area: '75.50',
+    })
+    assert.equal(xssApartment.status, 201)
+    const xssHousehold = await api('/api/households', 'POST', {
+      apartmentId: xssApartment.value.id,
+      head: {
+        fullName: storedXss,
+        dateOfBirth: '1990-01-01',
+        gender: 'OTHER',
+        identityNumber: String(Date.now()).slice(-12),
+      },
+    })
+    assert.equal(xssHousehold.status, 201)
+    const storedHousehold = (await api('/api/households?size=100')).value.items
+      .find(item => item.apartmentId === xssApartment.value.id)
+    assert.ok(storedHousehold)
+    assert.equal((await api('/api/residents/' + storedHousehold.headResidentId)).value.fullName, storedXss)
+    await evaluate('window.__bluemoonXssExecuted=false')
+    await click('Hộ gia đình và nhân khẩu')
+    await wait(`document.querySelector('[aria-label="Danh sách hộ gia đình"]')?.getAttribute('aria-busy')==='false'`)
+    await click('Tra cứu hộ gia đình')
+    await fill('#search-code', storedHousehold.code)
+    await fill('#search-headName', storedXss)
+    await click('Tìm kiếm')
+    await wait(`document.querySelector('[aria-label="Danh sách hộ gia đình"] tbody')?.textContent.includes(${JSON.stringify(storedXss)})`)
+    assert.equal(await evaluate(`document.querySelectorAll('img[src="x"][onerror]').length`), 0)
+    assert.ok(await evaluate(`document.querySelector('[aria-label="Danh sách hộ gia đình"] tbody').innerHTML.includes('&lt;img')`))
+    await new Promise(done => setTimeout(done, 500))
+    assert.equal(await evaluate('window.__bluemoonXssExecuted'), false)
+
+    const reflectedXss = '<svg onload="window.__bluemoonXssExecuted=true"></svg>'
+    await click('Tra cứu hộ gia đình')
+    await fill('#search-headName', reflectedXss)
+    await click('Tìm kiếm')
+    await wait(`document.querySelector('[aria-label="Danh sách hộ gia đình"] .empty')`)
+    assert.equal(await evaluate(`document.querySelectorAll('svg[onload]').length`), 0)
+    await new Promise(done => setTimeout(done, 500))
+    assert.equal(await evaluate('window.__bluemoonXssExecuted'), false)
+  }
   const login = async role => {
     await wait(`!!document.querySelector('#login-phone')`)
     await fill('#login-phone', accounts[role].phoneNumber); await fill('#login-password', accounts[role].password)
@@ -85,12 +133,20 @@ try {
     await click('Thêm căn hộ')
     await fill('#apartment-apartmentNumber', code); await fill('#apartment-floor', '6'); await fill('#apartment-area', '75.50')
     await click('Lưu căn hộ')
+    await wait(`document.querySelector('.apartments > [role="status"]')?.textContent === 'Đã thêm căn hộ.'`)
+    await fill('.apartment-filters input', code)
+    await clickSelector('form.apartment-card button[type="submit"]')
     await wait(`!!document.querySelector('tr[data-code="${code}"]')`)
   }
   await call('Page.enable'); await call('Runtime.enable')
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
   await login('manager')
-  await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
+  await wait(`!!document.querySelector('.dashboard-page')`)
+  if (process.env.BLUEMOON_XSS_ONLY === 'true') {
+    await verifyXssPayloads()
+    console.log('PASS stored and reflected XSS payloads remain text in household search UI')
+  } else {
+  await click('Hồ sơ cá nhân')
   await fill('#current-password', 'incorrect-secret')
   await fill('#new-password', 'newpassword123')
   await evaluate(`document.querySelector('#current-password').form.querySelector('button').click()`)
@@ -103,7 +159,8 @@ try {
   await wait(`!!document.querySelector('#login-phone') && document.body.innerText.includes('Đã đổi mật khẩu.')`)
   accounts.manager.password = changedPassword
   await login('manager')
-  await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
+  await wait(`!!document.querySelector('.dashboard-page')`)
+  console.log('PASS E2E-01 login, rejected password change and successful sign-in after changing password')
   await openApartments()
   const code = `UI-${Date.now().toString(36).toUpperCase()}`
   await addApartment(code)
@@ -124,44 +181,46 @@ try {
   assert.ok(await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'), 'Mobile page must not overflow horizontally')
   await screenshot('apartments-mobile.png')
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
+  console.log('PASS E2E-02 apartment create, duplicate, edit, deactivate and mobile layout')
 
   const apartmentCode = code + '-H'
   await addApartment(apartmentCode)
-  const apartment = (await api('/api/apartments?size=100')).value.items.find(a => a.apartmentNumber === apartmentCode)
+  const apartment = (await api('/api/apartments?apartmentNumber=' + apartmentCode)).value.items.find(a => a.apartmentNumber === apartmentCode)
   assert.ok(apartment)
   await click('Hộ gia đình và nhân khẩu')
   await wait(`document.querySelector('[aria-label="Danh sách hộ gia đình"]')?.getAttribute('aria-busy')==='false'`)
-  await click('Tạo hộ nháp'); await fill('#household-code', code + '-HH'); await fill('#household-apartment', apartment.id, true)
-  await click('Tạo hộ')
-  await wait(`!!document.querySelector('#resident-name')`)
-  await fill('#edit-note', 'Ghi chu kiem thu'); await click('Lưu thông tin')
-  await wait(`document.body.innerText.includes('Đã cập nhật hộ nháp.')`)
-  await fill('#resident-name', 'Cu Dan Kiem Thu'); await fill('#resident-dob', '1990-01-01'); await click('Thêm nhân khẩu')
-  await wait(`document.querySelector('.member-list')?.textContent.includes('Cu Dan Kiem Thu')`)
-  await screenshot('household-draft.png')
-  await click('Kích hoạt hộ')
-  await wait(`document.body.innerText.includes('Đã kích hoạt hộ và gán chủ hộ.') && !document.querySelector('#resident-name')`)
+  await click('Thêm hộ gia đình')
+  await fill('#household-apartment', apartment.id, true)
+  await fill('#household-note', 'Ghi chu kiem thu')
+  await fill('#head-name', 'Cu Dan Kiem Thu'); await fill('#head-dob', '1990-01-01')
+  await fill('#head-identity', '123'); await click('Thêm hộ')
+  await wait(`document.querySelector('#head-identity')?.getAttribute('aria-invalid')==='true'`)
+  await fill('#head-identity', '012345678980')
+  await click('Thêm hộ')
+  await wait(`document.querySelector('dialog[open]')?.innerText.includes('Đã thêm hộ gia đình và chủ hộ.')`)
   await screenshot('household-active.png')
-  const household = (await api('/api/households?size=100')).value.items.find(h => h.code === code + '-HH')
+  const household = (await api('/api/households?size=100')).value.items.find(h => h.apartmentId === apartment.id)
   assert.equal(household.status, 'ACTIVE'); assert.ok(household.headResidentId)
+  assert.match(household.code, /^H\d{4,}$/)
   assert.equal(household.note, 'Ghi chu kiem thu')
   const resident = (await api('/api/residents/' + household.headResidentId)).value
   assert.equal(resident.fullName, 'Cu Dan Kiem Thu'); assert.equal(resident.relationship, 'HEAD')
-  await click('Tạo hộ nháp'); await fill('#household-code', code + '-EMPTY'); await fill('#household-apartment', apartment.id, true)
-  await click('Tạo hộ'); await wait(`!!document.querySelector('#resident-name')`)
-  await click('Ngừng sử dụng hộ nháp')
-  await wait(`document.body.innerText.includes('Đã ngừng sử dụng hộ nháp.')`)
-  const deactivated = (await api('/api/households?size=100')).value.items.find(h => h.code === code + '-EMPTY')
-  assert.equal(deactivated.status, 'INACTIVE')
+  await clickSelector('dialog[open] button[aria-label="Đóng chi tiết hộ"]')
+  console.log('PASS E2E-03 create an active household with its head, generated code and identity validation')
+
+  await verifyXssPayloads()
+  console.log('PASS stored and reflected XSS payloads remain text in household search UI')
 
   // Search and personal edit use the UI and the real database. The CCCD field is not required for editing.
-  await fill('#search-code', code + '-HH'); await fill('#search-headName', 'Cu Dan'); await fill('#search-apartmentCode', code)
+  await click('Tra cứu hộ gia đình')
+  await fill('#search-code', household.code); await fill('#search-headName', 'Cu Dan'); await fill('#search-apartmentCode', apartmentCode)
   await click('Tìm kiếm')
   await wait(`document.querySelector('[aria-label="Danh sách hộ gia đình"]')?.getAttribute('aria-busy')==='false' && document.body.innerText.includes('Cu Dan Kiem Thu')`)
   assert.equal(await evaluate(`document.querySelector('[aria-label="Danh sách hộ gia đình"] tbody').rows.length`), 1)
   await click('Quản lý')
-  await wait(`!![...document.querySelectorAll('button')].find(b=>b.textContent==='Sửa Cu Dan Kiem Thu')`)
-  await click('Sửa Cu Dan Kiem Thu'); await fill('#edit-member-fullName', 'Cu Dan Da Sua')
+  await clickSelector('button[aria-label="Sửa thông tin Cu Dan Kiem Thu"]')
+  assert.equal(await evaluate(`document.querySelectorAll('dialog[open]').length`), 1)
+  await fill('#edit-member-fullName', 'Cu Dan Da Sua')
   await fill('#edit-member-dateOfBirth', '2099-01-01'); await click('Lưu nhân khẩu')
   await wait(`document.querySelector('#edit-member-dateOfBirth-error')?.textContent.includes('tương lai')`)
   await fill('#edit-member-dateOfBirth', '1990-01-01')
@@ -170,11 +229,27 @@ try {
   await wait(`document.querySelector('#edit-member-identity-error')?.textContent.includes('12 chữ số')`)
   await fill('#edit-member-identity', '012345678990')
   await click('Lưu nhân khẩu')
-  await wait(`document.body.innerText.includes('Sửa Cu Dan Da Sua')`)
+  await wait(`!!document.querySelector('button[aria-label="Sửa thông tin Cu Dan Da Sua"]')`)
   assert.equal((await api('/api/residents/' + household.headResidentId)).value.fullName, 'Cu Dan Da Sua')
+  await clickSelector('dialog[open] button[aria-label="Đóng chi tiết hộ"]')
+  await click('Tra cứu hộ gia đình')
   await fill('#search-headName', 'Nobody'); await click('Tìm kiếm')
   await wait(`document.querySelector('[aria-label="Danh sách hộ gia đình"]')?.getAttribute('aria-busy')==='false' && document.querySelector('[aria-label="Danh sách hộ gia đình"] .empty')`)
-  await click('Xóa bộ lọc')
+  await click('Tra cứu hộ gia đình'); await click('Xóa bộ lọc')
+  const householdList = `document.querySelector('[aria-label="Danh sách hộ gia đình"]')`
+  const matchingHousehold = `[...(${householdList}?.querySelectorAll('tbody tr') ?? [])].some(row => row.cells[0].textContent === ${JSON.stringify(household.code)} && row.cells[3].textContent === 'Cu Dan Da Sua')`
+  const resetList = (await api('/api/households?size=10&sort=code,asc')).value
+  let foundAfterReset = false
+  for (let page = 1; page <= resetList.totalPages; page++) {
+    await wait(`${householdList}?.getAttribute('aria-busy') === 'false' && ${householdList}.querySelector('nav span')?.textContent === 'Trang ${page} / ${resetList.totalPages}'`)
+    if (await evaluate(matchingHousehold)) {
+      foundAfterReset = true
+      break
+    }
+    if (page < resetList.totalPages) await click('Trang sau')
+  }
+  assert.ok(foundAfterReset, 'The edited household is visible in the unfiltered paginated list')
+  console.log('PASS E2E-04 combined household search/reset and resident editing with date and identity validation')
 
   await click('Tạm trú, tạm vắng')
   await wait(`!!document.querySelector('#scope-household option[value="${household.id}"]')`)
@@ -201,14 +276,16 @@ try {
   await call('Emulation.setDeviceMetricsOverride', { width: 320, height: 850, deviceScaleFactor: 1, mobile: false })
   assert.ok(await evaluate(`document.documentElement.scrollWidth<=document.documentElement.clientWidth`), 'Residence page fits 320px including scrollbars')
   await screenshot('residence-320.png')
+  console.log('PASS E2E-05 residence registration, overlap, end, cancellation, filter and mobile layout')
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
 
   // Target households/apartments are setup via the same authenticated APIs; every change command below uses the form.
   const destinationApartment = (await api('/api/apartments', 'POST', { apartmentNumber: code + '-DST', floor: 6, area: '65.00' })).value
   const splitApartment = (await api('/api/apartments', 'POST', { apartmentNumber: code + '-SPL', floor: 6, area: '65.00' })).value
-  const destination = (await api('/api/households', 'POST', { code: code + '-DST', apartmentId: destinationApartment.id })).value
-  const destinationHead = (await api('/api/residents', 'POST', { householdId: destination.id, fullName: 'Chu Ho Dich', dateOfBirth: '1980-01-01', gender: 'OTHER', relationship: 'OTHER' })).value
-  assert.equal((await api('/api/households/' + destination.id + '/activate', 'POST', { headResidentId: destinationHead.id, startedOn: '2026-01-01', version: 0 })).status, 200)
+  const destinationResponse = await api('/api/households', 'POST', { apartmentId: destinationApartment.id,
+    head: { fullName: 'Chu Ho Dich', dateOfBirth: '1980-01-01', gender: 'OTHER', identityNumber: '012345678981' } })
+  assert.equal(destinationResponse.status, 201)
+  const destination = destinationResponse.value
   await click('Biến động nhân khẩu')
   await wait(`!!document.querySelector('#scope-household option[value="${household.id}"]')`)
   await fill('#scope-household', household.id, true)
@@ -241,24 +318,28 @@ try {
   await wait(`!!document.querySelector('#change-source-head option[value="${newcomer.id}"]')`)
   await evaluate(`[...document.querySelectorAll('.change-fields input[type="checkbox"]')].find(input=>input.closest('label').textContent.includes('ID ${splitting.id})')).click()`)
   await fill('#change-source-head', newcomer.id, true); await fill('#change-target-head', splitting.id, true)
-  await fill('#change-new-code', code + '-SPLIT'); await fill('#change-apartment', splitApartment.id, true)
+  await fill('#change-apartment', splitApartment.id, true)
   await submitChange('Tach ho kiem thu')
-  const splitHousehold = (await api('/api/households?code=' + code + '-SPLIT')).value.items[0]
+  const movedResident = (await api('/api/residents/' + splitting.id)).value
+  assert.notEqual(movedResident.householdId, household.id)
+  const splitHousehold = (await api('/api/households/' + movedResident.householdId)).value
   assert.equal(splitHousehold.headResidentId, splitting.id)
-  assert.equal((await api('/api/residents/' + splitting.id)).value.householdId, splitHousehold.id)
+  assert.equal(splitHousehold.apartmentId, splitApartment.id)
   await wait(`document.querySelector('[aria-label="Lịch sử biến động"] .change-timeline')?.textContent.includes('Tách hộ')`)
   await fill('#history-type', 'SPLIT', true)
   await wait(`document.querySelector('[aria-label="Lịch sử biến động"]')?.getAttribute('aria-busy')==='false' && document.querySelectorAll('.change-timeline li').length===2`)
   await call('Emulation.setDeviceMetricsOverride', { width: 320, height: 850, deviceScaleFactor: 1, mobile: false })
   assert.ok(await evaluate(`document.documentElement.scrollWidth<=document.documentElement.clientWidth`), 'Changes page fits 320px including scrollbars')
   await screenshot('changes-320.png')
+  console.log('PASS E2E-06 resident movements and split history')
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
 
   // End the real session outside the app, then trigger the shared client's 401 handling.
   assert.equal((await api('/api/auth/logout', 'POST', {})).status, 200)
   await click('Căn hộ'); await wait(`!!document.querySelector('#login-phone')`)
-  await login('viewer'); await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
-  assert.equal(await evaluate(`!!document.querySelector('[aria-label="Điều hướng dân cư"]')`), false)
+  await login('viewer'); await click('Hồ sơ cá nhân')
+  await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
+  assert.equal(await evaluate(`[...document.querySelectorAll('.sidebar-nav button')].some(button => button.textContent.trim() === 'Căn hộ')`), false)
   assert.equal((await api('/api/apartments')).status, 403)
   assert.equal((await api('/api/households')).status, 403)
   assert.equal((await api('/api/residents?householdId=' + household.id)).status, 403)
@@ -268,13 +349,15 @@ try {
     await wait(`document.querySelector('[role="alert"]')?.textContent.includes('chưa được cấp quyền')`)
     assert.ok(await evaluate(`!!document.querySelector('#login-phone')`))
   }
-  await login('admin'); await wait(`document.body.innerText.includes('Thông tin cá nhân')`)
+  await login('admin'); await wait(`!!document.querySelector('.dashboard-page')`)
   await openApartments(); await click('Quản lý tài khoản')
   await wait(`!!document.querySelector('.users-card')`)
   await screenshot('admin-users.png')
   await click('Đăng xuất')
+  console.log('PASS E2E-07 session expiry, restricted accounts and admin navigation')
   console.log('PASS real session/CSRF/roles, account/password regression, apartments/households/residents, combined search/reset, personal edit/date/CCCD validation, residence both types/open end/overlap/end/cancel/filter, ADD/MOVE_OUT/MOVE_IN/HEAD_CHANGE/TRANSFER/SPLIT with history, 320px layouts.')
   await call('Browser.close').catch(() => {})
+  }
 } finally {
   socket?.close(); browser.kill(); server.closeAllConnections(); await new Promise(done => server.close(done))
 }

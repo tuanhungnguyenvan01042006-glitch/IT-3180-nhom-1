@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { householdApi, validateHouseholdDraft, validateResidentDraft } from '../src/households/householdApi.ts'
+import { createHouseholdCloseCommand } from '../src/households/householdPageModel.ts'
 
 test('household and resident forms validate values before sending', () => {
   assert.deepEqual(validateHouseholdDraft({ code: ' HH-01 ', apartmentId: '4', note: 'Ghi chú' }), {})
@@ -83,4 +84,26 @@ test('resident list pagination stays scoped to the selected household', async ()
     assert.ok(calls.every(path => path.includes('householdId=9876543210') && path.includes('status=ACTIVE')))
     assert.ok(calls[1].includes('page=1'))
   } finally { globalThis.fetch = oldFetch }
+})
+
+test('household close command keeps Vietnam date, trimmed reason, and expected versions', () => {
+  const household = { id: '9007199254740993', version: 7 }
+  const residents = [{ id: '9007199254740994', version: 3 }]
+  const command = createHouseholdCloseCommand(
+    household,
+    residents,
+    '  Chủ hộ chuyển đi  ',
+    new Date('2026-12-15T17:30:00.000Z'),
+  )
+
+  assert.equal(command.path, '/api/households/9007199254740993/close')
+  assert.deepEqual(command.body, {
+    effectiveOn: '2026-12-16',
+    reason: 'Chủ hộ chuyển đi',
+    expectedVersions: {
+      'household:9007199254740993': 7,
+      'resident:9007199254740994': 3,
+    },
+  })
+  assert.equal(command.signature, JSON.stringify({ id: household.id, body: command.body }))
 })
