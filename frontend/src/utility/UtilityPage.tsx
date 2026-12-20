@@ -94,9 +94,9 @@ export default function UtilityPage() {
             await request('/api/utilities/' + detail.id + '/publish','POST',lines()); setDetail(null); await refresh(); setNotice('Đã phát hành khoản thu.')
           })}>Xác nhận phát hành</button></>}
       </> : <>
-        {detail.lines.map(l => <p key={l.household_id}>{l.code} · {money(l.effective_amount)} <button className="secondary-button" onClick={() => { setAdjust(l.household_id); setNewAmount(String(l.effective_amount)); setReason('') }}>Điều chỉnh</button></p>)}
+        {detail.lines.map(l => <p key={l.household_id}>{l.code} · {money(l.effective_amount)} <button className="secondary-button" onClick={() => { setAdjust(l.household_id); setNewAmount(String(l.effective_amount)); setReason('') }}>Sửa phí của hộ</button></p>)}
         {adjust !== null && <form className="form-stack" onSubmit={e => { e.preventDefault(); void run(async () => {
-          await request('/api/utilities/' + detail.id + '/households/' + adjust + '/adjust','POST',{ amount:newAmount,reason }); await open(detail.id)
+          await request('/api/utilities/' + detail.id + '/households/' + adjust + '/adjust','POST',{ amount:newAmount,reason }); await open(detail.id); setNotice('Đã điều chỉnh phí của hộ và lưu lịch sử.')
         }) }}><label>Số tiền mới <input required type="number" min="0" step="0.01" value={newAmount} onChange={e => setNewAmount(e.target.value)}/></label>
           <label>Lý do <input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/></label><button disabled={busy} className="primary-button">Lưu điều chỉnh</button></form>}
         <h3>Lịch sử điều chỉnh</h3>{detail.adjustments.map(a => <p key={a.id}>{money(a.old_amount)} → {money(a.new_amount)} · {a.reason}</p>)}

@@ -25,9 +25,21 @@
 .service-tabs small { margin-top: 5px; font-size: .75rem; color: #53647c; }
 .service-panel-body .form-stack { max-width: 440px; }
 .service-panel-body .primary-button { align-self: start; margin-top: 12px; }
+.claim-image { display: block; max-width: 100%; max-height: 55vh; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; }
+.claim-metrics { padding: 0 24px; }
+.claim-hint { padding: 0 24px; }
 @media (max-width: 600px) {
   .service-workspace .page-heading { align-items: flex-start; flex-direction: column; }
   .service-panel-head, .service-panel-body { padding: 16px; }
   .service-tabs { grid-template-columns: 1fr; }
   .service-tabs button { min-height: 64px; }
 }
+.parking-spaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.parking-spaces .form-card { margin: 0; padding: 24px; }
+.parking-spaces h2, .parking-spaces p { margin: 0 0 8px; }
+.parking-spaces small { color: var(--muted, #64748b); }

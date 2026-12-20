@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## Đăng ký xe theo hộ
+
+- Cho phép cư dân đăng ký và ngừng xe theo sức chứa và giới hạn từng hộ. Trang quản trị hiển thị danh sách, chỗ trống và phí gửi xe.
+- Cập nhật khoản thu theo thời hạn đóng, giữ giao dịch đã ghi nhận và lưu lịch sử điều chỉnh.
+
+## Cổng đóng góp tự nguyện của hộ
+
+- Hiển thị đợt đóng góp, lịch sử và gửi minh chứng để quản lý duyệt. Khoản đóng góp không tạo công nợ.
+
+## 2026-12-19 — Xác nhận thanh toán của cư dân
+
+- Thêm gửi ảnh minh chứng, duyệt và từ chối thanh toán, thống kê tình trạng theo hạn và làm rõ thao tác sửa phí của từng hộ.
+
 ## 2026-12-19 — Cổng cư dân
 
 - Bổ sung tài khoản đại diện hộ, màn hình xem hóa đơn và lịch sử thanh toán theo hộ. Hướng dẫn tại [Cổng cư dân](docs/Resident_Portal.md).

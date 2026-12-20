@@ -1,0 +1,22 @@
+CREATE TABLE payment_claims (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ household_fee_id BIGINT NOT NULL,
+ submitted_by BIGINT NOT NULL,
+ amount DECIMAL(19,2) NOT NULL,
+ image_type VARCHAR(20) NOT NULL,
+ image_data MEDIUMBLOB NOT NULL,
+ status VARCHAR(12) NOT NULL DEFAULT 'PENDING',
+ submitted_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ reviewed_by BIGINT NULL,
+ reviewed_at DATETIME(6) NULL,
+ review_note VARCHAR(500) NULL,
+ payment_id BIGINT NULL UNIQUE,
+ CONSTRAINT fk_claim_fee FOREIGN KEY (household_fee_id) REFERENCES household_fees(id),
+ CONSTRAINT fk_claim_submitter FOREIGN KEY (submitted_by) REFERENCES users(id),
+ CONSTRAINT fk_claim_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id),
+ CONSTRAINT fk_claim_payment FOREIGN KEY (payment_id) REFERENCES payments(id),
+ CONSTRAINT ck_claim_amount CHECK (amount > 0),
+ CONSTRAINT ck_claim_status CHECK (status IN ('PENDING','APPROVED','REJECTED')),
+ INDEX ix_claim_fee_status (household_fee_id,status),
+ INDEX ix_claim_status_date (status,submitted_at)
+);

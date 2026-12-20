@@ -22,10 +22,8 @@ public class ParkingController {
             .filter(v -> Long.valueOf(id).equals(v.get("id"))).findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy xe."));
     }
-    @PostMapping("/vehicles") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void create(@RequestBody ParkingService.Vehicle vehicle) { service.save(null,vehicle); }
-    @PutMapping("/vehicles/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void update(@PathVariable long id,@RequestBody ParkingService.Vehicle vehicle) { service.save(id,vehicle); }
+    @GetMapping("/spaces")
+    public List<ParkingService.Space> spaces() { return service.spaces(null); }
     @PostMapping("/preview")
     public List<ParkingService.Line> preview(@RequestBody ParkingService.Request request) { return service.preview(request); }
     @PostMapping("/publish") @ResponseStatus(HttpStatus.NO_CONTENT)

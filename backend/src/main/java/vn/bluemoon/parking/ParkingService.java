@@ -3,6 +3,7 @@ package vn.bluemoon.parking;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -17,7 +18,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class ParkingService {
     private final JdbcTemplate db;
     public ParkingService(JdbcTemplate db) { this.db = db; }
-    public record Vehicle(Long householdId, String plate, String type, LocalDate startsOn, LocalDate endsOn) {}
+    public record Registration(String plate, String type) {}
+    public record Space(String type, int capacity, int occupied, int available, int householdCount, int householdLimit) {}
     public record Request(String month, LocalDate cutoff, LocalDate dueDate) {}
     public record Line(String householdId, String householdCode, int bikes, int cars,
                        String bikeRate, String carRate, String amount) {}
@@ -36,30 +38,141 @@ public class ParkingService {
                 m.put("endsOn",rs.getString(7)); m.put("version",rs.getLong(8)); return m;
             }, "%"+(plate == null ? "" : plate.trim().toUpperCase(Locale.ROOT))+"%", household,household,type,type);
     }
-    @Transactional(isolation=Isolation.SERIALIZABLE)
-    public void save(Long id, Vehicle v) {
-        if (v == null || v.householdId == null || v.plate == null || v.startsOn == null
+    private LocalDate today() { return LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")); }
+    private void lockParking() {
+        // All registrations and publications take these locks in the same order.
+        db.queryForList("SELECT vehicle_type FROM parking_rates ORDER BY vehicle_type FOR UPDATE", String.class);
+    }
+    private long household(String username) {
+        var ids = db.queryForList("""
+            SELECT h.id FROM resident_account_households l JOIN users u ON u.id=l.user_id
+            JOIN households h ON h.id=l.household_id JOIN apartments a ON a.id=h.apartment_id
+            WHERE u.username=? AND u.status='ACTIVE' AND h.status='ACTIVE' AND a.status='ACTIVE'
+            """, Long.class, username);
+        if (ids.size()!=1) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Tài khoản chưa liên kết với hộ đang hoạt động.");
+        return ids.getFirst();
+    }
+    public List<Space> spaces(String username) {
+        Long home = username == null ? null : household(username);
+        var day=today();
+        return List.of(space("MOTORBIKE",1000,4,home,day),space("CAR",50,2,home,day));
+    }
+    private Space space(String type,int capacity,int limit,Long home,LocalDate day) {
+        int count=db.queryForObject("""
+            SELECT COUNT(*) FROM parking_vehicles WHERE vehicle_type=? AND starts_on<=?
+            AND (ends_on IS NULL OR ends_on>?)
+            """,Integer.class,type,day,day);
+        int own=home==null ? 0 : db.queryForObject("""
+            SELECT COUNT(*) FROM parking_vehicles WHERE vehicle_type=? AND household_id=? AND starts_on<=?
+            AND (ends_on IS NULL OR ends_on>?)
+            """,Integer.class,type,home,day,day);
+        return new Space(type,capacity,count,Math.max(0,capacity-count),own,limit);
+    }
+    public Map<String,Object> residentVehicles(String username) {
+        long home=household(username);
+        return Map.of("vehicles",vehicles(null,home,null),"spaces",spaces(username));
+    }
+    @Transactional(isolation=Isolation.READ_COMMITTED)
+    public void register(String username, Registration v) {
+        if (v == null || v.plate == null
             || !Set.of("MOTORBIKE","CAR").contains(Objects.toString(v.type,""))) throw bad("Thông tin xe không hợp lệ.");
         String plate = v.plate.toUpperCase(Locale.ROOT).replaceAll("[ .-]", "");
-        if (!plate.matches("[A-Z0-9]{5,20}") || (v.endsOn != null && v.endsOn.isBefore(v.startsOn)))
-            throw bad("Biển số hoặc ngày hiệu lực không hợp lệ.");
-        if (db.queryForList("SELECT id FROM households WHERE id=? AND status='ACTIVE' FOR UPDATE",Long.class,v.householdId).isEmpty())
-            throw bad("Hộ gia đình không tồn tại hoặc đã ngừng hoạt động.");
-        if (id != null && db.queryForList("SELECT id FROM parking_vehicles WHERE id=? FOR UPDATE",Long.class,id).isEmpty())
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy xe.");
+        if (!plate.matches("[A-Z0-9]{5,20}")) throw bad("Biển số không hợp lệ.");
+        lockParking();
+        long home=household(username);
+        var day=today();
+        var space=space(v.type,v.type.equals("CAR")?50:1000,v.type.equals("CAR")?2:4,home,day);
+        if (space.available()==0) throw conflict("Nhà xe đã hết chỗ cho loại xe này.");
+        if (space.householdCount()>=space.householdLimit()) throw conflict("Hộ đã đạt số xe tối đa cho loại này.");
         if (!db.queryForList("""
-            SELECT id FROM parking_vehicles WHERE plate=? AND (? IS NULL OR id<>?)
-            AND (ends_on IS NULL OR ends_on>=?) AND (? IS NULL OR starts_on<=?) FOR UPDATE
-            """,Long.class,plate,id,id,v.startsOn,v.endsOn,v.endsOn).isEmpty())
-            throw conflict("Biển số đã được đăng ký trong khoảng thời gian này.");
-        // Serialize competing registrations for the same plate using the unique active_plate key.
-        String active = v.endsOn == null ? plate : null;
+            SELECT id FROM parking_vehicles WHERE plate=? AND (ends_on IS NULL OR ends_on>?)
+            """,Long.class,plate,day).isEmpty()) throw conflict("Biển số đã được đăng ký.");
+        long vehicle;
         try {
-            if (id == null) db.update("INSERT INTO parking_vehicles(household_id,plate,vehicle_type,starts_on,ends_on,active_plate) VALUES (?,?,?,?,?,?)",
-                v.householdId,plate,v.type,v.startsOn,v.endsOn,active);
-            else db.update("UPDATE parking_vehicles SET household_id=?,plate=?,vehicle_type=?,starts_on=?,ends_on=?,active_plate=?,version=version+1 WHERE id=?",
-                v.householdId,plate,v.type,v.startsOn,v.endsOn,active,id);
+            vehicle=insert("INSERT INTO parking_vehicles(household_id,plate,vehicle_type,starts_on,active_plate) VALUES (?,?,?,?,?)",
+                home,plate,v.type,day,plate);
         } catch (DataIntegrityViolationException e) { throw conflict("Biển số đang được đăng ký."); }
+        long actor=db.queryForObject("SELECT id FROM users WHERE username=?",Long.class,username);
+        adjustRegistration(home,vehicle,v.type,day,actor);
+    }
+    private record Batch(LocalDate month, LocalDate due, long fee) {}
+    @Transactional(isolation=Isolation.READ_COMMITTED)
+    public void stop(String username,long vehicle) {
+        lockParking();
+        long home=household(username);
+        var rows=db.query("""
+            SELECT vehicle_type,starts_on,ends_on FROM parking_vehicles WHERE id=? AND household_id=? FOR UPDATE
+            """,(rs,n)->new Object[]{rs.getString(1),rs.getObject(2,LocalDate.class),rs.getObject(3,LocalDate.class)},vehicle,home);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy xe của hộ.");
+        var row=rows.getFirst();
+        var day=today();
+        if (row[2]!=null || ((LocalDate)row[1]).isAfter(day)) throw conflict("Xe đã ngừng hoặc chưa bắt đầu đăng ký.");
+        long actor=db.queryForObject("SELECT id FROM users WHERE username=?",Long.class,username);
+        String type=(String)row[0];
+        // The current month's charge stays unchanged. Correct any already published future months.
+        for (var batch : batches(day.withDayOfMonth(1).plusMonths(1))) {
+            var cutoff=db.queryForObject("""
+                SELECT LEAST(b.cutoff_date,COALESCE(f.due_date,b.cutoff_date))
+                FROM parking_batches b JOIN fees f ON f.id=b.fee_id WHERE b.fee_id=?
+                """,LocalDate.class,batch.fee);
+            boolean included=!((LocalDate)row[1]).isAfter(cutoff) || !db.queryForList("""
+                SELECT id FROM parking_fee_adjustments WHERE vehicle_id=? AND action='REGISTER'
+                AND household_fee_id IN (SELECT id FROM household_fees WHERE fee_id=?)
+                """,Long.class,vehicle,batch.fee).isEmpty();
+            if (!included) continue;
+            var fees=db.queryForList("SELECT id,amount FROM household_fees WHERE fee_id=? AND household_id=? FOR UPDATE",batch.fee,home);
+            if (fees.isEmpty()) continue;
+            long hf=((Number)fees.getFirst().get("id")).longValue();
+            var old=(BigDecimal)fees.getFirst().get("amount");
+            var snapshots=db.queryForList("SELECT vehicle_count,unit_price FROM parking_snapshots WHERE household_fee_id=? AND vehicle_type=?",hf,type);
+            if (snapshots.isEmpty() || ((Number)snapshots.getFirst().get("vehicle_count")).intValue()<=0) continue;
+            var next=old.subtract((BigDecimal)snapshots.getFirst().get("unit_price"));
+            var paid=db.queryForObject("SELECT COALESCE(SUM(amount),0) FROM payments WHERE household_fee_id=? AND status<>'CANCELLED'",BigDecimal.class,hf);
+            if (next.signum()<0 || paid.compareTo(next)>0) throw conflict("Kỳ thu tương lai đã được thanh toán. Vui lòng liên hệ quản lý để điều chỉnh.");
+            db.update("UPDATE parking_snapshots SET vehicle_count=vehicle_count-1 WHERE household_fee_id=? AND vehicle_type=?",hf,type);
+            db.update("UPDATE household_fees SET amount=? WHERE id=?",next,hf);
+            db.update("""
+                INSERT INTO parking_fee_adjustments(household_fee_id,vehicle_id,actor_id,action,previous_amount,new_amount)
+                VALUES (?,?,?,'STOP',?,?)
+                """,hf,vehicle,actor,old,next);
+        }
+        db.update("UPDATE parking_vehicles SET ends_on=?,active_plate=NULL,version=version+1 WHERE id=?",day,vehicle);
+    }
+    private List<Batch> batches(LocalDate from) {
+        return db.query("""
+            SELECT b.period_month,f.due_date,b.fee_id FROM parking_batches b JOIN fees f ON f.id=b.fee_id
+            WHERE b.period_month>=? AND f.published=TRUE ORDER BY b.period_month
+            """,(rs,n)->new Batch(rs.getObject(1,LocalDate.class),rs.getObject(2,LocalDate.class),rs.getLong(3)),from);
+    }
+    private void adjustRegistration(long home,long vehicle,String type,LocalDate day,long actor) {
+        var month=day.withDayOfMonth(1);
+        var due=db.query("SELECT f.due_date FROM parking_batches b JOIN fees f ON f.id=b.fee_id WHERE b.period_month=?",
+            (rs,n)->rs.getObject(1,LocalDate.class),month);
+        // Registrations after the due date start billing in the following month.
+        var effective=!due.isEmpty() && due.getFirst()!=null && day.isAfter(due.getFirst()) ? month.plusMonths(1) : month;
+        for (var batch : batches(effective)) {
+            var rows=db.queryForList("SELECT id,amount FROM household_fees WHERE fee_id=? AND household_id=? FOR UPDATE",batch.fee,home);
+            long hf;
+            BigDecimal old;
+            if (rows.isEmpty()) {
+                hf=insert("INSERT INTO household_fees(fee_id,household_id,area_snapshot,unit_price_snapshot,amount) VALUES (?,?,0,0,0)",batch.fee,home);
+                for (var rate : db.queryForList("SELECT vehicle_type,amount FROM parking_rates"))
+                    db.update("INSERT INTO parking_snapshots VALUES (?,?,0,?)",hf,rate.get("vehicle_type"),rate.get("amount"));
+                old=BigDecimal.ZERO;
+            } else {
+                hf=((Number)rows.getFirst().get("id")).longValue();
+                old=(BigDecimal)rows.getFirst().get("amount");
+            }
+            var rate=db.queryForObject("SELECT unit_price FROM parking_snapshots WHERE household_fee_id=? AND vehicle_type=?",BigDecimal.class,hf,type);
+            if (rate==null) throw conflict("Thiếu đơn giá phí gửi xe.");
+            var next=old.add(rate);
+            db.update("UPDATE parking_snapshots SET vehicle_count=vehicle_count+1 WHERE household_fee_id=? AND vehicle_type=?",hf,type);
+            db.update("UPDATE household_fees SET amount=? WHERE id=?",next,hf);
+            db.update("""
+                INSERT INTO parking_fee_adjustments(household_fee_id,vehicle_id,actor_id,action,previous_amount,new_amount)
+                VALUES (?,?,?,'REGISTER',?,?)
+                """,hf,vehicle,actor,old,next);
+        }
     }
     public List<Line> preview(Request r) {
         YearMonth month;
@@ -75,18 +188,19 @@ public class ParkingService {
             SUM(CASE WHEN v.vehicle_type='CAR' THEN 1 ELSE 0 END)
             FROM parking_vehicles v JOIN households h ON h.id=v.household_id
             JOIN apartments a ON a.id=h.apartment_id
-            WHERE h.status='ACTIVE' AND a.status='ACTIVE' AND v.starts_on<=?
-            AND (v.ends_on IS NULL OR v.ends_on>=?) GROUP BY h.id,h.code ORDER BY h.id
+            WHERE h.status='ACTIVE' AND a.status='ACTIVE' AND v.starts_on<=? AND v.starts_on<=?
+            AND (v.ends_on IS NULL OR v.ends_on>?) GROUP BY h.id,h.code ORDER BY h.id
             """,(rs,n) -> {
                 int b=rs.getInt(3), c=rs.getInt(4);
                 return new Line(rs.getString(1),rs.getString(2),b,c,bike.toPlainString(),car.toPlainString(),
                     bike.multiply(BigDecimal.valueOf(b)).add(car.multiply(BigDecimal.valueOf(c))).toPlainString());
-            },r.cutoff,r.cutoff);
+            },r.cutoff,r.dueDate,r.cutoff);
     }
     public record Publish(Request request, List<Line> expected) {}
     @Transactional(isolation=Isolation.SERIALIZABLE)
     public void publish(Publish input) {
         if (input == null || input.request == null) throw bad("Thiếu thông tin kỳ.");
+        lockParking();
         var r=input.request;
         var actual=preview(r);
         if (actual.isEmpty() || !actual.equals(input.expected)) throw conflict("Dữ liệu đã đổi hoặc không có xe. Hãy xem trước lại.");

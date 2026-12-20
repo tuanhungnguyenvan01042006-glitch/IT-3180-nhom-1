@@ -1,6 +1,9 @@
+import PaymentClaimsPage from './payments/PaymentClaimsPage'
 import ResidentPortal from './resident-portal/ResidentPortal'
+import ResidentParking from './resident-portal/ResidentParking'
 import UtilityPage from './utility/UtilityPage'
 import ParkingPage from './parking/ParkingPage'
+import ParkingFeesPage from './parking/ParkingFeesPage'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import RegistrationForm from './RegistrationForm'
 import { api, type Account } from './accountApi'
@@ -21,7 +24,7 @@ const statusNames: Record<string, string> = { PENDING: 'Chờ duyệt', ACTIVE: 
 function roleLabel(role: string) { return roleNames[role] ?? role }
 function initials(name: string) { return name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'BM' }
 
-function Icon({ name, size = 19 }: { name: 'profile' | 'users' | 'logout' | 'shield' | 'lock' | 'arrow' | 'check'; size?: number }) {
+function Icon({ name, size = 19 }: { name: 'profile' | 'users' | 'logout' | 'shield' | 'lock' | 'arrow' | 'check' | 'parking'; size?: number }) {
   const paths: Record<typeof name, ReactNode> = {
     profile: <><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></>,
     users: <><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 6"/></>,
@@ -29,6 +32,7 @@ function Icon({ name, size = 19 }: { name: 'profile' | 'users' | 'logout' | 'shi
     shield: <><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></>,
     lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></>,
     arrow: <path d="M5 12h14m-5-5 5 5-5 5"/>,
+    parking: <><path d="M3 17h18M5 17l1-7 3-4h6l3 4 1 7M6 11h12M7 17v3m10-3v3"/></>,
     check: <path d="m5 12 4 4L19 6"/>,
   }
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
@@ -41,7 +45,7 @@ function Brand({ light = false }: { light?: boolean }) {
 function App() {
   const [account, setAccount] = useState<Account | null>(null)
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState<'resident-portal' | 'utility' | 'parking' | 'login' | 'register' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'contributions' | 'payments' | 'statistics' | 'voluntary-statistics' | 'household-statistics' | 'time-statistics' | 'resident-statistics' | 'dashboard'>('login')
+  const [page, setPage] = useState<'payment-claims' | 'resident-portal' | 'resident-parking' | 'parking-fees' | 'utility' | 'parking' | 'login' | 'register' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'contributions' | 'payments' | 'statistics' | 'voluntary-statistics' | 'household-statistics' | 'time-statistics' | 'resident-statistics' | 'dashboard'>('login')
   const [collectionOpen, setCollectionOpen] = useState(false)
   const [statisticsOpen, setStatisticsOpen] = useState(false)
   const [error, setError] = useState('')
@@ -55,8 +59,8 @@ function App() {
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [residentMenuOpen, setResidentMenuOpen] = useState(false)
-  const pageTitle: Record<typeof page, string> = { 'resident-portal': 'Hóa đơn của hộ', utility: 'Phí điện, nước và Internet', parking: 'Quản lý gửi xe', login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí bắt buộc', statistics: 'Thống kê thu phí bắt buộc', 'voluntary-statistics': 'Thống kê đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
-  const collectionActive = page === 'payments' || page === 'contributions'
+  const pageTitle: Record<typeof page, string> = { 'payment-claims': 'Xác nhận thanh toán', 'resident-portal': 'Khoản thu của hộ', 'resident-parking': 'Đăng ký phương tiện', 'parking-fees': 'Phí gửi xe', utility: 'Phí điện, nước và Internet', parking: 'Quản lý nhà xe', login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí bắt buộc', statistics: 'Thống kê thu phí bắt buộc', 'voluntary-statistics': 'Thống kê đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
+  const collectionActive = page === 'payments' || page === 'contributions' || page === 'payment-claims' || page === 'parking-fees'
   const collectionExpanded = collectionOpen || collectionActive
   const statisticsActive = page === 'statistics' || page === 'voluntary-statistics'
   const statisticsExpanded = statisticsOpen || statisticsActive
@@ -89,7 +93,7 @@ function App() {
   </main>
 
   return <div className="app-shell">
-    <aside className="sidebar"><Brand light/><div className="sidebar-section">KHÔNG GIAN LÀM VIỆC</div><nav aria-label="Điều hướng chính" className="sidebar-nav">{account.roles.includes('RESIDENT') && <button className={page === 'resident-portal' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('resident-portal')}><Icon name="users"/> Hóa đơn của hộ</button>}{canManageResidents && <button className={page === 'dashboard' ? 'nav-item active' : 'nav-item'} aria-current={page === 'dashboard' ? 'page' : undefined} onClick={() => { setPage('dashboard'); setError(''); setNotice('') }}><Icon name="users"/> Tổng quan</button>}<button className={page === 'profile' ? 'nav-item active' : 'nav-item'} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}><Icon name="profile"/> Hồ sơ cá nhân</button>{account.roles.includes('ADMIN') && <button className={page === 'users' ? 'nav-item active' : 'nav-item'} aria-current={page === 'users' ? 'page' : undefined} onClick={openUsers} disabled={busy}><Icon name="users"/> Quản lý tài khoản</button>}{canManageResidents && <>
+    <aside className="sidebar"><Brand light/><div className="sidebar-section">KHÔNG GIAN LÀM VIỆC</div><nav aria-label="Điều hướng chính" className="sidebar-nav">{account.roles.includes('RESIDENT') && <button className={page === 'resident-portal' ? 'nav-item active' : 'nav-item'} onClick={() => setPage('resident-portal')}><Icon name="users"/> Khoản thu của hộ</button>}{account.roles.includes('RESIDENT') && <button className={page === 'resident-parking' ? 'nav-item active' : 'nav-item'} aria-current={page === 'resident-parking' ? 'page' : undefined} onClick={() => { setPage('resident-parking'); setError(''); setNotice('') }}><Icon name="parking"/> Đăng ký phương tiện</button>}{canManageResidents && <button className={page === 'dashboard' ? 'nav-item active' : 'nav-item'} aria-current={page === 'dashboard' ? 'page' : undefined} onClick={() => { setPage('dashboard'); setError(''); setNotice('') }}><Icon name="users"/> Tổng quan</button>}<button className={page === 'profile' ? 'nav-item active' : 'nav-item'} aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}><Icon name="profile"/> Hồ sơ cá nhân</button>{account.roles.includes('ADMIN') && <button className={page === 'users' ? 'nav-item active' : 'nav-item'} aria-current={page === 'users' ? 'page' : undefined} onClick={openUsers} disabled={busy}><Icon name="users"/> Quản lý tài khoản</button>}{canManageResidents && <>
       <button className={page === 'apartments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'apartments' ? 'page' : undefined} onClick={() => { setPage('apartments'); setError(''); setNotice('') }}><Icon name="users"/> Căn hộ</button>
       <div className="nav-group"><button type="button" className={`nav-item nav-group-toggle${['households', 'residence', 'changes', 'resident-statistics'].includes(page) ? ' nav-group-current' : ''}`} aria-expanded={residentMenuOpen} aria-controls="resident-navigation" onClick={() => setResidentMenuOpen(open => !open)}><Icon name="users"/><span>Quản lý dân cư</span><span className="nav-group-arrow" aria-hidden="true">{residentMenuOpen ? '⌃' : '⌄'}</span></button>
         <div id="resident-navigation" className="nav-submenu" hidden={!residentMenuOpen}>
@@ -100,11 +104,13 @@ function App() {
         </div>
       </div>
       <button className={page === 'utility' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('utility'); setError(''); setNotice('') }}><Icon name="users"/> Phí điện, nước, Internet</button>
-      <button className={page === 'parking' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('parking'); setError(''); setNotice('') }}><Icon name="users"/> Quản lý gửi xe</button>
+      <button className={page === 'parking' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('parking'); setError(''); setNotice('') }}><Icon name="parking"/> Quản lý nhà xe</button>
       <div className="collection-nav-group" onMouseEnter={() => setCollectionOpen(true)} onMouseLeave={() => { if (!collectionActive) setCollectionOpen(false) }} onFocus={() => setCollectionOpen(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !collectionActive) setCollectionOpen(false) }}>
         <button type="button" className={collectionActive ? 'nav-item collection-parent active' : 'nav-item collection-parent'} aria-expanded={collectionExpanded} aria-controls="collection-subnav" onClick={() => setCollectionOpen(true)}><Icon name="users"/><span>Quản lý khoản thu</span><span aria-hidden="true">{collectionExpanded ? '⌃' : '⌄'}</span></button>
         <div id="collection-subnav" className="collection-subnav" hidden={!collectionExpanded}>
+          <button type="button" className={page === 'payment-claims' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payment-claims' ? 'page' : undefined} onClick={() => { setPage('payment-claims'); setError(''); setNotice('') }}>Xác nhận thanh toán</button>
           <button type="button" className={page === 'payments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payments' ? 'page' : undefined} onClick={() => { setPage('payments'); setError(''); setNotice('') }}>Phí bắt buộc</button>
+          <button type="button" className={page === 'parking-fees' ? 'nav-item active' : 'nav-item'} aria-current={page === 'parking-fees' ? 'page' : undefined} onClick={() => { setPage('parking-fees'); setError(''); setNotice('') }}>Phí gửi xe</button>
           <button type="button" className={page === 'contributions' ? 'nav-item active' : 'nav-item'} aria-current={page === 'contributions' ? 'page' : undefined} onClick={() => { setPage('contributions'); setError(''); setNotice('') }}>Đóng góp tự nguyện</button>
         </div>
       </div>
@@ -122,8 +128,11 @@ function App() {
         {page === 'profile' && <><div className="identity-card"><span className="identity-avatar">{initials(account.full_name)}</span><div className="identity-text"><h2>{account.full_name}</h2><p>{account.phone_number || "Chưa cập nhật số điện thoại"}</p></div><span className="status-badge status-active"><span/>Đang hoạt động</span></div><div className="account-grid"><section className="form-card"><div className="card-heading"><span className="card-icon"><Icon name="profile"/></span><div><h2>Thông tin cá nhân</h2><p>Cập nhật thông tin hiển thị của bạn.</p></div></div><form className="form-stack" onSubmit={e => { e.preventDefault(); void run(async () => { const a = await api<Account>('/api/account/me', 'PUT', { fullName }); setAccount(a); setNotice('Đã cập nhật thông tin.') }) }}><div className="field"><label htmlFor="profile-name">Họ và tên</label><input id="profile-name" maxLength={100} required value={fullName} onChange={e => setFullName(e.target.value)} /></div><div className="field"><label htmlFor="profile-phone">Số điện thoại</label><input id="profile-phone" type="tel" value={account.phone_number ?? ""} placeholder="Chưa cập nhật" readOnly /><p className="field-hint">Số điện thoại không thể thay đổi tại đây.</p></div><div className="field"><span className="field-label">Vai trò</span><div className="role-tags">{account.roles.map(role => <span className="role-tag" key={role}>{roleLabel(role)}</span>)}</div></div><div className="card-actions"><button className="primary-button" disabled={busy}>Lưu thông tin</button></div></form></section><section className="form-card"><div className="card-heading"><span className="card-icon"><Icon name="lock"/></span><div><h2>Đổi mật khẩu</h2><p>Giữ tài khoản của bạn an toàn.</p></div></div><form className="form-stack" onSubmit={e => { e.preventDefault(); void run(async () => { if (new TextEncoder().encode(newPassword).length > 72) throw new Error('Mật khẩu tối đa 72 byte UTF-8.'); await api('/api/account/password', 'POST', { currentPassword, newPassword }); setCurrentPassword(''); setNewPassword(''); setAccount(null); setPage('login'); setNotice('Đã đổi mật khẩu. Vui lòng đăng nhập lại.') }) }}><div className="field"><label htmlFor="current-password">Mật khẩu hiện tại</label><input id="current-password" type="password" autoComplete="current-password" placeholder="Nhập mật khẩu hiện tại" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></div><div className="field"><label htmlFor="new-password">Mật khẩu mới</label><input id="new-password" type="password" autoComplete="new-password" placeholder="Nhập mật khẩu mới" required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} /><p className="field-hint">Ít nhất 8 ký tự và tối đa 72 byte UTF-8.</p></div><div className="info-box"><Icon name="shield" size={18}/><span>Bạn sẽ đăng nhập lại sau khi đổi mật khẩu.</span></div><div className="card-actions"><button className="secondary-button" disabled={busy}>Đổi mật khẩu</button></div></form></section></div></>}
         {page === 'users' && account.roles.includes('ADMIN') && <section className="form-card users-card"><div className="list-heading"><div><h2>Danh sách tài khoản</h2><p>Quản lý trạng thái và vai trò của từng thành viên.</p></div><span className="count-badge">{users.length} tài khoản</span></div>{users.length === 0 ? <div className="empty-state">Chưa có tài khoản nào để hiển thị.</div> : <div className="users-list">{users.map(user => <UserEditor key={`${user.id}-${user.status}-${user.roles.join(',')}`} user={user} self={user.id === account.id} busy={busy} homes={residentHomes} save={updateUser} />)}</div>}</section>}
         {account.roles.includes('RESIDENT') && page === 'resident-portal' && <ResidentPortal />}
+        {account.roles.includes('RESIDENT') && page === 'resident-parking' && <ResidentParking />}
+        {canManageResidents && page === 'payment-claims' && <PaymentClaimsPage />}
         {canManageResidents && page === 'utility' && <UtilityPage />}
         {canManageResidents && page === 'parking' && <ParkingPage />}
+        {canManageResidents && page === 'parking-fees' && <ParkingFeesPage />}
         {canManageResidents && page === 'apartments' && <ApartmentPage />}
         {canManageResidents && page === 'households' && <HouseholdPage />}
         {canManageResidents && page === 'residence' && <ResidencePage />}
