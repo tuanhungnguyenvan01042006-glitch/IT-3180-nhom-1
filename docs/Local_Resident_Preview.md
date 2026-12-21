@@ -1,23 +1,22 @@
-# Mở BlueMoon preview với dữ liệu lưu lâu dài
+# BlueMoon V2 tự chạy cùng Docker
 
-Preview dùng MySQL Docker `bluemoon-resident-persistent` tại cổng 61291. Dữ liệu nằm trong volume `bluemoon-resident-data`. Các bảng từ bản preview trước đã được sao lưu và khôi phục vào volume này.
+Mở Docker Desktop, chờ các container khởi động rồi truy cập http://127.0.0.1:15175/. Frontend, backend và MySQL có chính sách `restart: always`, tự chạy khi Docker Engine khởi động. Không cần chạy script PowerShell mỗi lần mở web.
 
-Sau khi mở Docker Desktop, tại thư mục gốc dự án chạy
+Frontend và backend nằm trong nhóm Compose `bluemoon-v2`. Database dùng container `bluemoon-resident-persistent`, schema `bluemoon_demo` và volume `bluemoon-resident-data`. Mạng `bluemoon-resident-network` nối ba dịch vụ. Backend đợi MySQL sẵn sàng khi khởi động.
 
-```powershell
-.\scripts\Start-ResidentPreview.ps1
-```
-
-Mở http://127.0.0.1:15175/. Nếu trang đang chạy, script báo cổng đang được sử dụng. Script dùng bản build đã lưu trong `local-data/runtime`.
-
-Để dừng giao diện và backend, chạy `.\scripts\Stop-ResidentPreview.ps1`. MySQL và volume được giữ nguyên.
-
-Để build lại từ mã nguồn sau khi sửa code, dừng preview rồi chạy
+Để cập nhật bản chạy sau khi sửa source, tại thư mục gốc dự án chạy một lần
 
 ```powershell
-.\scripts\Start-ResidentPreview.ps1 -Rebuild
+docker compose -f compose.resident.yaml up -d --build
 ```
 
-Chế độ build cần Java, Maven Wrapper, Node.js và npm. Nếu Maven hoặc npm nằm ở đường dẫn khác, truyền `-MavenExecutable` hoặc `-NpmExecutable`.
+Kiểm tra trạng thái và log khi cần
 
-Bản sao tại `local-data/bluemoon-preview-backup.sql` chứa dữ liệu tài khoản và nghiệp vụ. Thư mục `local-data` được Git bỏ qua. Giữ bản sao ở nơi an toàn và sao lưu lại khi cần. Không xóa volume `bluemoon-resident-data` nếu muốn giữ dữ liệu. Preview này sử dụng database riêng tại `bluemoon_demo`.
+```powershell
+docker compose -f compose.resident.yaml ps
+docker compose -f compose.resident.yaml logs --tail 80
+```
+
+`local-data/resident-backend.env` chứa thông tin kết nối được lấy từ MySQL hiện có. Thư mục `local-data` được Git bỏ qua, bao gồm các bản sao SQL. Giữ bản sao ở nơi an toàn và không xóa volume `bluemoon-resident-data` khi muốn giữ dữ liệu.
+
+Các script `Start-ResidentPreview.ps1` và `Stop-ResidentPreview.ps1` phục vụ cách chạy Java/Node trực tiếp trước đây. Bản Docker hiện tại dùng cổng web 15175.

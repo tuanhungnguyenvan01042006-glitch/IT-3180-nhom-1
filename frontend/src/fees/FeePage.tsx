@@ -86,6 +86,7 @@ export default function FeePage({ mode, ref, onUpdated, pendingOnly = false }: {
   }
   const visibleFees = fees.filter(f => {
     if (f.mandatory !== !voluntary) return false
+    if (!voluntary && !types.some(t => t.id === f.fee_type_id)) return false
     if (!voluntary) return f.published && !!f.due_date && f.due_date.slice(0, 10) >= today
     if (pendingOnly && f.published && (!f.starts_on || f.starts_on.slice(0, 10) <= today)) return false
     const end = f.mandatory ? f.due_date : f.ends_on

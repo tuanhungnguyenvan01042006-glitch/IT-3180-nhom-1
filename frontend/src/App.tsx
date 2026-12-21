@@ -1,7 +1,6 @@
 import PaymentClaimsPage from './payments/PaymentClaimsPage'
 import ResidentPortal from './resident-portal/ResidentPortal'
 import ResidentParking from './resident-portal/ResidentParking'
-import UtilityPage from './utility/UtilityPage'
 import ParkingPage from './parking/ParkingPage'
 import ParkingFeesPage from './parking/ParkingFeesPage'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
@@ -59,8 +58,8 @@ function App() {
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [residentMenuOpen, setResidentMenuOpen] = useState(false)
-  const pageTitle: Record<typeof page, string> = { 'payment-claims': 'Xác nhận thanh toán', 'resident-portal': 'Khoản thu của hộ', 'resident-parking': 'Đăng ký phương tiện', 'parking-fees': 'Phí gửi xe', utility: 'Phí điện, nước và Internet', parking: 'Quản lý nhà xe', login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí bắt buộc', statistics: 'Thống kê thu phí bắt buộc', 'voluntary-statistics': 'Thống kê đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
-  const collectionActive = page === 'payments' || page === 'contributions' || page === 'payment-claims' || page === 'parking-fees'
+  const pageTitle: Record<typeof page, string> = { 'payment-claims': 'Xác nhận thanh toán', 'resident-portal': 'Khoản thu của hộ', 'resident-parking': 'Đăng ký phương tiện', 'parking-fees': 'Phí gửi xe', utility: 'Phí tiện ích', parking: 'Quản lý nhà xe', login: 'Đăng nhập', register: 'Đăng ký', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí nội bộ', statistics: 'Thống kê thu phí bắt buộc', 'voluntary-statistics': 'Thống kê đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
+  const collectionActive = page === 'payments' || page === 'contributions' || page === 'payment-claims' || page === 'parking-fees' || page === 'utility'
   const collectionExpanded = collectionOpen || collectionActive
   const statisticsActive = page === 'statistics' || page === 'voluntary-statistics'
   const statisticsExpanded = statisticsOpen || statisticsActive
@@ -103,14 +102,13 @@ function App() {
           <button className={page === 'resident-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'resident-statistics' ? 'page' : undefined} onClick={() => { setPage('resident-statistics'); setError(''); setNotice('') }}>Thống kê dân cư</button>
         </div>
       </div>
-      <button className={page === 'utility' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('utility'); setError(''); setNotice('') }}><Icon name="users"/> Phí điện, nước, Internet</button>
       <button className={page === 'parking' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('parking'); setError(''); setNotice('') }}><Icon name="parking"/> Quản lý nhà xe</button>
       <div className="collection-nav-group" onMouseEnter={() => setCollectionOpen(true)} onMouseLeave={() => { if (!collectionActive) setCollectionOpen(false) }} onFocus={() => setCollectionOpen(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !collectionActive) setCollectionOpen(false) }}>
         <button type="button" className={collectionActive ? 'nav-item collection-parent active' : 'nav-item collection-parent'} aria-expanded={collectionExpanded} aria-controls="collection-subnav" onClick={() => setCollectionOpen(true)}><Icon name="users"/><span>Quản lý khoản thu</span><span aria-hidden="true">{collectionExpanded ? '⌃' : '⌄'}</span></button>
         <div id="collection-subnav" className="collection-subnav" hidden={!collectionExpanded}>
           <button type="button" className={page === 'payment-claims' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payment-claims' ? 'page' : undefined} onClick={() => { setPage('payment-claims'); setError(''); setNotice('') }}>Xác nhận thanh toán</button>
-          <button type="button" className={page === 'payments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payments' ? 'page' : undefined} onClick={() => { setPage('payments'); setError(''); setNotice('') }}>Phí bắt buộc</button>
-          <button type="button" className={page === 'parking-fees' ? 'nav-item active' : 'nav-item'} aria-current={page === 'parking-fees' ? 'page' : undefined} onClick={() => { setPage('parking-fees'); setError(''); setNotice('') }}>Phí gửi xe</button>
+          <button type="button" className={page === 'payments' ? 'nav-item active' : 'nav-item'} aria-current={page === 'payments' ? 'page' : undefined} onClick={() => { setPage('payments'); setError(''); setNotice('') }}>Phí nội bộ</button>
+          <button type="button" className={page === 'utility' ? 'nav-item active' : 'nav-item'} aria-current={page === 'utility' ? 'page' : undefined} onClick={() => { setPage('utility'); setError(''); setNotice('') }}>Phí tiện ích</button>
           <button type="button" className={page === 'contributions' ? 'nav-item active' : 'nav-item'} aria-current={page === 'contributions' ? 'page' : undefined} onClick={() => { setPage('contributions'); setError(''); setNotice('') }}>Đóng góp tự nguyện</button>
         </div>
       </div>
@@ -130,7 +128,7 @@ function App() {
         {account.roles.includes('RESIDENT') && page === 'resident-portal' && <ResidentPortal />}
         {account.roles.includes('RESIDENT') && page === 'resident-parking' && <ResidentParking />}
         {canManageResidents && page === 'payment-claims' && <PaymentClaimsPage />}
-        {canManageResidents && page === 'utility' && <UtilityPage />}
+        {canManageResidents && page === 'utility' && <PaymentPage key="utility" category="UTILITY" />}
         {canManageResidents && page === 'parking' && <ParkingPage />}
         {canManageResidents && page === 'parking-fees' && <ParkingFeesPage />}
         {canManageResidents && page === 'apartments' && <ApartmentPage />}
@@ -138,7 +136,7 @@ function App() {
         {canManageResidents && page === 'residence' && <ResidencePage />}
         {canManageResidents && page === 'changes' && <ChangesPage />}
         {canManageResidents && page === 'contributions' && <ContributionPage />}
-        {canManageResidents && page === 'payments' && <PaymentPage />}
+        {canManageResidents && page === 'payments' && <PaymentPage key="standard" category="STANDARD" />}
         {canManageResidents && page === 'statistics' && <UnifiedStatisticsPage />}
         {canManageResidents && page === 'voluntary-statistics' && <ExistingStatisticsPage />}
         {canManageResidents && page === 'resident-statistics' && <ResidentStatisticsPage />}

@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## Tự khởi động bản V2 bằng Docker
+
+- Chạy frontend và backend bằng Compose, tự khởi động cùng MySQL khi Docker Engine mở.
+- Dùng lại database và volume cư dân hiện có. Giao diện giữ địa chỉ http://127.0.0.1:15175/.
+
 ## Đăng ký xe theo hộ
 
 - Cho phép cư dân đăng ký và ngừng xe theo sức chứa và giới hạn từng hộ. Trang quản trị hiển thị danh sách, chỗ trống và phí gửi xe.

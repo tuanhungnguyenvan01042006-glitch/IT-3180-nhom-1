@@ -1,5 +1,11 @@
 # Trạng thái dự án
 
+## V2 local tự chạy bằng Docker
+
+- Frontend và backend chạy trong Compose `bluemoon-v2`, dùng mạng `bluemoon-resident-network` để kết nối database cư dân hiện có.
+- Ba container được cấu hình `restart: always`. Giao diện tại http://127.0.0.1:15175/. Dữ liệu giữ trong volume `bluemoon-resident-data`.
+- Hướng dẫn mở và cập nhật tại [Preview local](Local_Resident_Preview.md).
+
 ## Cài đặt local dùng thử
 
 - Bổ sung hướng dẫn chạy local, database demo riêng và profile tùy chọn tạo hai tài khoản khi bảng users trống. Kiểm tra build backend, cấu hình Compose và khởi động profile demo trên MySQL 8.4 tạm với cổng riêng. Flyway chạy thành công, cả Admin và Quản lý đăng nhập được, khởi động lại giữ đúng hai tài khoản. Chưa kiểm thử toàn bộ hướng dẫn bằng script và giao diện frontend.

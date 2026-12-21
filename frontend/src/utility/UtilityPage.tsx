@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react'
 import { request } from '../api'
 import WorkspaceDialog from '../components/WorkspaceDialog'
 import type { Household } from '../households/householdApi'
@@ -12,7 +12,10 @@ const labels: Record<string,string> = { ELECTRICITY: 'Điện', WATER: 'Nước'
 const blank = (): Draft => ({ type: 'ELECTRICITY', month: '', reference: '', issuedOn: '', dueOn: '', total: '', note: '' })
 const money = (v: number) => Number(v).toLocaleString('vi-VN') + ' đ'
 
-export default function UtilityPage() {
+type UtilityManagerHandle = { openCreate: () => void; openTypes: () => void; openActive: () => void }
+export default function UtilityPage({ ref, onUpdated }: { ref?: Ref<UtilityManagerHandle>; onUpdated?: () => void | Promise<void> }) {
+  const [listOpen,setListOpen] = useState(false)
+  const [typesOpen,setTypesOpen] = useState(false)
   const [invoices,setInvoices] = useState<Invoice[]>([])
   const [homes,setHomes] = useState<Household[]>([])
   const [draft,setDraft] = useState<Draft>(blank)
@@ -46,28 +49,39 @@ export default function UtilityPage() {
     setEditing(i?.id ?? 'new'); setError('')
     setDraft(i ? { type:i.type, month:i.month.slice(0,7), reference:i.reference, issuedOn:i.issuedOn, dueOn:i.dueOn, total:String(i.total), note:i.note ?? '' } : blank())
   }
+  useImperativeHandle(ref, () => ({
+    openCreate: () => { setListOpen(false); setNotice(''); edit() },
+    openTypes: () => { setTypesOpen(true); setError('') },
+    openActive: () => { setListOpen(true); setError(''); void refresh().catch(e => setError(e.message)) },
+  }))
   async function open(id: number) {
     const d=await request<Detail>('/api/utilities/' + id)
     setDetail(d); setAmounts({}); setPreview(null); setAdjust(null)
   }
   const lines = () => Object.entries(amounts).filter(([,v]) => v !== '').map(([id,v]) => ({ householdId:Number(id), amount:v }))
   const visible = invoices.filter(i => !filter || i.type === filter)
-  return <section className="service-workspace">
-    <header className="page-heading"><div><p className="eyebrow">QUẢN LÝ KHOẢN THU</p><h1>Phí điện, nước và Internet</h1><p>Quản lý thông báo nhà cung cấp và phát hành khoản thu cho từng hộ.</p></div>
-      <button className="primary-button" onClick={() => edit()}><span aria-hidden="true">＋</span> Thêm thông báo</button></header>
-    {error && <p className="form-error" role="alert">{error}</p>}
+  return <div className="utility-manager">
+    {error && !editing && !detail && !listOpen && <p className="form-error" role="alert">{error}</p>}
     {notice && <p className="form-notice" role="status">{notice}</p>}
-    <section className="form-card service-panel"><div className="service-panel-head"><h2>Thông báo nhà cung cấp</h2><p>Tra cứu và phân bổ hóa đơn theo dịch vụ và kỳ thu.</p>
-      <div className="service-toolbar"><span className="count-badge">{visible.length} thông báo</span><label className="field">Lọc dịch vụ <select value={filter} onChange={e => setFilter(e.target.value)}><option value="">Tất cả</option>{Object.entries(labels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label></div></div>
-    {visible.length === 0 ? <div className="empty-state">Không có thông báo phù hợp với bộ lọc.</div> : <div className="table-wrap"><table><thead><tr><th>Dịch vụ</th><th>Kỳ</th><th>Hóa đơn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-      {visible.map(i => <tr key={i.id}><td>{labels[i.type]}</td><td>{i.month.slice(0,7)}</td><td>{i.reference}</td><td><span className={'status-badge ' + (i.feeId ? 'status-active' : 'status-pending')}><span/>{i.feeId ? 'Đã phát hành' : 'Nháp'}</span></td><td>
+    {typesOpen && <WorkspaceDialog title="Danh sách phí tiện ích" busy={busy} onClose={() => setTypesOpen(false)}>
+      <p>Số tiền theo thông báo nhà cung cấp, phân bổ cho từng hộ khi tạo khoản thu.</p>
+      <ul className="fee-list">{Object.entries(labels).map(([code,label]) => <li key={code}><strong>Phí {label.toLowerCase() === 'internet' ? 'Internet' : label.toLowerCase()}</strong><span>Thu theo tháng · Số tiền theo từng hộ</span></li>)}</ul>
+    </WorkspaceDialog>}
+    {listOpen && editing === null && !detail && <WorkspaceDialog title="Các khoản thu tiện ích" busy={busy} onClose={() => setListOpen(false)}>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <section className="service-panel"><div className="service-panel-head"><p>Tra cứu khoản thu theo dịch vụ và kỳ. Mở chi tiết để phân bổ hoặc điều chỉnh số tiền từng hộ.</p>
+      <div className="service-toolbar"><span className="count-badge">{visible.length} khoản thu</span><label className="field">Lọc dịch vụ <select value={filter} onChange={e => setFilter(e.target.value)}><option value="">Tất cả</option>{Object.entries(labels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label></div></div>
+    {visible.length === 0 ? <div className="empty-state">Không có khoản thu phù hợp với bộ lọc.</div> : <div className="table-wrap"><table><thead><tr><th>Dịch vụ</th><th>Kỳ</th><th>Mã tham chiếu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+      {visible.map(i => <tr key={i.id}><td>{labels[i.type]}</td><td>{i.month.slice(0,7).split('-').reverse().join('/')}</td><td>{i.reference}</td><td><span className={'status-badge ' + (i.feeId ? 'status-active' : 'status-pending')}><span/>{i.feeId ? 'Đã phát hành' : 'Nháp'}</span></td><td>
         {!i.feeId && <button className="secondary-button" onClick={() => edit(i)}>Sửa</button>} <button className="secondary-button" onClick={() => void run(() => open(i.id))}>Chi tiết</button>
       </td></tr>)}
-    </tbody></table></div>}</section>
-    {editing !== null && <WorkspaceDialog title="Thông báo nhà cung cấp" busy={busy} onClose={() => setEditing(null)}>
+    </tbody></table></div>}</section></WorkspaceDialog>}
+    {editing !== null && <WorkspaceDialog title={editing === 'new' ? 'Tạo khoản thu tiện ích' : 'Sửa khoản thu tiện ích'} busy={busy} onClose={() => setEditing(null)}>
       <form className="form-stack" onSubmit={e => { e.preventDefault(); void run(async () => {
-        await request('/api/utilities' + (editing === 'new' ? '' : '/' + editing),editing === 'new' ? 'POST' : 'PUT',draft)
-        setEditing(null); await refresh(); setNotice('Đã lưu thông báo.')
+        let id = editing
+        if (editing === 'new') id = (await request<{id: number}>('/api/utilities','POST',draft)).id
+        else await request('/api/utilities/' + editing,'PUT',draft)
+        setEditing(null); await refresh(); await open(Number(id)); setNotice('Đã lưu khoản thu nháp. Phân bổ số tiền cho các hộ để phát hành.')
       }) }}>
         {error && <p role="alert">{error}</p>}
         <label>Dịch vụ <select value={draft.type} onChange={e => setDraft({...draft,type:e.target.value})}>{Object.entries(labels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>
@@ -75,10 +89,10 @@ export default function UtilityPage() {
           <input required={key !== 'note'} type={key === 'month' ? 'month' : key === 'issuedOn' || key === 'dueOn' ? 'date' : key === 'total' ? 'number' : 'text'}
             min={key === 'total' ? '0' : undefined} step={key === 'total' ? '0.01' : undefined} value={draft[key]}
             onChange={e => setDraft({...draft,[key]:e.target.value})}/></label>)}
-        <button className="primary-button" disabled={busy}>Lưu</button>
+        <button className="primary-button" disabled={busy}>Lưu và phân bổ</button>
       </form>
     </WorkspaceDialog>}
-    {detail && <WorkspaceDialog title={'Chi tiết ' + detail.reference_code} busy={busy} onClose={() => setDetail(null)}>
+    {detail && <WorkspaceDialog title={'Khoản thu ' + detail.reference_code} busy={busy} onClose={() => setDetail(null)}>
       {error && <p role="alert">{error}</p>}
       <p>Tổng hóa đơn {money(detail.total_amount)}</p>
       {!detail.fee_id ? <>
@@ -91,16 +105,16 @@ export default function UtilityPage() {
         }}>Xem trước</button>
         {preview && <><p>Đã phân bổ {money(preview.allocated)}. Chênh lệch {money(preview.difference)}.</p>
           <button className="primary-button" disabled={busy} onClick={() => void run(async () => {
-            await request('/api/utilities/' + detail.id + '/publish','POST',lines()); setDetail(null); await refresh(); setNotice('Đã phát hành khoản thu.')
+            await request('/api/utilities/' + detail.id + '/publish','POST',lines()); setDetail(null); await refresh(); await onUpdated?.(); setNotice('Đã phát hành khoản thu tiện ích và cập nhật công nợ.')
           })}>Xác nhận phát hành</button></>}
       </> : <>
         {detail.lines.map(l => <p key={l.household_id}>{l.code} · {money(l.effective_amount)} <button className="secondary-button" onClick={() => { setAdjust(l.household_id); setNewAmount(String(l.effective_amount)); setReason('') }}>Sửa phí của hộ</button></p>)}
         {adjust !== null && <form className="form-stack" onSubmit={e => { e.preventDefault(); void run(async () => {
-          await request('/api/utilities/' + detail.id + '/households/' + adjust + '/adjust','POST',{ amount:newAmount,reason }); await open(detail.id); setNotice('Đã điều chỉnh phí của hộ và lưu lịch sử.')
+          await request('/api/utilities/' + detail.id + '/households/' + adjust + '/adjust','POST',{ amount:newAmount,reason }); await open(detail.id); await onUpdated?.(); setNotice('Đã điều chỉnh phí của hộ và lưu lịch sử.')
         }) }}><label>Số tiền mới <input required type="number" min="0" step="0.01" value={newAmount} onChange={e => setNewAmount(e.target.value)}/></label>
           <label>Lý do <input required maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/></label><button disabled={busy} className="primary-button">Lưu điều chỉnh</button></form>}
         <h3>Lịch sử điều chỉnh</h3>{detail.adjustments.map(a => <p key={a.id}>{money(a.old_amount)} → {money(a.new_amount)} · {a.reason}</p>)}
       </>}
     </WorkspaceDialog>}
-  </section>
+  </div>
 }

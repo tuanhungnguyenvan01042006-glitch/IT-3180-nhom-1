@@ -6,6 +6,10 @@ import '../components/service-workspace.css'
 type Claim = { id: number; amount: number; status: string; household_code: string; fee_name: string; source_type: string; submitted_at: string; review_note: string | null }
 type Row = { id: number; householdId: number; householdCode: string; feeId: number; name: string; dueDate: string | null; amount: number; paid: number; status: string }
 const labels: Record<string,string> = { PAID_ON_TIME: 'Đóng đúng hạn', PAID_LATE: 'Đóng quá hạn', OVERDUE: 'Quá hạn chưa đủ', PARTIAL: 'Đóng một phần', UNPAID: 'Chưa đóng', PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Đã từ chối' }
+const tones: Record<string,string> = { PAID_ON_TIME: 'green', APPROVED: 'green', PAID_LATE: 'red', OVERDUE: 'red', REJECTED: 'red', PARTIAL: 'blue', PENDING: 'amber', UNPAID: 'amber' }
+function StatusBadge({ status }: { status: string }) {
+  return <span className={`claim-status claim-status-${tones[status] ?? 'blue'}`}>{labels[status] ?? status}</span>
+}
 const money = (value: number) => Number(value).toLocaleString('vi-VN') + ' đ'
 const currentMonth = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()).slice(0, 7)
 
@@ -63,12 +67,12 @@ export default function PaymentClaimsPage() {
         <div><dt>Hộ quá hạn còn thiếu</dt><dd>{households.filter(h => h.overdue).length}</dd></div></dl>
       <p className="field-hint claim-hint">Mỗi hộ được đếm một lần trong kỳ. Hộ quá hạn có thể nằm trong nhóm chưa đóng hoặc đóng một phần.</p>
       {visible.length ? <div className="table-wrap"><table><thead><tr><th>Hộ</th><th>Khoản thu</th><th>Hạn đóng</th><th>Phải đóng</th><th>Đã đóng</th><th>Trạng thái</th></tr></thead><tbody>
-        {visible.map(r => <tr key={r.id}><td>{r.householdCode}</td><td>{r.name}</td><td>{r.dueDate?.split('-').reverse().join('/') ?? 'Chưa có'}</td><td>{money(r.amount)}</td><td>{money(r.paid)}</td><td>{labels[r.status]}</td></tr>)}
+        {visible.map(r => <tr key={r.id}><td>{r.householdCode}</td><td>{r.name}</td><td>{r.dueDate?.split('-').reverse().join('/') ?? 'Chưa có'}</td><td>{money(r.amount)}</td><td>{money(r.paid)}</td><td><StatusBadge status={r.status} /></td></tr>)}
       </tbody></table></div> : <div className="empty-state">Chưa có khoản thu trong kỳ.</div>}
     </section>
     <section className="form-card service-panel"><div className="service-panel-head"><h2>Minh chứng thanh toán</h2><p>Đối chiếu ảnh với khoản tiền thực nhận trước khi duyệt.</p></div>
       {claims.length ? <div className="table-wrap"><table><thead><tr><th>Hộ</th><th>Khoản thu</th><th>Số tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-        {claims.map(c => <tr key={c.id}><td>{c.household_code}</td><td>{c.fee_name}{c.source_type === 'VOLUNTARY' && <small> · Tự nguyện</small>}</td><td>{money(c.amount)}</td><td>{labels[c.status]}</td><td><button className="secondary-button" onClick={() => { setSelected(c); setNote(''); setError('') }}>Xem ảnh</button></td></tr>)}
+        {claims.map(c => <tr key={c.id}><td>{c.household_code}</td><td>{c.fee_name}{c.source_type === 'VOLUNTARY' && <small> · Tự nguyện</small>}</td><td>{money(c.amount)}</td><td><StatusBadge status={c.status} /></td><td><button className="secondary-button" onClick={() => { setSelected(c); setNote(''); setError('') }}>Xem ảnh</button></td></tr>)}
       </tbody></table></div> : <div className="empty-state">Chưa có minh chứng được gửi.</div>}
     </section>
     {selected && <WorkspaceDialog title={`Minh chứng · ${selected.household_code}`} busy={busy} onClose={() => setSelected(null)}>

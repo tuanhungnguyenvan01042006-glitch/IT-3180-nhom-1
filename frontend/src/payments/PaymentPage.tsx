@@ -3,6 +3,8 @@ import './payments.css'
 import ActionDialog from '../fees/FeeActionDialog'
 import WorkspaceDialog from '../components/WorkspaceDialog'
 import FeePage, { type FeeManagerHandle } from '../fees/FeePage'
+import UtilityPage from '../utility/UtilityPage'
+import ParkingFeesPage from '../parking/ParkingFeesPage'
 import {
   emptyPaymentHistoryFilters,
   emptyReceivableFilters,
@@ -11,6 +13,7 @@ import {
   paymentApi,
   paymentStatusLabel,
   validPaymentAmount,
+  type PaymentFeeCategory,
   type PaymentHistory,
   type PaymentHistoryFilters,
   type PaymentHistoryOptions,
@@ -124,7 +127,9 @@ function ReceivableList({ data, page, loading, error, busy, overdue = false, onP
   )
 }
 
-export default function PaymentPage() {
+export default function PaymentPage({ category = 'STANDARD' }: { category?: PaymentFeeCategory }) {
+  const utility = category === 'UTILITY'
+  const [parkingOpen,setParkingOpen] = useState(false)
   const [data, setData] = useState<Page | null>(null)
   const [page, setPage] = useState(0)
   const [overduePage, setOverduePage] = useState(0)
@@ -176,8 +181,8 @@ export default function PaymentPage() {
     setError('')
     setOverdueError('')
     const [active, overdue] = await Promise.allSettled([
-      paymentApi.list(page, filters, signal, 'ACTIVE'),
-      paymentApi.list(overduePage, filters, signal, 'OVERDUE'),
+      paymentApi.list(page, filters, signal, 'ACTIVE', category),
+      paymentApi.list(overduePage, filters, signal, 'OVERDUE', category),
     ])
     if (current !== sequence.current || signal?.aborted) return
     if (active.status === 'fulfilled') {
@@ -189,7 +194,7 @@ export default function PaymentPage() {
       if (overduePage >= overdue.value.totalPages && overduePage > 0) setOverduePage(Math.max(0, overdue.value.totalPages - 1))
     } else setOverdueError(message(overdue.reason))
     setLoading(false)
-  }, [page, overduePage, filters])
+  }, [page, overduePage, filters, category])
 
   const loadHistory = useCallback(async (signal?: AbortSignal) => {
     if (signal?.aborted) return
@@ -197,14 +202,14 @@ export default function PaymentPage() {
     setHistoryLoading(true)
     setHistoryError('')
     try {
-      const result = await paymentApi.history(historyPage, historyFilters, signal)
+      const result = await paymentApi.history(historyPage, historyFilters, signal, category)
       if (current === historySequence.current && !signal?.aborted) setHistoryData(result)
     } catch (cause) {
       if (current === historySequence.current && !signal?.aborted) setHistoryError(message(cause))
     } finally {
       if (current === historySequence.current && !signal?.aborted) setHistoryLoading(false)
     }
-  }, [historyPage, historyFilters])
+  }, [historyPage, historyFilters, category])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -214,11 +219,11 @@ export default function PaymentPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    paymentApi.filterOptions(controller.signal)
+    paymentApi.filterOptions(controller.signal, category)
       .then(value => { if (!controller.signal.aborted) { setOptions(value); setOptionsError('') } })
       .catch(cause => { if (!controller.signal.aborted) setOptionsError(message(cause)) })
     return () => controller.abort()
-  }, [])
+  }, [category])
 
   useEffect(() => {
     if (!historyOpen) return
@@ -230,11 +235,11 @@ export default function PaymentPage() {
   useEffect(() => {
     if (!historyOpen) return
     const controller = new AbortController()
-    paymentApi.historyOptions(controller.signal)
+    paymentApi.historyOptions(controller.signal, category)
       .then(value => { if (!controller.signal.aborted) setHistoryOptions(value) })
       .catch(cause => { if (!controller.signal.aborted) setHistoryError(message(cause)) })
     return () => controller.abort()
-  }, [historyOpen])
+  }, [historyOpen, category])
 
   useEffect(() => {
     if (selected) dialog.current?.showModal()
@@ -368,22 +373,25 @@ export default function PaymentPage() {
 
   return <section className="payments-page" aria-labelledby="payments-title">
     <div className="payment-heading">
-      <div><p className="eyebrow">QUẢN LÝ KHOẢN THU</p><h1 id="payments-title">Phí bắt buộc</h1>
-        <p>Theo dõi công nợ và ghi nhận tiền thu của từng hộ gia đình.</p></div>
+      <div><p className="eyebrow">QUẢN LÝ KHOẢN THU</p><h1 id="payments-title">{utility ? 'Phí tiện ích' : 'Phí nội bộ'}</h1>
+        <p>{utility ? 'Tạo khoản thu điện, nước, Internet và theo dõi công nợ từng hộ.' : 'Theo dõi công nợ và ghi nhận tiền thu của từng hộ gia đình.'}</p></div>
       <button type="button" className="primary-button payment-create" onClick={() => feeManager.current?.openCreate()}><PaymentIcon name="plus" />Tạo khoản thu tháng</button>
     </div>
     <div className="payment-utilities" role="group" aria-label="Tra cứu và thiết lập khoản thu">
-      <button type="button" onClick={() => feeManager.current?.openActive()}><span className="payment-utility-icon"><PaymentIcon name="calendar" /></span><span><strong>Đợt thu còn hạn</strong><small>Xem các đợt đang thu</small></span><PaymentIcon name="arrow" /></button>
-      <button type="button" onClick={() => feeManager.current?.openTypes()}><span className="payment-utility-icon"><PaymentIcon name="settings" /></span><span><strong>Các phí bắt buộc</strong><small>Danh mục và đơn giá</small></span><PaymentIcon name="arrow" /></button>
+      <button type="button" onClick={() => feeManager.current?.openActive()}><span className="payment-utility-icon"><PaymentIcon name="calendar" /></span><span><strong>{utility ? 'Các khoản thu tiện ích' : 'Đợt thu còn hạn'}</strong><small>{utility ? 'Tạo, phát hành và điều chỉnh' : 'Xem các đợt đang thu'}</small></span><PaymentIcon name="arrow" /></button>
+      <button type="button" onClick={() => feeManager.current?.openTypes()}><span className="payment-utility-icon"><PaymentIcon name="settings" /></span><span><strong>{utility ? 'Các phí tiện ích' : 'Các phí nội bộ'}</strong><small>{utility ? 'Điện, nước, Internet và gửi xe' : 'Danh mục và đơn giá'}</small></span><PaymentIcon name="arrow" /></button>
+      {utility && <button type="button" onClick={() => setParkingOpen(true)}><span className="payment-utility-icon"><PaymentIcon name="calendar" /></span><span><strong>Phí gửi xe</strong><small>Phát hành theo tháng</small></span><PaymentIcon name="arrow" /></button>}
       <button type="button" onClick={() => setHistoryOpen(true)}><span className="payment-utility-icon"><PaymentIcon name="history" /></span><span><strong>Lịch sử giao dịch</strong><small>Tra cứu, đối chiếu thanh toán</small></span><PaymentIcon name="arrow" /></button>
     </div>
     {notice && <p className="payment-notice" role="status">{notice}</p>}
     {optionsError && <div className="payment-alert" role="alert"><p>{optionsError}</p><button className="secondary-button" onClick={() => {
       setOptionsError('')
-      paymentApi.filterOptions().then(setOptions).catch(cause => setOptionsError(message(cause)))
+      paymentApi.filterOptions(undefined, category).then(setOptions).catch(cause => setOptionsError(message(cause)))
     }}>Tải lại bộ lọc</button></div>}
 
-    <FeePage mode="mandatory" ref={feeManager} onUpdated={async () => { await load(); try { setOptions(await paymentApi.filterOptions()); setOptionsError('') } catch (cause) { setOptionsError(message(cause)) } }} />
+    {parkingOpen && <WorkspaceDialog title="Phí gửi xe" busy={false} onClose={() => { setParkingOpen(false); void load(); void paymentApi.filterOptions(undefined, category).then(setOptions).catch(cause => setOptionsError(message(cause))) }}><ParkingFeesPage /></WorkspaceDialog>}
+    {utility ? <UtilityPage ref={feeManager} onUpdated={async () => { await load(); setOptions(await paymentApi.filterOptions(undefined, category)) }} /> :
+<FeePage mode="mandatory" ref={feeManager} onUpdated={async () => { await load(); try { setOptions(await paymentApi.filterOptions(undefined, category)); setOptionsError('') } catch (cause) { setOptionsError(message(cause)) } }} />}
     {filterOpen && <ActionDialog title="Tìm kiếm và lọc công nợ" busy={loading} onClose={() => setFilterOpen(false)}>
     <form className="payment-filters" onSubmit={applyFilters}>
       <p className="payment-confirm-copy">Áp dụng cho cả danh sách còn hạn và trễ hạn.</p>
@@ -440,7 +448,7 @@ export default function PaymentPage() {
       onBack={() => { if (receipt) { setReceipt(null); setReceiptError('') } else if (adjustmentMode) setAdjustmentMode(null); else setHistoryDetail(null) }}
       onClose={() => { setHistoryOpen(false); setHistoryDetail(null); setReceipt(null); setReceiptError(''); setAdjustmentMode(null) }}>
       <div hidden={!!historyDetail} className="payment-history-content">
-        <div className="payment-history-toolbar"><p>Tra cứu giao dịch phí bắt buộc theo hộ, khoản thu và thời gian.</p>
+        <div className="payment-history-toolbar"><p>Tra cứu giao dịch {utility ? 'phí tiện ích' : 'phí bắt buộc'} theo hộ, khoản thu và thời gian.</p>
           <button type="button" className="secondary-button payment-search-button" ref={historyFilterButton} aria-expanded={historyFilterOpen} aria-controls="history-filter-panel" onClick={() => { setHistoryDraft({ ...historyFilters }); setHistoryFilterOpen(open => !open) }}><PaymentIcon name="search" />Tìm kiếm và bộ lọc</button></div>
         <div id="history-filter-panel">{historyFilterOpen &&
       <form className="payment-filters payment-history-filters" onSubmit={event => {
@@ -454,7 +462,7 @@ export default function PaymentPage() {
         setHistoryFilters({ ...historyDraft })
         setHistoryFilterOpen(false); historyFilterButton.current?.focus()
       }}>
-        <p className="payment-confirm-copy">Lọc giao dịch phí bắt buộc theo ngày, hộ hoặc khoản thu.</p>
+        <p className="payment-confirm-copy">Lọc giao dịch {utility ? 'phí tiện ích' : 'phí bắt buộc'} theo ngày, hộ hoặc khoản thu.</p>
         {historyError && <p className="form-error" role="alert">{historyError}</p>}
         <div className="payment-filter-grid history-filter-grid">
           <label className="field" htmlFor="history-from">Từ ngày

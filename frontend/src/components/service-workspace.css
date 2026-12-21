@@ -43,3 +43,8 @@
 .parking-spaces .form-card { margin: 0; padding: 24px; }
 .parking-spaces h2, .parking-spaces p { margin: 0 0 8px; }
 .parking-spaces small { color: var(--muted, #64748b); }
+.claim-status { display: inline-flex; align-items: center; border-radius: 20px; padding: 6px 10px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.claim-status-green { background: #e9f8ef; color: #188656; }
+.claim-status-amber { background: #fff3e5; color: #a45b11; }
+.claim-status-blue { background: #eef4ff; color: #365fba; }
+.claim-status-red { background: #fff0ef; color: #a52e2e; }
