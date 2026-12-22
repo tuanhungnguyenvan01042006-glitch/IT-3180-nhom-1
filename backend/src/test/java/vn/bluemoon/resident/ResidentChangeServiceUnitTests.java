@@ -32,7 +32,7 @@ class ResidentChangeServiceUnitTests {
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
 
     private final ResidentChangeService service = new ResidentChangeService(apartments, households, residents,
-            records, changes, mock(ApartmentAccess.class), actors, CLOCK, transactions, codes);
+            records, changes, mock(ApartmentAccess.class), actors, CLOCK, transactions, codes, mock(OccupancyService.class));
     private final Household source = new Household("HH-05", 4L, null);
     private final Resident originalHead = resident(9L, Resident.Relationship.HEAD);
     private final Resident member = resident(10L, Resident.Relationship.CHILD);
@@ -48,7 +48,7 @@ class ResidentChangeServiceUnitTests {
         stubSource();
         var history = captureHistory();
         var command = new ChangeRequests.Head(5L, 10L, Map.of(9L, Resident.Relationship.PARENT),
-                TODAY, "Update head", VERSIONS);
+                TODAY, "Update head", VERSIONS, null);
         var result = service.execute(command, KEY);
 
         assertEquals(10L, source.getHeadResidentId());
@@ -62,7 +62,7 @@ class ResidentChangeServiceUnitTests {
     @Test
     void rejectsHeadChangeWithIncompleteRelationshipMap() {
         stubSource();
-        var command = new ChangeRequests.Head(5L, 10L, Map.of(), TODAY, "Update head", VERSIONS);
+        var command = new ChangeRequests.Head(5L, 10L, Map.of(), TODAY, "Update head", VERSIONS, null);
         assertEquals("INVALID_RELATIONSHIPS", assertThrows(ApartmentException.class,
                 () -> service.execute(command, KEY)).code());
         assertEquals(9L, source.getHeadResidentId());
@@ -108,7 +108,7 @@ class ResidentChangeServiceUnitTests {
     @Test
     void rejectsEffectiveDateBeforeVietnamToday() {
         var command = new ChangeRequests.Head(5L, 10L, Map.of(9L, Resident.Relationship.PARENT),
-                TODAY.minusDays(1), "Update head", VERSIONS);
+                TODAY.minusDays(1), "Update head", VERSIONS, null);
         var error = assertThrows(ApartmentException.class, () -> service.execute(command, KEY));
         assertEquals("effectiveOn", error.fieldErrors().getFirst().field());
         verifyNoInteractions(households, residents);
@@ -127,6 +127,7 @@ class ResidentChangeServiceUnitTests {
 
     private void stubApartment(long id) {
         var apartment = new Apartment("A-" + id, "60" + id, (short) 6, new java.math.BigDecimal("40.00"));
+        ReflectionTestUtils.setField(apartment, "id", id);
         when(apartments.findLockedById(id)).thenReturn(Optional.of(apartment));
     }
 
@@ -142,7 +143,7 @@ class ResidentChangeServiceUnitTests {
     }
 
     private static Resident resident(long id, Resident.Relationship relationship) {
-        var resident = new Resident(5L, "Resident " + id, TODAY.minusYears(20), Resident.Gender.OTHER, null, relationship);
+        var resident = new Resident(5L, "Resident " + id, TODAY.minusYears(20), Resident.Gender.OTHER, String.format("%012d", id), relationship);
         ReflectionTestUtils.setField(resident, "id", id);
         return resident;
     }

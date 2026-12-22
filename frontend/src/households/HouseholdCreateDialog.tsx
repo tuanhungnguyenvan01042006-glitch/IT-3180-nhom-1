@@ -4,7 +4,7 @@ import ActionDialog from '../fees/FeeActionDialog'
 import type { HouseholdDraft, ResidentDraft } from './householdApi'
 
 export default function HouseholdCreateDialog({ busy, apartments, householdDraft, setHouseholdDraft, headDraft, setHeadDraft,
-  fields, formError, today, onClose, onSubmit }: {
+  fields, formError, startMonth, onStartMonthChange, today, onClose, onSubmit }: {
   busy: boolean
   apartments: Apartment[]
   householdDraft: HouseholdDraft
@@ -13,6 +13,8 @@ export default function HouseholdCreateDialog({ busy, apartments, householdDraft
   setHeadDraft: Dispatch<SetStateAction<ResidentDraft>>
   fields: Record<string, string>
   formError: string
+  startMonth: string
+  onStartMonthChange: (month: string) => void
   today: string
   onClose: () => void
   onSubmit: FormEventHandler<HTMLFormElement>
@@ -20,6 +22,7 @@ export default function HouseholdCreateDialog({ busy, apartments, householdDraft
   return <ActionDialog title="Thêm hộ gia đình" busy={busy} onClose={onClose}>
     <form onSubmit={onSubmit} noValidate>
       {formError && <p className="alert" role="alert">{formError}</p>}
+      <div className="field"><label htmlFor="start-month">Tháng chuyển đến</label><input id="start-month" type="month" required value={startMonth} max={today.slice(0, 7)} onChange={event => onStartMonthChange(event.target.value)} /></div>
       <div className="field"><label htmlFor="household-apartment">Căn hộ đang sử dụng</label><select id="household-apartment" value={householdDraft.apartmentId}
         aria-invalid={!!fields.apartmentId} aria-describedby={fields.apartmentId ? 'household-apartment-error' : undefined}
         onChange={event => setHouseholdDraft(draft => ({ ...draft, apartmentId: event.target.value }))}>

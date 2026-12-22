@@ -38,7 +38,7 @@ class AccountController {
     record Login(@NotBlank @Size(max=15) String phoneNumber, @NotBlank @Size(max=72) String password) { @Override public String toString() { return "Login[redacted]"; } }
     record Profile(@NotBlank @Size(max=100) String fullName) {}
     record PasswordChange(@NotBlank @Size(max=72) String currentPassword, @NotBlank @Size(min=8, max=72) String newPassword) { @Override public String toString() { return "PasswordChange[redacted]"; } }
-    record AdminUpdate(@NotBlank String status, List<String> roles) {}
+    record AdminUpdate(@NotBlank String status, List<String> roles, Long householdId) {}
     record Credentials(long id, String username, String hash, String status, long version) {
         @Override public String toString() { return "Credentials[redacted]"; }
     }
@@ -107,17 +107,52 @@ class AccountController {
 
     @GetMapping("/admin/users") List<Map<String,Object>> list() {
         var users = jdbc.query("SELECT id, username, full_name, status FROM users ORDER BY id", (rs,n) -> accountRow(rs));
-        users.forEach(user -> user.put("roles", roles(((Number) user.get("id")).longValue())));
+        users.forEach(user -> {
+            long id = ((Number) user.get("id")).longValue();
+            user.put("roles", roles(id));
+            var links = jdbc.query("SELECT household_id FROM resident_account_households WHERE user_id=?", (rs,n) -> rs.getLong(1), id);
+            user.put("householdId", links.isEmpty() ? null : links.getFirst());
+            user.put("householdCode", links.isEmpty() ? null : jdbc.queryForObject("SELECT code FROM households WHERE id=?", String.class, links.getFirst()));
+        });
         return users;
+    }
+
+    @GetMapping("/admin/resident-households") List<Map<String,Object>> residentHouseholds() {
+        return jdbc.query("SELECT id,code FROM households WHERE status='ACTIVE' ORDER BY code", (rs,n) ->
+                Map.<String,Object>of("id", rs.getLong("id"), "code", rs.getString("code")));
+    }
+    @GetMapping("/admin/resident-households/{id}/members") List<Map<String,Object>> householdMembers(@PathVariable long id) {
+        return jdbc.query("SELECT r.id,r.full_name,r.date_of_birth FROM residents r JOIN households h ON h.id=r.household_id WHERE h.id=? AND h.status='ACTIVE' AND r.status='ACTIVE' ORDER BY r.full_name,r.id", (rs,n) ->
+                Map.<String,Object>of("id", rs.getLong("id"), "fullName", rs.getString("full_name"), "dateOfBirth", rs.getDate("date_of_birth").toLocalDate().toString()), id);
+    }
+    @PostMapping("/admin/users/{id}/deactivate") @Transactional
+    void deactivateUser(@PathVariable long id, Principal principal) {
+        var rows = jdbc.queryForList("SELECT username,status FROM users WHERE id=? FOR UPDATE", id);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản.");
+        var target = rows.getFirst();
+        if (principal.getName().equals(target.get("username"))) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể dừng tài khoản đang đăng nhập.");
+        if ("LOCKED".equals(target.get("status"))) return;
+        jdbc.update("UPDATE users SET status='LOCKED',auth_version=auth_version+1 WHERE id=?", id);
     }
     @PutMapping("/admin/users/{id}") @Transactional
     void updateUser(@PathVariable long id, @Valid @RequestBody AdminUpdate input, Principal principal) {
-        if (!List.of("PENDING", "ACTIVE", "LOCKED").contains(input.status()) || input.roles() == null || input.roles().stream().anyMatch(r -> r == null || !List.of("ADMIN", "MANAGER").contains(r)) || input.roles().stream().distinct().count() != input.roles().size() || (input.status().equals("ACTIVE") && input.roles().isEmpty())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái hoặc vai trò không hợp lệ.");
+        if (!List.of("PENDING", "ACTIVE", "LOCKED").contains(input.status()) || input.roles() == null || input.roles().stream().anyMatch(r -> r == null || !List.of("ADMIN", "MANAGER", "RESIDENT").contains(r)) || input.roles().stream().distinct().count() != input.roles().size() || (input.status().equals("ACTIVE") && input.roles().isEmpty())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái hoặc vai trò không hợp lệ.");
+        boolean resident = input.roles().contains("RESIDENT");
+        if ((resident && (input.roles().size() != 1 || input.householdId() == null)) || (!resident && input.householdId() != null))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản cư dân phải được liên kết với một hộ duy nhất.");
         var targets = jdbc.query("SELECT username FROM users WHERE id = ? FOR UPDATE", (rs,n) -> rs.getString(1), id);
         if (targets.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         if (targets.get(0).equals(principal.getName())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể thay đổi tài khoản của chính mình.");
+        if (resident) {
+            var homes = jdbc.query("SELECT id FROM households WHERE id=? AND status='ACTIVE' FOR UPDATE", (rs,n) -> rs.getLong(1), input.householdId());
+            if (homes.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hộ gia đình không còn hoạt động.");
+            var owners = jdbc.query("SELECT user_id FROM resident_account_households WHERE household_id=? AND user_id<>?", (rs,n) -> rs.getLong(1), input.householdId(), id);
+            if (!owners.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Hộ đã có tài khoản đại diện.");
+        }
         jdbc.update("UPDATE users SET status = ?, auth_version = auth_version + 1 WHERE id = ?", input.status(), id);
         jdbc.update("DELETE FROM user_roles WHERE user_id = ?", id);
+        jdbc.update("DELETE FROM resident_account_households WHERE user_id=?", id);
+        if (resident) jdbc.update("INSERT INTO resident_account_households(user_id,household_id) VALUES (?,?)", id, input.householdId());
         for (String role : input.roles()) jdbc.update("INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = ?", id, role);
     }
     private List<String> roles(long id) { return jdbc.query("SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = ? ORDER BY r.name", (rs,n) -> rs.getString(1), id); }

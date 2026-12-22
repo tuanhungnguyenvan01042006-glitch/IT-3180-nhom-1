@@ -93,7 +93,7 @@
   .households .household-toast { top: 16px; right: 16px; }
 }
 
-.household-footer-actions { display: flex; justify-content: flex-end; margin-top: 24px; }
+.household-footer-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
 .household-workspace { width: min(960px, calc(100vw - 48px)); max-width: none; height: min(88vh, 900px); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #dbe3ed; border-radius: 12px; color: #172033; background: #fff; box-shadow: 0 16px 48px #17365d33; }
 .household-workspace[open] { display: flex; flex-direction: column; }

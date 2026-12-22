@@ -1,263 +1,61 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { request } from '../api'
 import { formatVnd } from '../payments/paymentApi'
-import { dashboardStatisticsApi, type DashboardStatisticsReport, type DashboardTrendPoint } from './dashboardStatisticsApi'
-import type { TimeStatisticsGroupBy } from './timeStatisticsApi'
+import { feeStatisticsApi, type FeeStatisticsItem } from './feeStatisticsApi'
+import { residentStatisticsApi } from './residentStatisticsApi'
 import './dashboard.css'
 
-export type DashboardDestination = 'statistics' | 'time-statistics' | 'resident-statistics'
-
-const today = new Date()
-const localDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-const currentDate = localDate(today)
-const yearStart = `${today.getFullYear()}-01-01`
-const rollingStart = localDate(new Date(today.getFullYear(), today.getMonth() - 11, 1))
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Không thể tải dữ liệu tổng quan.'
+export type DashboardDestination = 'payments' | 'utility' | 'statistics' | 'utility-statistics' | 'households' | 'resident-statistics'
+type Summary = { due: bigint; paid: bigint; remaining: bigint; invoices: number; complete: number; partial: number; unpaid: number }
+const cents = (value: string) => { const [whole, fraction = ''] = value.split('.'); return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0').slice(0, 2)) }
+const amount = (value: bigint) => formatVnd(`${value / 100n}.${String(value % 100n).padStart(2, '0')}`)
+export function summarizeMonthlyFees(fees: FeeStatisticsItem[]): Summary {
+  return fees.reduce((s, fee) => ({ due: s.due + cents(fee.amountDue), paid: s.paid + cents(fee.amountCollected ?? '0'), remaining: s.remaining + cents(fee.amountOutstanding), invoices: s.invoices + (fee.householdObligations ?? 0), complete: s.complete + (fee.householdsPaid ?? 0), partial: s.partial + (fee.householdsPartiallyPaid ?? 0), unpaid: s.unpaid + (fee.householdsUnpaid ?? 0) }), { due: 0n, paid: 0n, remaining: 0n, invoices: 0, complete: 0, partial: 0, unpaid: 0 })
 }
-
-function moneyInMinorUnits(value: string) {
-  const [whole, fraction = ''] = value.split('.')
-  return BigInt(`${whole}${fraction.padEnd(2, '0').slice(0, 2)}`)
-}
-
-function formatBucket(bucket: string, groupBy: TimeStatisticsGroupBy) {
-  if (groupBy === 'YEAR') return bucket.slice(0, 4)
-  if (groupBy === 'MONTH') {
-    const [year, month] = bucket.slice(0, 7).split('-')
-    return `${month}/${year}`
-  }
-  const [year, month, day] = bucket.split('-')
-  return `${day}/${month}/${year}`
-}
-
-function TrendChart({ points, groupBy }: { points: DashboardTrendPoint[]; groupBy: TimeStatisticsGroupBy }) {
-  const maximum = points.reduce((largest, point) => {
-    const due = moneyInMinorUnits(point.amountDue)
-    const collected = moneyInMinorUnits(point.amountCollected)
-    return due > largest ? (due > collected ? due : collected) : collected > largest ? collected : largest
-  }, 0n)
-
-  function height(value: string) {
-    const amount = moneyInMinorUnits(value)
-    if (maximum === 0n) return '0%'
-    return `${Math.max(amount > 0n ? 2 : 0, Number((amount * 100n) / maximum))}%`
-  }
-
-  if (points.length === 0) return <p className="dashboard-state">Không có khoản phải thu hoặc thanh toán trong khoảng đã chọn.</p>
-
-  return <div className="dashboard-trend-scroll">
-    <div className="dashboard-trend" role="img" aria-label="Biểu đồ khoản phải thu và tiền đã thu theo thời gian">
-      {points.map(point => <div className="dashboard-trend-point" key={point.bucket}>
-        <div className="dashboard-trend-bars">
-          <span className="dashboard-trend-bar dashboard-bar-due" style={{ height: height(point.amountDue) }} title={`Phải thu: ${formatVnd(point.amountDue)}`} />
-          <span className="dashboard-trend-bar dashboard-bar-collected" style={{ height: height(point.amountCollected) }} title={`Đã thu: ${formatVnd(point.amountCollected)}`} />
-        </div>
-        <span className="dashboard-axis-label">{formatBucket(point.bucket, groupBy)}</span>
-      </div>)}
-    </div>
-  </div>
-}
-
-function DistributionChart({ title, items, color }: {
-  title: string
-  items: Array<{ category: string; label: string; count: number }>
-  color: 'blue' | 'teal'
-}) {
-  const maximum = Math.max(...items.map(item => item.count), 0)
-  return <section className="form-card dashboard-card dashboard-distribution-card">
-    <div className="list-heading"><div><h2>{title}</h2><p>Thống kê cư dân đang thuộc hộ hoạt động.</p></div></div>
-    {maximum === 0 ? <p className="dashboard-state">Chưa có số liệu dân cư.</p> : <div className="dashboard-distribution">
-      {items.map(item => <div className="dashboard-distribution-row" key={item.category}>
-        <span>{item.label}</span>
-        <span className="dashboard-distribution-track" aria-hidden="true">
-          <span className={`dashboard-distribution-bar dashboard-distribution-${color}`} style={{ width: `${(item.count / maximum) * 100}%` }} />
-        </span>
-        <strong>{item.count.toLocaleString('vi-VN')}</strong>
-      </div>)}
-    </div>}
-  </section>
-}
-
 export default function DashboardPage({ onNavigate }: { onNavigate: (destination: DashboardDestination) => void }) {
-  const [from, setFrom] = useState(rollingStart)
-  const [to, setTo] = useState(currentDate)
-  const [groupBy, setGroupBy] = useState<TimeStatisticsGroupBy>('MONTH')
-  const [applied, setApplied] = useState({ from: rollingStart, to: currentDate, groupBy: 'MONTH' as TimeStatisticsGroupBy })
-  const [report, setReport] = useState<DashboardStatisticsReport | null>(null)
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const month = today.slice(0, 7)
+  const [data, setData] = useState<{ standard: Summary; utility: Summary; households: number; residents: number } | null>(null)
   const [error, setError] = useState('')
-  const [validationError, setValidationError] = useState('')
   const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    dashboardStatisticsApi.report(applied.from, applied.to, applied.groupBy, controller.signal)
-      .then(value => {
-        if (!controller.signal.aborted) {
-          setReport(value)
-          setError('')
-        }
-      })
-      .catch(cause => {
-        if (!controller.signal.aborted) setError(errorMessage(cause))
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [applied])
-
-  function applyFilters(event: FormEvent) {
-    event.preventDefault()
-    setValidationError('')
-    if (!from || !to || from > to) {
-      setValidationError('Ngày bắt đầu phải hợp lệ và không được sau ngày kết thúc.')
-      return
-    }
-    setLoading(true)
-    setError('')
-    setApplied({ from, to, groupBy })
-  }
-
-  function resetFilters() {
-    setFrom(rollingStart)
-    setTo(currentDate)
-    setGroupBy('MONTH')
-    setValidationError('')
-    setError('')
-    setLoading(true)
-    setApplied({ from: rollingStart, to: currentDate, groupBy: 'MONTH' })
-  }
-
-  const paymentStatus = report?.paymentStatus
-  const statuses = [
-    { label: 'Đã thanh toán đủ', count: paymentStatus?.paid ?? 0, style: 'paid' },
-    { label: 'Thanh toán một phần', count: paymentStatus?.partiallyPaid ?? 0, style: 'partial' },
-    { label: 'Chưa thanh toán', count: paymentStatus?.unpaid ?? 0, style: 'unpaid' },
-  ]
-  const statusTotal = paymentStatus?.obligations ?? 0
-  const residents = report?.residents
-
-  return <section className="dashboard-page">
-    <div className="page-heading">
-      <div>
-        <p className="eyebrow">TỔNG QUAN QUẢN TRỊ</p>
-        <h1>Dashboard</h1>
-        <p>Nắm nhanh quy mô cư dân và tình hình thu các khoản bắt buộc.</p>
-      </div>
-    </div>
-
-    {error && <p className="form-error" role="alert">{error}</p>}
-    {validationError && <p className="form-error" role="alert">{validationError}</p>}
-
-    <form className="form-card dashboard-filters" onSubmit={applyFilters}>
-      <div className="dashboard-filter-grid">
-        <div className="field">
-          <label htmlFor="dashboard-from">Từ ngày</label>
-          <input id="dashboard-from" type="date" value={from} onChange={event => setFrom(event.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="dashboard-to">Đến ngày</label>
-          <input id="dashboard-to" type="date" value={to} onChange={event => setTo(event.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="dashboard-group-by">Nhóm xu hướng</label>
-          <select id="dashboard-group-by" value={groupBy} onChange={event => setGroupBy(event.target.value as TimeStatisticsGroupBy)}>
-            <option value="DAY">Theo ngày</option>
-            <option value="MONTH">Theo tháng</option>
-            <option value="YEAR">Theo năm</option>
-          </select>
-        </div>
-      </div>
-      <div className="dashboard-filter-actions">
-        <button className="secondary-button" type="button" onClick={resetFilters}>12 tháng gần nhất</button>
-        <button className="secondary-button" type="button" onClick={() => {
-          setFrom(yearStart)
-          setTo(currentDate)
-          setGroupBy('MONTH')
-          setValidationError('')
-          setError('')
-          setLoading(true)
-          setApplied({ from: yearStart, to: currentDate, groupBy: 'MONTH' })
-        }}>Năm nay</button>
-        <button className="primary-button" type="submit">Áp dụng</button>
-      </div>
-    </form>
-
-    {loading && !report && <p className="dashboard-state" role="status">Đang tải dữ liệu tổng quan...</p>}
-    {!report && !loading && error && <p className="dashboard-state">Không có dữ liệu để hiển thị do không tải được báo cáo.</p>}
-
-    {report && residents && <>
-      <div className="dashboard-metrics" aria-label="Chỉ số tổng quan">
-        <article className="dashboard-metric">
-          <span>Hộ gia đình đang hoạt động</span>
-          <strong>{report.residents.totals.households.toLocaleString('vi-VN')}</strong>
-          <small>Tính đến {report.residents.asOfDate}</small>
-        </article>
-        <article className="dashboard-metric">
-          <span>Cư dân hiện tại</span>
-          <strong>{report.residents.totals.residents.toLocaleString('vi-VN')}</strong>
-          <small>Tính đến {report.residents.asOfDate}</small>
-        </article>
-        <article className="dashboard-metric">
-          <span>Tổng phải thu bắt buộc</span>
-          <strong>{formatVnd(report.financial.amountDue)}</strong>
-          <small>Tất cả khoản bắt buộc đã phát hành</small>
-        </article>
-        <article className="dashboard-metric dashboard-metric-collected">
-          <span>Đã thu hợp lệ</span>
-          <strong>{formatVnd(report.financial.amountCollected)}</strong>
-          <small>Loại trừ giao dịch đã hủy</small>
-        </article>
-        <article className="dashboard-metric dashboard-metric-outstanding">
-          <span>Còn thiếu</span>
-          <strong>{formatVnd(report.financial.amountOutstanding)}</strong>
-          <small>Không gồm khoản tự nguyện</small>
-        </article>
-      </div>
-
-      <div className="dashboard-chart-grid">
-        <section className="form-card dashboard-card dashboard-payment-card">
-          <div className="list-heading">
-            <div><h2>Tình hình thanh toán</h2><p>{statusTotal.toLocaleString('vi-VN')} lượt nghĩa vụ bắt buộc theo khoản thu.</p></div>
-            <button className="dashboard-link" type="button" onClick={() => onNavigate('statistics')}>Chi tiết khoản thu <span aria-hidden="true">→</span></button>
-          </div>
-          {statusTotal === 0 ? <p className="dashboard-state">Chưa có nghĩa vụ bắt buộc đã phát hành.</p> : <div className="dashboard-status-chart" role="list" aria-label="Trạng thái thanh toán theo nghĩa vụ">
-            {statuses.map(status => <div className="dashboard-status-row" key={status.style} role="listitem">
-              <span>{status.label}</span>
-              <span className="dashboard-status-track" aria-hidden="true">
-                <span className={`dashboard-status-bar dashboard-status-${status.style}`} style={{ width: `${(status.count / statusTotal) * 100}%` }} />
-              </span>
-              <strong>{status.count.toLocaleString('vi-VN')}</strong>
-            </div>)}
-          </div>}
-        </section>
-
-        <section className="form-card dashboard-card dashboard-trend-card">
-          <div className="list-heading">
-            <div><h2>Xu hướng thu phí</h2><p>Kỳ phát sinh nghĩa vụ và ngày ghi nhận thanh toán.</p></div>
-            <button className="dashboard-link" type="button" onClick={() => onNavigate('time-statistics')}>Thống kê thời gian <span aria-hidden="true">→</span></button>
-          </div>
-          <div className="dashboard-legend"><span><i className="dashboard-legend-due" />Phải thu</span><span><i className="dashboard-legend-collected" />Đã thu</span></div>
-          {loading ? <p className="dashboard-state" role="status">Đang cập nhật xu hướng...</p> : <TrendChart points={report.collectionTrend} groupBy={report.groupBy} />}
-          <p className="dashboard-chart-note">Bộ lọc áp dụng cho biểu đồ xu hướng và biến động dân cư; tổng tài chính là số hiện tại của toàn bộ khoản bắt buộc đã phát hành.</p>
-        </section>
-
-        <DistributionChart title="Cơ cấu giới tính" items={residents.genderDistribution} color="blue" />
-        <DistributionChart title="Cơ cấu độ tuổi" items={residents.ageDistribution} color="teal" />
-      </div>
-
-      <section className="form-card dashboard-residence-card">
-        <div className="list-heading">
-          <div><h2>Tình hình cư trú hiện tại</h2><p>Chỉ số tổng hợp, không hiển thị thông tin định danh cá nhân.</p></div>
-          <button className="dashboard-link" type="button" onClick={() => onNavigate('resident-statistics')}>Thống kê dân cư <span aria-hidden="true">→</span></button>
-        </div>
-        <div className="dashboard-residence-metrics">
-          <article><span>Nhân khẩu tạm trú</span><strong>{residents.residence.temporaryStay.toLocaleString('vi-VN')}</strong></article>
-          <article><span>Nhân khẩu tạm vắng</span><strong>{residents.residence.temporaryAbsence.toLocaleString('vi-VN')}</strong></article>
-          <article><span>Biến động trong khoảng lọc</span><strong>{residents.totalChanges.toLocaleString('vi-VN')}</strong></article>
-        </div>
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true); setError('')
+    try {
+      const [report, types, residents] = await Promise.all([
+        feeStatisticsApi.report({ mandatory: 'true', feeTypeId: '', collectionPeriodId: '' }, signal),
+        request<Array<{ id: number; code: string }>>('/api/fees/types', 'GET', undefined, signal),
+        residentStatisticsApi.report(`${month}-01`, today, signal),
+      ])
+      const utilityCodes = new Set(['ELECTRICITY_V2', 'WATER_V2', 'INTERNET_V2', 'PARKING_V2'])
+      const utilityIds = new Set(types.filter(t => utilityCodes.has(t.code)).map(t => String(t.id)))
+      const fees = report.items.filter(f => f.periodMonth?.slice(0, 7) === month)
+      if (!signal?.aborted) setData({ standard: summarizeMonthlyFees(fees.filter(f => !utilityIds.has(f.feeTypeId))), utility: summarizeMonthlyFees(fees.filter(f => utilityIds.has(f.feeTypeId))), households: residents.totals.households, residents: residents.totals.residents })
+    } catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : 'Không tải được tổng quan.') }
+    finally { if (!signal?.aborted) setLoading(false) }
+  }, [month, today])
+  useEffect(() => { const c = new AbortController(); void load(c.signal); return () => c.abort() }, [load])
+  const total = data ? { due: data.standard.due + data.utility.due, paid: data.standard.paid + data.utility.paid, remaining: data.standard.remaining + data.utility.remaining } : null
+  return <section className="management-dashboard" aria-labelledby="dashboard-title">
+    <header className="management-dashboard-heading"><div><p className="eyebrow">BAN QUẢN LÝ</p><h1 id="dashboard-title">Tổng quan</h1><p>Tình hình thu phí tháng {month.slice(5)}/{month.slice(0, 4)}</p></div><span className="dashboard-period-label">Tháng {month.slice(5)}/{month.slice(0, 4)}</span></header>
+    {error && <div className="form-error" role="alert">{error} <button type="button" className="secondary-button" onClick={() => void load()}>Thử lại</button></div>}
+    {loading && <p role="status">Đang cập nhật tổng quan…</p>}
+    {data && total && !error && <>
+      <section className="management-money" aria-label="Thu phí nội bộ và tiện ích trong tháng">
+        <article><span>Phải thu tháng này</span><strong>{amount(total.due)}</strong><small>Phí nội bộ và tiện ích đã phát hành</small></article>
+        <article className="is-collected"><span>Đã thu cho kỳ tháng này</span><strong>{amount(total.paid)}</strong><small>Thanh toán đã ghi nhận, trừ giao dịch hủy</small></article>
+        <article className="is-outstanding"><span>Còn phải thu</span><strong>{amount(total.remaining)}</strong><small>Của các hóa đơn thuộc tháng này</small></article>
       </section>
+      <div className="management-fee-grid">{([['standard', 'Phí nội bộ', 'payments', 'statistics'], ['utility', 'Phí tiện ích', 'utility', 'utility-statistics']] as const).map(([key, label, debt, stats]) => {
+        const s = data[key]; const rate = s.due > 0n ? Number(s.paid * 1000n / s.due) / 10 : 0
+        return <section key={key} className="form-card management-fee-card"><header><h2>{label}</h2><span>{s.invoices} hóa đơn</span></header><dl className="management-fee-money"><div><dt>Phải thu</dt><dd>{amount(s.due)}</dd></div><div><dt>Đã thu</dt><dd>{amount(s.paid)}</dd></div><div><dt>Còn thiếu</dt><dd>{amount(s.remaining)}</dd></div></dl>
+          <div className="management-progress-label"><span>Đã thu {rate.toLocaleString('vi-VN')}%</span></div><div className="management-progress" role="progressbar" aria-label={`Tỷ lệ thu ${label}`} aria-valuenow={rate} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${Math.min(100, rate)}%` }} /></div>
+          <ul className="management-status-list"><li><span className="status-dot paid"/>Đã đóng đủ<strong>{s.complete}</strong></li><li><span className="status-dot partial"/>Đóng một phần<strong>{s.partial}</strong></li><li><span className="status-dot unpaid"/>Chưa đóng<strong>{s.unpaid}</strong></li></ul>
+          {!s.invoices && <p className="management-empty">Chưa có hóa đơn đã phát hành trong tháng.</p>}
+          <footer><button type="button" onClick={() => onNavigate(debt)}>Công nợ và thu phí →</button><button type="button" onClick={() => onNavigate(stats)}>Thống kê →</button></footer>
+        </section>
+      })}</div>
+      <section className="form-card management-population" aria-label="Quy mô dân cư"><div><span>Hộ đang hoạt động</span><strong>{data.households.toLocaleString('vi-VN')}</strong></div><div><span>Cư dân hiện tại</span><strong>{data.residents.toLocaleString('vi-VN')}</strong></div><button type="button" className="secondary-button" onClick={() => onNavigate('households')}>Quản lý hộ gia đình →</button><button type="button" className="secondary-button" onClick={() => onNavigate('resident-statistics')}>Thống kê dân cư →</button></section>
+      <p className="management-note">Số liệu theo kỳ thu tháng {month.slice(5)}/{month.slice(0, 4)}, cập nhật đến hiện tại. Xem Công nợ để xử lý thêm các hóa đơn trễ hạn từ tháng trước.</p>
     </>}
   </section>
 }

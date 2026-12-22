@@ -1,9 +1,43 @@
 # Quyết định dự án
 
+## Hợp nhất hai chuỗi migration
+
+- Chuỗi V20–V28 của v2.1 đã được dùng trên cơ sở dữ liệu local; giữ nguyên tên và checksum các migration này. Migration account_login_attempts từ main được đánh số V29.
+- Kiểm tra nâng cấp từ V28 lên V29 và database mới. Database từng chạy V20__account_login_attempts của main cũ thuộc một lịch sử Flyway khác; cần kế hoạch chuyển đổi riêng trước khi dùng bản hợp nhất, không tự sửa flyway_schema_history hoặc bật repair trên database đó. Không thay đổi database đang chạy local trong thao tác merge.
+
+
 ## Bảo vệ đăng nhập và cấu hình HTTPS — 2026-12-17
 
 - Tối đa năm lần thử mỗi cửa sổ 15 phút. Tài khoản đã đăng ký dùng bộ đếm trên hàng `users` trong MySQL với khóa hàng, dùng chung giữa các backend trỏ tới cùng DB. Chỉ số chưa đăng ký dùng tối đa 10.000 mục RAM mỗi tiến trình và giải phóng mục hết hạn. Đăng nhập thành công đặt lại cửa sổ tài khoản, hết lượt trả HTTP 429 và giữ trạng thái do Admin quản lý. Chính sách ingress và hành vi nhiều replica chưa được xác minh ở staging.
 - Môi trường HTTPS bật `apartments,production`. Profile production dùng cookie Secure, tắt Swagger/OpenAPI và chặn bootstrap demo. Cấu hình phiên chỉ nhận cookie.
+
+## Thay tài khoản đại diện đã dừng
+
+- Cho phép cấp tài khoản cư dân thay thế khi tài khoản đại diện cũ đã LOCKED. Chuyển liên kết đại diện hiện tại trong cùng transaction; giữ tài khoản cũ bị khóa và vai trò. Tạo thất bại khôi phục liên kết cũ. Tên đăng nhập và điện thoại vẫn phải duy nhất.
+
+## Admin cấp tài khoản
+
+- Thay đăng ký công khai/chờ duyệt bằng Admin tạo tài khoản ACTIVE với duy nhất MANAGER hoặc RESIDENT; không cấp ADMIN qua biểu mẫu này.
+- Cư dân phải gắn một hộ đang hoạt động, tuân thủ ràng buộc một tài khoản đại diện/hộ hiện có. Khóa hộ và tạo người dùng, cấp vai trò, gắn hộ trong cùng transaction; tên đăng nhập/điện thoại được kiểm tra trùng ở database.
+- Tách hai danh sách tài khoản theo tính chất sử dụng; giữ quyền chỉ Admin quản lý tài khoản. Tài khoản cũ không tự thay trạng thái hoặc liên kết.
+
+
+## Đăng ký phương tiện qua xét duyệt
+
+- Yêu cầu gắn với hộ từ tài khoản cư dân; thông tin hộ không nhận từ client. Tháng bắt đầu tối thiểu tháng kế tiếp lúc gửi. Admin duyệt khi tháng đăng ký chưa qua; yêu cầu chờ không giữ chỗ và chưa phát sinh phí. Khi duyệt, khóa dữ liệu nhà xe để kiểm tra sức chứa và tạo phương tiện một lần.
+
+## CCCD của chủ hộ mới
+
+- Khi đổi chủ hộ, thành viên được chọn phải có CCCD. Nếu chưa khai báo, nhận CCCD trong cùng lệnh đổi chủ hộ; không thay CCCD đã có qua nghiệp vụ này. DTO nhân khẩu chỉ trả cờ đã khai báo để biểu mẫu xác định trường bắt buộc.
+
+## Tháng cư trú căn hộ
+
+- Một lượt cư trú bao gồm tháng chuyển đến và kết thúc trước tháng chuyển đi; các lượt cùng căn không được chồng lấn. Phí bắt buộc mới tham chiếu lượt cư trú của tháng thu và giữ snapshot khi phát hành.
+
+## Trạng thái căn hộ theo hộ gia đình
+
+- Căn hộ có hộ gia đình hoạt động được tính là đang được sử dụng; không có hộ hoạt động được tính là còn trống, trừ khi căn ở trạng thái bảo trì. Chỉ chuyển căn trống sang bảo trì và có thể mở lại thành căn trống.
+- Số căn, tầng và diện tích được cập nhật khi căn còn trống; kiểm tra trạng thái và phiên bản trong transaction. Trạng thái `INACTIVE` trước đây được chuyển thành bảo trì.
 
 ## Thống kê tài chính hợp nhất — 2026-12-12
 

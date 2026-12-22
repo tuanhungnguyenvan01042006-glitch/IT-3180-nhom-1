@@ -188,7 +188,7 @@ class HouseholdApiTests {
         assertEquals(404, send(port, "POST", "/api/households", unknownApartmentRequest, "write").statusCode());
 
         Apartment inactiveApartment = apartment();
-        inactiveApartment.deactivate();
+        inactiveApartment.setMaintenance(true);
         apartments.saveAndFlush(inactiveApartment);
         String inactiveApartmentRequest = officialHouseholdRequest(inactiveApartment.getId().toString(),
                 String.format("%012d", (Long.parseLong(identityNumber) + 3) % 1_000_000_000_000L));

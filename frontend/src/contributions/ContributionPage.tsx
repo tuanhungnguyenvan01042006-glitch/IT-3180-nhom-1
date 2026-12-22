@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import WorkspaceDialog from '../components/WorkspaceDialog'
+import { ExistingStatisticsPage } from '../statistics/UnifiedStatisticsPage'
+import '../payments/payments.css'
 import ActionDialog from '../fees/FeeActionDialog'
 import { formatVnd, validPaymentAmount, type PaymentHistoryOptions, type PaymentHistoryPage } from '../payments/paymentApi'
 import { contributionApi, type ContributionOptions } from './contributionApi'
@@ -13,8 +15,9 @@ function ContributionIcon({ name }: { name: 'plus' | 'calendar' | 'history' | 'r
 const dateLabel = (date: string) => date.split('-').reverse().join('/')
 const message = (cause: unknown) => cause instanceof Error ? cause.message : 'Không thể tải dữ liệu đóng góp.'
 
-export default function ContributionPage() {
-  const [popup, setPopup] = useState<'create' | 'record' | 'history' | null>(null)
+export default function ContributionPage({ initialView = 'current' }: { initialView?: 'current' | 'statistics' } = {}) {
+  const [view, setView] = useState<'current' | 'history' | 'statistics'>(initialView)
+  const [popup, setPopup] = useState<'create' | 'record' | null>(null)
   const [name, setName] = useState('')
   const [endsOn, setEndsOn] = useState('')
   const [description, setDescription] = useState('')
@@ -69,13 +72,13 @@ export default function ContributionPage() {
   useEffect(() => { const c = new AbortController(); void Promise.resolve().then(() => loadOptions(c.signal)); return () => c.abort() }, [loadOptions])
   useEffect(() => { const c = new AbortController(); void Promise.resolve().then(() => loadHistory(c.signal)); return () => c.abort() }, [loadHistory])
   useEffect(() => {
-    if (popup !== 'history') return
+    if (view !== 'history') return
     const c = new AbortController()
     contributionApi.historyOptions(c.signal)
       .then(result => { if (!c.signal.aborted) { setHistoryOptions(result); setHistoryOptionsError('') } })
       .catch(cause => { if (!c.signal.aborted) setHistoryOptionsError(message(cause)) })
     return () => c.abort()
-  }, [popup, options])
+  }, [view, options])
   useEffect(() => { const timer = window.setInterval(() => { void loadOptions(); void loadHistory() }, 60000); return () => window.clearInterval(timer) }, [loadOptions, loadHistory])
   async function refresh() { await Promise.all([loadOptions(), loadHistory()]) }
   async function record(event: FormEvent) {
@@ -117,22 +120,24 @@ export default function ContributionPage() {
   const minEnd = tomorrow.toISOString().slice(0, 10)
   const selectedCampaign = options.campaigns.find(c => c.id === feeId)
 
-  return <section className="contributions-page" aria-labelledby="contributions-title">
+  return <section className="contributions-page payments-page payments-internal" aria-labelledby="contributions-title">
     <div className="payment-heading"><div><p className="eyebrow">QUẢN LÝ KHOẢN THU</p><h1 id="contributions-title">Đóng góp tự nguyện</h1><p>Tiếp nhận đóng góp của các hộ và theo dõi từng đợt vận động.</p></div>
-      <button type="button" className="primary-button contribution-create-button" onClick={() => { setCreateError(''); setPopup('create') }}><ContributionIcon name="plus" />Tạo đợt đóng góp</button>
+      {view === 'current' && <button type="button" className="primary-button contribution-create-button" onClick={() => { setCreateError(''); setPopup('create') }}><ContributionIcon name="plus" />Tạo đợt đóng góp</button>}
     </div>
+    <nav className="payment-subpages" aria-label="Các trang con của đóng góp tự nguyện">{([ ['current', 'Đợt đóng góp'], ['history', 'Lịch sử giao dịch'], ['statistics', 'Thống kê'] ] as const).map(([key, label]) => <button key={key} type="button" className="payment-subpage-link" aria-current={view === key ? 'page' : undefined} disabled={busy || creating} onClick={() => setView(key)}>{label}</button>)}</nav>
     {notice && <p className="form-notice" role="status">{notice}</p>}
-    <section className="form-card contribution-campaigns" aria-labelledby="campaigns-title" aria-busy={loading}>
+    <div hidden={view !== 'current'}><section className="form-card contribution-campaigns" aria-labelledby="campaigns-title" aria-busy={loading}>
       <div className="contribution-record-heading"><div><h2 id="campaigns-title">Đợt đóng góp đang diễn ra</h2><p>Theo dõi số tiền đã nhận và ghi nhận đóng góp cho từng đợt.</p></div>
-        <div className="contribution-list-actions"><button type="button" className="secondary-button contribution-history-button" onClick={() => setPopup('history')}><ContributionIcon name="history" />Lịch sử đóng góp</button>
+        <div className="contribution-list-actions"><button type="button" className="secondary-button contribution-history-button" onClick={() => setView('history')}><ContributionIcon name="history" />Lịch sử đóng góp</button>
           <button type="button" className="secondary-button contribution-refresh" aria-label="Làm mới dữ liệu" title="Làm mới dữ liệu" disabled={loading || historyLoading || busy || creating} onClick={() => void refresh()}><ContributionIcon name="refresh" /></button></div></div>
       {optionsError ? <p className="form-error" role="alert">{optionsError}</p> : loading ? <p role="status">Đang cập nhật các đợt đóng góp…</p> : !options.campaigns.length ? <p className="contribution-empty">Chưa có đợt đang diễn ra. Tạo đợt đóng góp mới để bắt đầu tiếp nhận.</p> :
           <ul className="campaign-list">{options.campaigns.map(c => <li key={c.id}>
             <div><h3>{c.name}</h3><p>Đến hết {dateLabel(c.endsOn)}</p></div>
             <div className="campaign-collected"><span>Tổng đã nhận</span><strong>{formatVnd(c.amountCollected)}</strong></div>
-            <div className="fee-actions"><button type="button" className="secondary-button" onClick={() => { setFeeFilter(c.id); setHouseholdFilter(''); setPage(0); setPopup('history') }}>Xem lịch sử</button><button type="button" className="primary-button" onClick={() => openRecord(c.id)}>Ghi nhận đóng góp mới</button></div>
+            <div className="fee-actions"><button type="button" className="secondary-button" onClick={() => { setFeeFilter(c.id); setHouseholdFilter(''); setPage(0); setView('history') }}>Xem lịch sử</button><button type="button" className="primary-button" onClick={() => openRecord(c.id)}>Ghi nhận đóng góp mới</button></div>
           </li>)}</ul>}
-    </section>
+    </section></div>
+    {view === 'statistics' && <ExistingStatisticsPage embedded />}
     {popup === 'record' && <ActionDialog title="Ghi nhận đóng góp" busy={busy} onClose={() => setPopup(null)}>
       {selectedCampaign ? <div className="contribution-selected"><strong>{selectedCampaign.name}</strong><span>Hạn nhận đóng góp <strong>{dateLabel(selectedCampaign.endsOn)}</strong></span><span>Đã nhận <strong>{formatVnd(selectedCampaign.amountCollected)}</strong></span></div> : <p className="form-error" role="alert">Đợt này không còn nhận đóng góp. Vui lòng chọn một đợt đang diễn ra.</p>}
       <form className="form-stack" onSubmit={record}>
@@ -156,7 +161,7 @@ export default function ContributionPage() {
         <div className="fee-dialog-actions"><button type="button" className="secondary-button" disabled={creating} onClick={() => setPopup(null)}>Hủy</button><button className="primary-button" disabled={creating}>{creating ? 'Đang tạo…' : 'Tạo và phát hành'}</button></div>
       </form>
     </ActionDialog>}
-    {popup === 'history' && <WorkspaceDialog title="Lịch sử đóng góp" busy={false} onClose={() => setPopup(null)}>
+    {view === 'history' && <WorkspaceDialog inline title="Lịch sử giao dịch đóng góp" busy={false} onClose={() => setPopup(null)}>
       <section className="form-card campaign-section" aria-labelledby="contribution-history-title" aria-busy={historyLoading}>
         <p id="contribution-history-title">Tra cứu đóng góp của các hộ trong những đợt đang diễn ra.</p>
         <div className="contribution-history-filters">

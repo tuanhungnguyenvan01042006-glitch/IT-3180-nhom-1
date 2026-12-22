@@ -57,6 +57,7 @@ public class PaymentHistoryService {
 
         List<Object> parameters = new ArrayList<>();
         StringBuilder where = new StringBuilder(" WHERE 1 = 1" + sourceCondition(query.getFirst("source"), parameters));
+        where.append(FeeCategory.condition(query.getFirst("feeCategory")));
         if (householdId != null) {
             where.append(" AND h.id = ?");
             parameters.add(householdId);
@@ -109,8 +110,11 @@ public class PaymentHistoryService {
     }
 
     public PaymentHistoryOptions options(String source) {
+        return options(source,null);
+    }
+    public PaymentHistoryOptions options(String source,String feeCategory) {
         List<Object> parameters = new ArrayList<>();
-        String sourceWhere = " WHERE 1=1" + sourceCondition(source, parameters);
+        String sourceWhere = " WHERE 1=1" + sourceCondition(source, parameters) + FeeCategory.condition(feeCategory);
         List<PaymentHistoryOptions.HouseholdOption> households = jdbc.query(
                 """
                         SELECT DISTINCT h.id, h.code, r.full_name, a.apartment_number
@@ -120,6 +124,7 @@ public class PaymentHistoryService {
                         JOIN apartments a ON a.id = h.apartment_id
                         LEFT JOIN residents r ON r.id = h.head_resident_id
                         JOIN fees f ON f.id = COALESCE(hf.fee_id,p.voluntary_fee_id)
+                        JOIN fee_types ft ON ft.id=f.fee_type_id
                         JOIN collection_periods cp ON cp.id=f.collection_period_id
                         """ + sourceWhere + " ORDER BY h.code",
                 (rs, row) -> new PaymentHistoryOptions.HouseholdOption(
@@ -130,6 +135,7 @@ public class PaymentHistoryService {
                         FROM payments p
                         LEFT JOIN household_fees hf ON hf.id = p.household_fee_id
                         JOIN fees f ON f.id = COALESCE(hf.fee_id, p.voluntary_fee_id)
+                        JOIN fee_types ft ON ft.id=f.fee_type_id
                         JOIN collection_periods cp ON cp.id = f.collection_period_id
                         """ + sourceWhere + " ORDER BY cp.period_month DESC, f.name ASC",
                 (rs, row) -> new PaymentHistoryOptions.FeeOption(

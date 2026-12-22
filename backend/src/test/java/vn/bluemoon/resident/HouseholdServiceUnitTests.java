@@ -19,7 +19,7 @@ class HouseholdServiceUnitTests {
     private final ApartmentRepository apartments = mock(ApartmentRepository.class);
     private final ResidentRepository residents = mock(ResidentRepository.class);
     private final HouseholdService service = new HouseholdService(households, apartments, residents,
-            mock(ApartmentAccess.class), mock(HouseholdCodeGenerator.class));
+            mock(ApartmentAccess.class), mock(HouseholdCodeGenerator.class), mock(OccupancyService.class));
 
     @Test
     void activatesDraftAndAssignsItsActiveResidentAsHead() {

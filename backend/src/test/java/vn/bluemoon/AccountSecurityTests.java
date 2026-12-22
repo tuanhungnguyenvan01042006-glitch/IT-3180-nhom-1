@@ -49,6 +49,54 @@ class AccountSecurityTests {
     }
     String phone(String name) { return String.format("%010d", Integer.toUnsignedLong(name.hashCode())); }
     String login(String name, String password) { return "{\"phoneNumber\":\"" + (name.equals("' OR 1=1 --") ? name : phone(name)) + "\",\"password\":\"" + password + "\"}"; }
+    long household(String code) {
+        jdbc.update("INSERT INTO apartments(code,floor,area,status,created_at,updated_at) VALUES (?,6,50,'ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)", code);
+        long apartment = jdbc.queryForObject("SELECT id FROM apartments WHERE code=?", Long.class, code);
+        jdbc.update("INSERT INTO households(code,apartment_id,status,created_at,updated_at) VALUES (?,?,'DRAFT',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)", code, apartment);
+        long home = jdbc.queryForObject("SELECT id FROM households WHERE code=?", Long.class, code);
+        jdbc.update("INSERT INTO residents(household_id,full_name,date_of_birth,gender,relationship,status,created_at,updated_at) VALUES (?,'Test','1990-01-01','UNSPECIFIED','HEAD','ACTIVE',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)", home);
+        long head = jdbc.queryForObject("SELECT id FROM residents WHERE household_id=?", Long.class, home);
+        jdbc.update("UPDATE households SET head_resident_id=?,status='ACTIVE',started_on='2025-01-01' WHERE id=?", head, home);
+        return home;
+    }
+    long insertKey(String sql, Object... args) {
+        var key = new org.springframework.jdbc.support.GeneratedKeyHolder();
+        jdbc.update(connection -> {
+            var statement = connection.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS);
+            for (int i = 0; i < args.length; i++) statement.setObject(i + 1, args[i]);
+            return statement;
+        }, key);
+        return key.getKey().longValue();
+    }
+    @Test void residentPortalIsScopedAndCannotManageOtherHouseholds() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String admin = "admin" + suffix, resident = "resident" + suffix, other = "other" + suffix;
+        long adminId = create(admin, "ACTIVE", "ADMIN");
+        long residentId = create(resident, "PENDING", null), otherId = create(other, "PENDING", null);
+        long home = household("A" + suffix), second = household("B" + suffix);
+        long period = insertKey("INSERT INTO collection_periods(period_month) VALUES ('2026-01-01')");
+        long type = jdbc.queryForObject("SELECT id FROM fee_types WHERE code='SERVICE'", Long.class);
+        long fee = insertKey("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,published) VALUES (?,?,?,'2026-01-20',TRUE)", type, period, "Fee" + suffix);
+        long obligation = insertKey("INSERT INTO household_fees(fee_id,household_id,area_snapshot,unit_price_snapshot,amount) VALUES (?,?,0,0,100000)", fee, home);
+        jdbc.update("INSERT INTO household_fees(fee_id,household_id,area_snapshot,unit_price_snapshot,amount) VALUES (?,?,0,0,999999)", fee, second);
+        jdbc.update("INSERT INTO payments(household_fee_id,amount,original_amount,recorded_at,recorded_by,idempotency_key,request_hash) VALUES (?,25000,25000,CURRENT_TIMESTAMP,?,?,?)", obligation, adminId, UUID.randomUUID().toString(), "a".repeat(64));
+        var administrator = client(); var viewer = client();
+        assertEquals(200, change(administrator, "/api/auth/login", "POST", login(admin, "password123")).statusCode());
+        String assignment = "{\"status\":\"ACTIVE\",\"roles\":[\"RESIDENT\"],\"householdId\":" + home + "}";
+        assertEquals(200, change(administrator, "/api/admin/users/" + residentId, "PUT", assignment).statusCode());
+        assertEquals(409, change(administrator, "/api/admin/users/" + otherId, "PUT", assignment).statusCode());
+        assertEquals(400, change(administrator, "/api/admin/users/" + otherId, "PUT", "{\"status\":\"ACTIVE\",\"roles\":[\"RESIDENT\"]}").statusCode());
+        assertEquals(200, change(viewer, "/api/auth/login", "POST", login(resident, "password123")).statusCode());
+        var billing = get(viewer, "/api/resident-portal/billing?householdId=" + second);
+        assertEquals(200, billing.statusCode());
+        assertTrue(billing.body().contains("A" + suffix));
+        assertFalse(billing.body().contains("B" + suffix));
+        assertTrue(billing.body().contains("75000"));
+        assertFalse(billing.body().contains("999999"));
+        for (String endpoint : new String[]{"/api/households", "/api/admin/users", "/api/fees", "/api/payments", "/api/utilities"})
+            assertEquals(403, get(viewer, endpoint).statusCode(), endpoint);
+        assertEquals(403, change(viewer, "/api/resident-portal/billing", "POST", "{}").statusCode());
+    }
     @Test void passwordRejectionsExplainTheProblemWithoutChangingCredentials() throws Exception {
         String name = "pw" + UUID.randomUUID().toString().replace("-", "");
         long id = create(name, "ACTIVE", "MANAGER");

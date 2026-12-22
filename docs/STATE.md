@@ -1,5 +1,14 @@
 # Trạng thái dự án
 
+## Hợp nhất v2.1 vào main local
+
+- Hợp nhất các commit v2.1 đến f69ae7b với main 368d758, giữ bảo vệ đăng nhập/refactor từ 6d81287 và nghiệp vụ V2. Đã xử lý 10 file xung đột cùng các điểm không tương thích tự merge không phát hiện.
+- Giữ component hộ/thanh toán đã tách, bổ sung tháng cư trú vào component/model; giữ xuất công nợ Excel và phân nhóm phí trong giao diện thống kê V2.
+- V20 nhà xe giữ nguyên; migration giới hạn đăng nhập chuyển thành V29. Kiểm tra nâng cấp V28 → V29 và database mới đạt trên MySQL riêng. Database từng dùng V20 login của main cũ cần chuyển đổi riêng theo DECISIONS.md.
+- Frontend production build, 42 test và lint đạt (6 cảnh báo có sẵn). Backend đóng gói JAR thành công; 45 test đạt trong 11 lớp kiểm tra, 1 test trình duyệt bỏ qua do thiếu APARTMENTS_UI_DIST. Một fixture unit test thiếu ID đã sửa và chạy lại đạt. Chưa kiểm tra trực quan giao diện và chưa chạy toàn bộ backend suite.
+- Chỉ merge local, không push main; không thay đổi database hoặc dịch vụ local đang chạy từ worktree v2.1. Thư mục outputs/ chưa theo dõi được giữ ngoài commit.
+
+
 ## Final Review limiter đăng nhập — 2026-12-17
 
 - AUTH-04 xác nhận map đầy làm đăng nhập đúng nhận 429. V20 lưu giới hạn của tài khoản trên hàng `users` trong MySQL. Map giới hạn 10.000 số chưa đăng ký giải phóng mục hết hạn khi được truy cập. [Báo cáo sửa lỗi](BUG_FIX_REPORT.md)
@@ -28,6 +37,104 @@
 ## Unit Testing v1.0 — 2026-12-16
 
 - S06-T05 đã chạy trên nhánh feature/codex-current. Backend đạt 68/68, frontend đạt 12/12. Kiểm tra kiểu TypeScript đạt. Integration đã hoàn thành theo [báo cáo Integration Testing](INTEGRATION_TEST_REPORT.md). [Báo cáo Unit Testing](UNIT_TEST_REPORT.md)
+
+## Thay tài khoản đại diện đã dừng
+
+- Cho phép cấp tài khoản cư dân thay thế khi tài khoản đại diện cũ đã LOCKED. Chuyển liên kết đại diện hiện tại trong cùng transaction; giữ tài khoản cũ bị khóa và vai trò. Tạo thất bại khôi phục liên kết cũ. Tên đăng nhập và điện thoại vẫn phải duy nhất.
+
+## Cấp tài khoản theo thành viên trong hộ
+
+- Biểu mẫu cư dân phụ thuộc theo thứ tự mã hộ → thành viên. Có trạng thái tải, rỗng, tải lại khi lỗi và bỏ qua kết quả của yêu cầu tải cũ khi đổi hộ.
+- API thành viên chỉ dành cho Admin; kiểm tra lại hộ/thành viên đang hoạt động khi tạo và lấy họ tên từ dữ liệu nguồn. Tài khoản Quản lý vẫn nhập họ tên.
+- Frontend build và 4 kiểm tra AdminAccountCreationTests trên MySQL riêng đạt, gồm thành viên khác hộ/đã ngừng cư trú, tên lấy từ hồ sơ nguồn và quyền xem danh sách thành viên.
+
+
+## Admin cấp tài khoản và phân nhóm danh sách
+
+- Quản trị hệ thống có Quản lý tài khoản (hai danh sách Admin & Quản lý / Cư dân, phân trang, mã hộ cho cư dân) và trang Tạo tài khoản riêng.
+- Admin chọn MANAGER/RESIDENT, tài khoản mới ACTIVE. Cư dân bắt buộc gắn hộ đang hoạt động chưa có tài khoản đại diện; khóa hộ và tạo tài khoản/cấp quyền/liên kết cùng transaction. Endpoint đăng ký công khai cũ trả 410.
+- Frontend production build và 2 kiểm tra render đạt; 6 kiểm tra MySQL riêng đạt (AdminAccountCreationTests, AccountDeactivationTests, RegistrationTests), gồm gửi đồng thời, CSRF, phân quyền, mật khẩu, đăng nhập và dữ liệu liên kết.
+- Chưa xác minh trực quan bằng trình duyệt do công cụ Windows bị chặn. Bước tiếp theo: người dùng kiểm tra giao diện và luồng cấp tài khoản trên local.
+
+
+## Bảng quản lý tài khoản
+
+- Hiển thị 10 tài khoản/trang, có số trang. Vai trò/trạng thái chỉ xem, chỉ thao tác Dừng hoạt động có xác nhận; không tự dừng tài khoản đăng nhập.
+- Frontend build đạt; kiểm tra render bảng/phân trang và thoát HTML tên người dùng đạt. Endpoint dừng giữ vai trò/liên kết hộ và thu hồi phiên bằng auth_version.
+- AccountDeactivationTests trên MySQL riêng đạt: Admin dừng tài khoản khác, cấm Manager, cấm tự dừng, thu hồi phiên, giữ vai trò và gửi lặp không tăng phiên bản lần nữa.
+
+## Dashboard theo kỳ thu tháng hiện tại
+
+- Dùng báo cáo khoản thu lọc theo kỳ tháng và nhóm loại phí, kết hợp tổng số hộ/cư dân hiện tại. Các lối vào thống kê nội bộ/tiện ích và công nợ trỏ tới trang con tương ứng.
+- Frontend build đạt; kiểm tra cộng tiền chính xác, tổng trạng thái hóa đơn, kỳ rỗng và module điều hướng. API dữ liệu local trả 200. Chưa kiểm tra trực quan do công cụ trình duyệt Windows bị chặn.
+
+## Tinh chỉnh sidebar theo mẫu tham khảo
+
+- Giữ nhóm chức năng và quyền, đổi phân cấp màu/chữ cùng biểu tượng điều hướng. Frontend build và kiểm tra module/CSS ở hai cổng local đạt; chưa xác minh trực quan vì công cụ trình duyệt Windows bị chặn.
+
+## Điều hướng theo nhóm
+
+- Bỏ nhãn Không gian làm việc và mục Hồ sơ trên sidebar; tên/ảnh ở góc phải mở hồ sơ. Nhóm nhà xe có danh sách và duyệt đăng ký theo quyền; Admin có nhóm quản trị tài khoản riêng.
+- Frontend build đạt, kiểm tra module trên cả cổng 5191 và 5192 phục vụ điều hướng mới. Chưa kiểm tra trực quan do giới hạn công cụ trình duyệt Windows.
+
+## Gộp quản lý nhà xe
+
+- Quản lý nhà xe gồm danh sách phương tiện và duyệt đăng ký (Admin). Liên kết phát hành phí gửi xe mở trang Phí tiện ích kèm hộp phát hành có sẵn.
+- Frontend build đạt và kiểm tra module local chứa điều hướng mới; chưa kiểm tra tương tác trực quan trên trình duyệt.
+
+## Đăng ký xe chờ Admin duyệt
+
+- Migration V28 thêm yêu cầu đăng ký gắn với hộ và người gửi, lưu tháng bắt đầu, trạng thái và kết quả xét duyệt. Cư dân gửi từ tháng kế tiếp; Admin có trang riêng. Chỉ xe đã duyệt mới được đưa vào tính phí theo tháng bắt đầu.
+- Frontend build đạt. Kiểm thử ParkingRequestTests chạy trên MySQL riêng kiểm tra chờ duyệt chưa tạo xe, quyền Admin, không duyệt lặp, từ chối và tháng bắt đầu tính phí. Chưa kiểm tra tương tác trực quan trên trình duyệt.
+
+## Gộp thống kê đóng góp
+
+- Đóng góp tự nguyện có ba trang con, lịch sử hiển thị trực tiếp và thống kê dùng chế độ nhúng. Bỏ nhóm thống kê khoản thu riêng, giữ chuyển hướng nội bộ cũ vào thống kê mới.
+- Frontend build đạt; API danh mục đợt, lịch sử VOLUNTARY và thống kê tự nguyện local trả 200; kiểm tra module local có nội dung mới. Chưa xác minh trực quan trên trình duyệt.
+
+## Đồng bộ Phí tiện ích với Phí nội bộ
+
+- Hai nhóm phí dùng chung bố cục ba trang con và thống kê theo category. Tiện ích có bộ lọc tháng/dịch vụ trong danh sách khoản thu; giữ phân bổ tiền từng hộ và phát hành gửi xe.
+- Frontend build đạt; API công nợ còn hạn/trễ hạn, lịch sử UTILITY, thống kê và khoản thu tiện ích local trả 200. Chưa thử lại phát hành/điều chỉnh/thanh toán và chưa xác minh trực quan trên trình duyệt.
+
+## Thống kê phí nội bộ
+
+- Phí nội bộ có ba trang con Công nợ và thu phí, Lịch sử giao dịch, Thống kê. Mục Thu phí bắt buộc trên sidebar được bỏ; liên kết từ Tổng quan tiếp tục mở thống kê trong Phí nội bộ.
+- Frontend build đạt, API thống kê và lọc nhóm phí local được kiểm tra; Vite phục vụ module mới. Chưa kiểm tra trực quan trên trình duyệt do giới hạn công cụ Windows.
+
+## Tinh chỉnh bố cục phí nội bộ
+
+- Giảm thẻ trang trí, dùng thanh chuyển trang có gạch chân, thống nhất khoảng cách nội dung và nhãn hóa đơn. Frontend build và kiểm tra module/CSS local đạt; chưa xác minh trực quan do công cụ trình duyệt Windows bị chặn.
+
+## Trang con phí nội bộ
+
+- Phí nội bộ có Công nợ và thu phí cùng Lịch sử giao dịch; lịch sử dùng chế độ nội dung trang của WorkspaceDialog. Frontend build đạt và xác minh Vite phục vụ module mới; chưa kiểm tra tương tác trực quan trên trình duyệt.
+
+## CCCD khi đổi chủ hộ
+
+- Biểu mẫu yêu cầu CCCD nếu thành viên được chọn chưa khai báo. Backend kiểm tra 12 chữ số, trùng CCCD và lưu cùng transaction đổi chủ hộ; chỉ trả cờ đã khai báo trong DTO nhân khẩu.
+- Frontend build đạt; 3 kiểm thử tích hợp HeadIdentityTests trên MySQL cô lập đạt, bao gồm từ chối thiếu/sai/trùng, lưu đồng thời và gửi lặp, dùng lại CCCD đã có. Chưa kiểm tra trực quan trên trình duyệt.
+
+## Lịch sử căn hộ theo tháng trên local
+
+- Gộp danh sách và lịch sử thành hai trang con trong Căn hộ; bỏ mục lịch sử riêng trên sidebar. Frontend build đạt và kiểm tra mã thực tế Vite phục vụ có đủ hai trang con. Chưa kiểm tra trực quan do giới hạn công cụ trình duyệt Windows.
+- Đã xử lý Vite giữ module cũ trên Windows, khởi động lại cổng 5191 và kiểm tra module thực tế có API lịch sử cùng nhánh render trang. API trả mảng hợp lệ cho 4 căn có lịch sử và 1 căn rỗng; frontend build đạt. Chưa kiểm tra trực quan vì công cụ trình duyệt Windows bị chặn trong phiên này.
+- Thêm bảng lượt cư trú và trang tra cứu theo căn. Tháng bắt đầu được tính, tháng kết thúc không tính; khoản thu dự kiến chọn hộ theo kỳ cư trú. Diện tích với các lượt cũ chuyển từ diện tích hiện tại, cần đối chiếu nếu diện tích đã thay đổi trước khi nâng cấp.
+
+## Đổi chủ hộ trong quản lý hộ
+
+- Đã bổ sung thao tác đổi chủ hộ và khai báo quan hệ của các thành viên với chủ hộ mới, sử dụng API biến động hiện có. Frontend build thành công; chưa kiểm tra thao tác trên trình duyệt.
+
+## Quản lý trạng thái căn hộ trên V2 local
+
+- Đã bổ sung ba trạng thái hiển thị và thống kê toàn chung cư. Bộ lọc căn hộ mở trong hộp thoại tìm kiếm; căn trống có thể cập nhật thông tin và căn đang sử dụng có thể xem hộ gia đình.
+- Migration V26 chuyển trạng thái ngừng sử dụng cũ sang bảo trì. Đã kiểm tra 9 ca API/persistence căn hộ trên MySQL cô lập, frontend build thành công; bản local có 5 căn với thống kê 1 trống, 4 sử dụng. Cần kiểm tra hồi quy toàn bộ luồng hộ gia đình trước khi tích hợp vào nhánh chính.
+
+## V2 local tự chạy bằng Docker
+
+- Frontend và backend chạy trong Compose `bluemoon-v2`, dùng mạng `bluemoon-resident-network` để kết nối database cư dân hiện có.
+- Ba container được cấu hình `restart: always`. Giao diện tại http://127.0.0.1:15175/. Dữ liệu giữ trong volume `bluemoon-resident-data`.
+- Hướng dẫn mở và cập nhật tại [Preview local](Local_Resident_Preview.md).
 
 ## Cài đặt local dùng thử
 

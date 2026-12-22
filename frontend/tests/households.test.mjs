@@ -107,3 +107,11 @@ test('household close command keeps Vietnam date, trimmed reason, and expected v
   })
   assert.equal(command.signature, JSON.stringify({ id: household.id, body: command.body }))
 })
+
+
+test('closing a household preserves the exclusive departure month in the command signature', () => {
+  const household = { id: '51', version: 2 }
+  const command = createHouseholdCloseCommand(household, [], 'Chuyển đi', new Date('2026-12-16T01:00:00Z'), '2027-03')
+  assert.equal(command.body.endMonth, '2027-03')
+  assert.equal(command.signature, JSON.stringify({ id: household.id, body: command.body }))
+})

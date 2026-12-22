@@ -1,0 +1,49 @@
+name: bluemoon-v2
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.resident
+    restart: always
+    env_file:
+      - path: ./local-data/resident-backend.env
+        format: raw
+    environment:
+      DB_URL: jdbc:mysql://resident-mysql:3306/bluemoon_demo?allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_PROFILES_ACTIVE: apartments
+      SERVER_PORT: "8080"
+      SPRING_FLYWAY_CONNECT_RETRIES: "60"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/api/auth/csrf"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+    networks:
+      - resident
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.resident-frontend
+    restart: always
+    environment:
+      API_HOST: backend
+      API_PORT: "8080"
+      LISTEN_HOST: 0.0.0.0
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:15175:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/auth/csrf').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - resident
+networks:
+  resident:
+    external: true
+    name: bluemoon-resident-network

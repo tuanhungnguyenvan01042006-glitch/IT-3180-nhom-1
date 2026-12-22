@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+local-data
+**/node_modules
+**/target
+**/dist
+**/*.log
+.agents
+.codex

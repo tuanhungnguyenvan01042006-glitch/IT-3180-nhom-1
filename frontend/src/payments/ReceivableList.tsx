@@ -9,12 +9,12 @@ export function ReceivableList({ data, page, loading, error, busy, overdue = fal
   return (
     <section className="form-card payment-list" aria-labelledby={overdue ? "overdue-title" : "receivables-title"} aria-busy={loading}>
       <div className="payment-section-title payment-list-heading">
-        <div><h2 id={overdue ? "overdue-title" : "receivables-title"}>{overdue ? "Khoản thu trễ hạn" : "Công nợ và ghi nhận"}</h2><p>{overdue ? "Đã qua hạn đóng và còn thiếu tiền, bao gồm khoản đã nộp một phần." : "Theo dõi các khoản còn hạn, số tiền từng hộ đã đóng và còn thiếu. Chọn khoản thu để ghi nhận thanh toán."}</p></div>
-        <div className="payment-list-tools"><span className="count-badge">{loading || error ? '—' : data?.totalElements ?? 0} khoản</span>{!overdue && <span className="payment-incomplete-count" title="Gồm khoản chưa thanh toán và thanh toán một phần còn thiếu tiền"><strong>{loading || error ? '—' : data?.incompleteCount ?? '—'}</strong> khoản chưa hoàn thành</span>}{actions}</div>
+        <div className="payment-list-summary"><div className="payment-list-title"><h2 id={overdue ? "overdue-title" : "receivables-title"}>{overdue ? "Hóa đơn trễ hạn" : "Công nợ và ghi nhận"}</h2><span className="payment-invoice-total">{loading || error ? '—' : data?.totalElements ?? 0} hóa đơn</span></div><p>{overdue ? "Các hóa đơn đã quá hạn và vẫn còn số tiền chưa thanh toán." : "Theo dõi hóa đơn còn hạn và ghi nhận thanh toán của từng hộ."}</p>{!overdue && <p className="payment-invoice-pending"><strong>{loading || error ? '—' : data?.incompleteCount ?? '—'}</strong> hóa đơn chưa hoàn thành</p>}</div>
+        {actions && <div className="payment-list-tools">{actions}</div>}
       </div>
       {loading ? <p className="payment-state" role="status"><span className="spinner" /> Đang tải danh sách phải thu…</p>
         : error ? <div className="payment-alert" role="alert"><p>{error}</p><button className="secondary-button" onClick={onRetry}>Tải lại</button></div>
-          : data?.items.length === 0 ? <p className="payment-state">{overdue ? "Không có khoản trễ hạn phù hợp với bộ lọc." : "Không có khoản phải thu còn hạn phù hợp với bộ lọc."}</p>
+          : data?.items.length === 0 ? <p className="payment-state">{overdue ? "Không có hóa đơn trễ hạn phù hợp với bộ lọc." : "Không có hóa đơn còn hạn phù hợp với bộ lọc."}</p>
             : <div className="payment-table-scroll"><table className="payment-table">
               <thead><tr>
                 <th scope="col">Hộ gia đình</th><th scope="col">Khoản thu · đợt thu</th>
@@ -31,7 +31,7 @@ export function ReceivableList({ data, page, loading, error, busy, overdue = fal
             </table></div>}
       {!loading && !error && data && data.totalPages > 1 && <nav className="payment-pagination" aria-label={overdue ? "Phân trang khoản trễ hạn" : "Phân trang danh sách còn hạn"}>
         <button className="secondary-button" onClick={() => onPage(page - 1)} disabled={page === 0 || busy}>Trang trước</button>
-        <span>{page * data.size + 1}–{page * data.size + data.items.length} / {data.totalElements} khoản · Trang {page + 1} / {data.totalPages}</span>
+        <span>{page * data.size + 1}–{page * data.size + data.items.length} / {data.totalElements} hóa đơn · Trang {page + 1} / {data.totalPages}</span>
         <button className="secondary-button" onClick={() => onPage(page + 1)} disabled={page + 1 >= data.totalPages || busy}>Trang sau</button>
       </nav>}
     </section>

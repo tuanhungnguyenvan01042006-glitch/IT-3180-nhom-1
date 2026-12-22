@@ -239,6 +239,10 @@ class ReportingIntegrationTests {
         var today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         jdbc.update("UPDATE fees SET due_date=? WHERE id=?", today, fee);
         String query = "/api/payments/receivables?collectionPeriodId="+period;
+        long feeType = id("SELECT fee_type_id FROM fees WHERE id=?",fee);
+        assertEquals(3,ok(200,"GET",query+"&feeTypeId="+feeType,null,null).get("totalElements").asInt());
+        assertEquals(0,ok(200,"GET",query+"&feeTypeId=999999999",null,null).get("totalElements").asInt());
+        ok(400,"GET",query+"&feeTypeId=-1",null,null);
         var active = ok(200,"GET",query,null,null);
         assertEquals(3,active.get("totalElements").asInt());
         assertEquals(2,active.get("incompleteCount").asInt());

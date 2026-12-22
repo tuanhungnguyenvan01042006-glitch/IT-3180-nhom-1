@@ -1,7 +1,7 @@
 import { expectedVersions } from '../changes/changeApi.ts'
 import type { Household, Resident } from './householdApi'
 
-export function createHouseholdCloseCommand(household: Household, members: Resident[], reason: string, now = new Date()) {
+export function createHouseholdCloseCommand(household: Household, members: Resident[], reason: string, now = new Date(), endMonth?: string) {
   const effectiveOn = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Ho_Chi_Minh',
     year: 'numeric',
@@ -10,6 +10,7 @@ export function createHouseholdCloseCommand(household: Household, members: Resid
   }).format(now)
   const body = {
     effectiveOn,
+    ...(endMonth ? { endMonth } : {}),
     reason: reason.trim(),
     expectedVersions: expectedVersions([household], members),
   }

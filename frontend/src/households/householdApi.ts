@@ -22,6 +22,7 @@ export type HouseholdPage = {
   totalPages: number
 }
 export type Resident = {
+  hasIdentityNumber?: boolean
   id: string
   householdId: string
   fullName: string
@@ -88,8 +89,9 @@ export const householdApi = {
   },
   get: (id: string, signal?: AbortSignal) =>
     request<Household>(`/api/households/${encodeURIComponent(id)}`, 'GET', undefined, signal),
-  create: (draft: HouseholdDraft, head: ResidentDraft) => request<Household>('/api/households', 'POST', {
+  create: (draft: HouseholdDraft, head: ResidentDraft, startMonth: string) => request<Household>('/api/households', 'POST', {
     apartmentId: draft.apartmentId,
+    startMonth,
     note: draft.note.trim() || null,
     head: { fullName: head.fullName.trim(), dateOfBirth: head.dateOfBirth, gender: head.gender, identityNumber: head.identityNumber.trim() || null },
   }),

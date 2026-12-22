@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## Hợp nhất v2.1 vào main local
+
+- Kết hợp bảo vệ đăng nhập và refactor component/báo cáo của main với tài khoản cư dân, lịch sử căn hộ, phí tiện ích và duyệt xe của v2.1.
+- Giữ tháng chuyển đến/chuyển đi khi dùng component hộ gia đình đã tách; giữ phân loại phí và giao diện hóa đơn khi dùng component thanh toán đã tách.
+- Chuyển migration giới hạn đăng nhập sang V29 để tránh trùng V20 của nhà xe.
+
+
 ## 2026-12-17 — Final Review limiter đăng nhập
 
 - Dùng hàng tài khoản MySQL để giữ số lượt đăng nhập qua các phiên và qua khởi động lại. Tách ngân sách bộ nhớ của số chưa đăng ký để tài khoản hợp lệ vẫn đăng nhập được khi map đạt sức chứa.
@@ -25,6 +32,118 @@
 ## 2026-12-16 — Unit Testing v1.0
 
 - Bổ sung 41 ca unit test backend và 6 ca frontend cho khoản thu, thanh toán, dân cư, đăng ký và thống kê. [Báo cáo Unit Testing](docs/UNIT_TEST_REPORT.md)
+
+## Thay tài khoản đại diện đã dừng
+
+- Cho phép cấp tài khoản cư dân thay thế khi tài khoản đại diện cũ đã LOCKED. Chuyển liên kết đại diện hiện tại trong cùng transaction; giữ tài khoản cũ bị khóa và vai trò. Tạo thất bại khôi phục liên kết cũ. Tên đăng nhập và điện thoại vẫn phải duy nhất.
+
+## Chọn thành viên khi cấp tài khoản cư dân
+
+- Chọn mã hộ trước, sau đó chọn họ tên từ thành viên đang cư trú; hiển thị năm sinh để phân biệt trùng tên. Đổi hộ xóa lựa chọn cũ.
+- Backend kiểm tra thành viên thuộc đúng hộ và lấy tên từ hồ sơ cư dân, không dùng tên nhập tùy ý.
+
+
+## Cấp tài khoản từ trang quản trị
+
+- Tách danh sách Admin & Quản lý và danh sách Cư dân, có phân trang riêng; cư dân hiển thị mã hộ gia đình.
+- Thêm trang Tạo tài khoản trong Quản trị hệ thống: Admin cấp tài khoản Quản lý/Cư dân hoạt động ngay, cư dân bắt buộc liên kết hộ đang hoạt động chưa có đại diện.
+- Ngừng tự đăng ký công khai; giữ đường dẫn cũ trả 410 và hướng dẫn liên hệ Ban quản lý. Tài khoản hiện có giữ nguyên.
+
+
+## Danh sách tài khoản gọn
+
+- Chuyển quản lý tài khoản sang bảng 10 dòng/trang có số trang. Vai trò và trạng thái chỉ xem; thao tác duy nhất là Dừng hoạt động có xác nhận.
+- Endpoint dừng tài khoản giữ vai trò/liên kết hộ, thu hồi phiên đăng nhập, chống tự dừng và xử lý gửi lặp.
+
+## Tổng quan quản lý theo tháng
+
+- Dashboard tập trung vào kỳ thu tháng hiện tại: phải thu, đã thu, còn thiếu của phí nội bộ và tiện ích, tình trạng hóa đơn từng nhóm cùng số hộ/cư dân. Bỏ bộ lọc, cơ cấu giới tính/tuổi và tình hình cư trú.
+- Bổ sung lối vào Công nợ, Thống kê từng nhóm phí, quản lý hộ và thống kê dân cư. Số tiền đã thu trên tổng quan là số thu cho các hóa đơn thuộc kỳ tháng hiện tại.
+
+## Phong cách thanh điều hướng
+
+- Đổi sidebar sang navy tối, nhóm chữ thường, biểu tượng nét mảnh và trạng thái chọn có vạch nhấn vàng nhạt. Danh sách cuộn độc lập với logo và chân thanh bên trên desktop.
+
+## Nhóm điều hướng và hồ sơ cá nhân
+
+- Thanh bên chia nhóm Tổng quan & căn hộ, Quản lý dân cư, Quản lý khoản thu, Quản lý nhà xe và Quản trị hệ thống; các chức năng con hiển thị trực tiếp theo quyền.
+- Chuyển lối vào Hồ sơ cá nhân sang ảnh đại diện/tên trên thanh trên cùng. Đồng bộ trang con nhà xe với điều hướng thanh bên.
+
+## Trang quản lý nhà xe thống nhất
+
+- Gộp danh sách phương tiện và duyệt đăng ký thành hai trang con của Quản lý nhà xe. Liên kết Phát hành phí gửi xe mở chức năng hiện có trong Phí tiện ích; chỉ Admin thấy trang duyệt.
+
+## Duyệt đăng ký phương tiện theo tháng
+
+- Cư dân gửi yêu cầu kèm hộ/căn hộ từ tài khoản, chọn tháng bắt đầu từ tháng kế tiếp. Admin có trang riêng để duyệt hoặc từ chối kèm lý do.
+- Chỉ yêu cầu được duyệt mới tạo xe và tính phí từ tháng đăng ký. Lưu người gửi, người duyệt và trạng thái; kiểm tra lại biển số, hộ và sức chứa khi duyệt.
+
+## Ba trang con đóng góp tự nguyện
+
+- Gộp Đợt đóng góp, Lịch sử giao dịch và Thống kê trong Đóng góp tự nguyện; bỏ nhóm thống kê khoản thu riêng trên thanh bên. Thống kê tiếp tục có bộ lọc và xuất Excel, không tạo công nợ tự nguyện.
+
+## Đồng bộ phí tiện ích
+
+- Phí tiện ích dùng cùng ba trang con Công nợ và thu phí, Lịch sử giao dịch, Thống kê như phí nội bộ; cùng thanh công cụ và nhãn hóa đơn.
+- Bổ sung lọc tháng trong danh sách khoản thu tiện ích, thống kê riêng nhóm điện/nước/Internet/gửi xe, giữ luồng phân bổ và phát hành đặc thù.
+
+- Sửa thanh chuyển trang con Phí nội bộ nhận nhầm hiệu ứng nền xanh từ lớp nút hành động; dùng lớp điều hướng riêng và giữ chỉ báo gạch chân.
+
+## Thống kê trong phí nội bộ
+
+- Chuyển thống kê thu phí bắt buộc vào trang con Thống kê của Phí nội bộ; lọc riêng phí nội bộ, loại trừ điện, nước, Internet và gửi xe. Giữ đường dẫn từ tổng quan tới trang thống kê mới.
+- Thu gọn bộ chọn kỳ, các chỉ số và trạng thái theo hộ; thay biểu đồ tròn bằng thanh trạng thái có thể mở danh sách hộ.
+
+## Bố cục phí nội bộ
+
+- Thu gọn nút đợt thu/danh mục phí thành thanh công cụ; thống nhất khoảng cách giữa các bảng và gom số hóa đơn vào tiêu đề. Đổi cách gọi các dòng phải thu thành hóa đơn.
+
+## Hai trang con phí nội bộ
+
+- Tách Công nợ và thu phí với Lịch sử giao dịch trong trang Phí nội bộ. Lịch sử hiển thị trực tiếp cùng bộ lọc, phân trang, chi tiết và biên nhận hiện có.
+
+## CCCD khi đổi chủ hộ
+
+- Bắt buộc bổ sung CCCD 12 chữ số nếu chủ hộ mới chưa khai báo; lưu cùng giao dịch đổi chủ hộ và kiểm tra trùng. Thành viên đã có CCCD dùng thông tin đã lưu.
+
+## Lịch sử căn hộ theo tháng
+
+- Trang Căn hộ gồm hai trang con Danh sách căn hộ và Lịch sử căn hộ, chuyển trực tiếp trong nội dung trang.
+- Sửa bản local phục vụ JavaScript cũ thiếu API lịch sử; bật polling theo dõi tệp trên Windows và xử lý lỗi tải trong trang lịch sử.
+- Thêm trang tra cứu lịch sử theo căn hộ; ghi tháng bắt đầu và kết thúc cư trú khi tạo, kích hoạt hoặc ngưng hộ.
+- Phí bắt buộc chọn hộ theo tháng cư trú; tháng chuyển đến được tính và tháng chuyển đi không tính. Khoản đã phát hành được giữ nguyên.
+
+## Đổi chủ hộ
+
+- Cho phép chọn chủ hộ mới trong các thành viên đang cư trú, cập nhật quan hệ với chủ hộ mới và ghi nhận lý do trong lịch sử biến động.
+
+## Trạng thái căn hộ
+
+- Hiển thị căn còn trống, đang được sử dụng theo hộ gia đình hoạt động, và bảo trì; thêm thống kê toàn chung cư và bộ lọc mở bằng nút Tìm kiếm.
+- Cho phép cập nhật số căn, tầng và diện tích khi căn còn trống; căn đang sử dụng có nút xem hộ gia đình và thành viên. Chỉ căn trống được chuyển sang bảo trì; căn bảo trì có thể mở lại và không nhận hộ gia đình mới.
+- Chuyển trạng thái `INACTIVE` cũ sang `MAINTENANCE` bằng migration V26.
+
+## Tự khởi động bản V2 bằng Docker
+
+- Chạy frontend và backend bằng Compose, tự khởi động cùng MySQL khi Docker Engine mở.
+- Dùng lại database và volume cư dân hiện có. Giao diện giữ địa chỉ http://127.0.0.1:15175/.
+
+## Đăng ký xe theo hộ
+
+- Cho phép cư dân đăng ký và ngừng xe theo sức chứa và giới hạn từng hộ. Trang quản trị hiển thị danh sách, chỗ trống và phí gửi xe.
+- Cập nhật khoản thu theo thời hạn đóng, giữ giao dịch đã ghi nhận và lưu lịch sử điều chỉnh.
+
+## Cổng đóng góp tự nguyện của hộ
+
+- Hiển thị đợt đóng góp, lịch sử và gửi minh chứng để quản lý duyệt. Khoản đóng góp không tạo công nợ.
+
+## 2026-12-19 — Xác nhận thanh toán của cư dân
+
+- Thêm gửi ảnh minh chứng, duyệt và từ chối thanh toán, thống kê tình trạng theo hạn và làm rõ thao tác sửa phí của từng hộ.
+
+## 2026-12-19 — Cổng cư dân
+
+- Bổ sung tài khoản đại diện hộ, màn hình xem hóa đơn và lịch sử thanh toán theo hộ. Hướng dẫn tại [Cổng cư dân](docs/Resident_Portal.md).
 
 - Bổ sung hướng dẫn cài đặt local và profile demo tạo tài khoản thử trên database MySQL riêng khi chưa có người dùng.
 

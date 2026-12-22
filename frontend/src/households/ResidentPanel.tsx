@@ -105,7 +105,7 @@ export default function ResidentPanel({ household, onChanged, overviewHidden, on
   }
   return <section className="household-edit" aria-label="Nhân khẩu trong hộ" hidden={overviewHidden}>
     <div hidden={adding || !!selected || !!deactivating || !!movingOut}>
-    <div className="member-panel-heading"><div><p className="eyebrow">THÀNH VIÊN TRONG HỘ</p></div><div className="member-total" aria-live="polite"><span>Tổng nhân khẩu:</span><strong>{totalMembers}</strong></div>
+    <div className="member-panel-heading"><div className="member-total" aria-live="polite"><span>Tổng nhân khẩu:</span><strong>{totalMembers}</strong></div>
     {household.status === 'ACTIVE' && <button type="button" className="primary member-add-button" disabled={busy || loading} onClick={() => { setAdding(true); setFields({}); setError(''); startStep('Thêm nhân khẩu') }}>+ Thêm nhân khẩu</button>}</div>
     <label htmlFor="member-status">Trạng thái nhân khẩu</label><select id="member-status" value={status} disabled={busy}
       onChange={event => { setStatus(event.target.value); setPage(0); setSelected(null) }}><option value="">Tất cả</option><option value="ACTIVE">Đang cư trú</option><option value="INACTIVE">Đã ngừng</option></select>

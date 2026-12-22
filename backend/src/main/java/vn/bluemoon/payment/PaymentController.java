@@ -41,7 +41,7 @@ public class PaymentController {
 
     @GetMapping("/receivables")
     public ReceivablePage receivables(@RequestParam MultiValueMap<String, String> query) {
-        validateQuery(query, Set.of("page", "size", "search", "householdId", "collectionPeriodId", "status", "scope"));
+        validateQuery(query, Set.of("page", "size", "search", "householdId", "collectionPeriodId", "status", "scope", "feeTypeId", "feeCategory"));
         try {
             return receivables.list(
                     Integer.parseInt(query.getOrDefault("page", List.of("0")).getFirst()),
@@ -49,7 +49,7 @@ public class PaymentController {
                     query.getFirst("search"),
                     query.getFirst("householdId"),
                     query.getFirst("collectionPeriodId"),
-                    query.getFirst("status"), query.getFirst("scope"));
+                    query.getFirst("status"), query.getFirst("scope"), query.getFirst("feeTypeId"), query.getFirst("feeCategory"));
         } catch (NumberFormatException ex) {
             throw new org.springframework.web.server.ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Trang và số dòng phải là số nguyên.");
@@ -58,20 +58,20 @@ public class PaymentController {
 
     @GetMapping("/receivables/options")
     public ReceivableFilterOptions receivableFilterOptions(@RequestParam MultiValueMap<String, String> query) {
-        validateQuery(query, Set.of());
-        return receivables.filterOptions();
+        validateQuery(query, Set.of("feeCategory"));
+        return receivables.filterOptions(query.getFirst("feeCategory"));
     }
 
     @GetMapping("/history")
     public PaymentHistoryPage history(@RequestParam MultiValueMap<String, String> query) {
-        validateQuery(query, Set.of("page", "size", "fromDate", "toDate", "householdId", "feeId", "sort", "source"));
+        validateQuery(query, Set.of("page", "size", "fromDate", "toDate", "householdId", "feeId", "sort", "source", "feeCategory"));
         return history.list(query);
     }
 
     @GetMapping("/history/options")
     public PaymentHistoryOptions historyOptions(@RequestParam MultiValueMap<String, String> query) {
-        validateQuery(query, Set.of("source"));
-        return history.options(query.getFirst("source"));
+        validateQuery(query, Set.of("source", "feeCategory"));
+        return history.options(query.getFirst("source"), query.getFirst("feeCategory"));
     }
 
     @GetMapping("/history/{id}")

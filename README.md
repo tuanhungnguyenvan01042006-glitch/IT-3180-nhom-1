@@ -6,6 +6,8 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 
 Hướng dẫn chạy thử từ mã nguồn và tài khoản demo: [Cài đặt local](docs/Huong_Dan_Cai_Dat_Local.md).
 
+Để mở lại preview với dữ liệu đã lưu, xem [Preview lưu bền vững](docs/Local_Resident_Preview.md).
+
 ## Môi trường phát triển
 
 Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, thống kê khoản thu/hộ/thời gian/dân cư và xuất Excel. Đóng góp tự nguyện dùng nguồn riêng và không tạo công nợ. Profile `apartments` hiện nạp chuỗi migration tích hợp đến V20. Sao lưu database trước khi nâng cấp. Xem [báo cáo xác minh Sprint 05](docs/planning/sprints/Sprint_05_Acceptance_Report.md) và [hồi quy mới nhất](docs/REGRESSION_TEST_REPORT.md).

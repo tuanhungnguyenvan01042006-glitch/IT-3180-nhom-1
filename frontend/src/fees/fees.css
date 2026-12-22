@@ -31,6 +31,7 @@
 .fee-dialog::backdrop { background: rgb(20 44 73 / 55%); backdrop-filter: blur(3px); }
 .fee-dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 .fee-dialog-heading h2 { margin: 0; }
+.fee-dialog .fee-catalog-description { margin: 0 0 16px; color: #53647c; font-size: .875rem; line-height: 1.5; }
 .fee-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .fees-page .fee-danger-button { background: #b42318; border-color: #b42318; }
 .fees-page .fee-danger-button:hover:not(:disabled) { background: #912018; }

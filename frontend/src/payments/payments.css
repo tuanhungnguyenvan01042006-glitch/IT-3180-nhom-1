@@ -197,3 +197,29 @@
   .payment-history-filters .history-sort { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .payment-utilities > button { transition: none; } }
+.payment-subpages { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #cbd5e1; }
+.payment-subpages button { min-height: 44px; }
+
+/* Keep navigation, tools and invoice tables on a consistent spacing rhythm. */
+.payment-current-content:not([hidden]) { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.payments-internal .payment-subpages { margin-bottom: 0; padding-bottom: 0; gap: 24px; }
+.payments-internal .payment-subpages button { background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; color: #53647c; padding: 12px 0; font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.payments-internal .payment-subpages button[aria-current="page"] { border-bottom-color: #2563eb; color: #17365d; }
+.payments-internal .payment-subpages button:hover:not(:disabled), .payments-internal .payment-subpages button:active { background: transparent; color: #17365d; box-shadow: none; }
+.payments-internal .payment-subpage-link:focus-visible { outline: 2px solid #527a9d; outline-offset: 4px; }
+.payments-internal .payment-subpage-link:disabled { cursor: not-allowed; opacity: .55; }
+.payments-internal .payment-utilities { display: flex; flex-wrap: wrap; gap: 12px; }
+.payments-internal .payment-utilities > button { min-height: 44px; padding: 8px 16px; border-radius: 6px; gap: 8px; }
+.payments-internal .payment-utility-icon { width: 20px; height: 20px; background: transparent; border-radius: 0; color: #53647c; }
+.payment-list-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.payment-invoice-total { font-size: .875rem; color: #53647c; font-weight: 400; white-space: nowrap; }
+.payments-page .payment-list-heading { align-items: flex-start; gap: 16px 24px; }
+.payment-list-summary { flex: 1; min-width: 220px; }
+.payment-list-tools { margin-left: auto; }
+.payments-page .payment-section-title .payment-invoice-pending { margin-top: 8px; color: #9a3412; }
+.payment-invoice-pending strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .payment-list-summary { min-width: 0; flex-basis: 100%; }
+  .payments-internal .payment-subpages { gap: 16px; }
+  .payments-internal .payment-utilities > button { flex: 1 1 180px; }
+}

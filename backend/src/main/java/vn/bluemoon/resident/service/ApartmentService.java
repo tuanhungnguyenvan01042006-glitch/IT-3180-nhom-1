@@ -18,9 +18,8 @@ import vn.bluemoon.resident.repository.ApartmentRepository;
 public class ApartmentService {
     private final ApartmentRepository repository;
     private final ApartmentAccess access;
-    private final List<ApartmentUsageGuard> usageGuards;
-    public ApartmentService(ApartmentRepository repository, ApartmentAccess access, List<ApartmentUsageGuard> guards) {
-        this.repository = repository; this.access = access; this.usageGuards = guards;
+    public ApartmentService(ApartmentRepository repository, ApartmentAccess access) {
+        this.repository = repository; this.access = access;
     }
     @Transactional(readOnly = true)
     public ApartmentView.Page list(int page, int size, String sort, String number, String floor, String minArea, String maxArea, String status) {
@@ -43,12 +42,10 @@ public class ApartmentService {
         }
         java.math.BigDecimal minimum = areaFilter(minArea, "minArea"), maximum = areaFilter(maxArea, "maxArea");
         if (minimum != null && maximum != null && minimum.compareTo(maximum) > 0) throw ApartmentException.invalid("minArea", "Diện tích từ phải không lớn hơn diện tích đến.");
-        Apartment.Status state = null;
-        if (status != null && !status.isBlank()) {
-            try { state = Apartment.Status.valueOf(status); } catch (IllegalArgumentException ex) { throw ApartmentException.invalid("status", "Trạng thái không hợp lệ."); }
-        }
-        var result = repository.search(pattern, floorValue, minimum, maximum, state, PageRequest.of(page,size,order));
-        return new ApartmentView.Page(result.stream().map(ApartmentView::from).toList(),page,size,result.getTotalElements(),result.getTotalPages());
+        if (status != null && !status.isBlank() && !List.of("AVAILABLE", "OCCUPIED", "MAINTENANCE").contains(status))
+            throw ApartmentException.invalid("status", "Trạng thái không hợp lệ.");
+        var result = repository.search(pattern, floorValue, minimum, maximum, status == null || status.isBlank() ? null : status, PageRequest.of(page,size,order));
+        return new ApartmentView.Page(result.stream().map(value -> view(value)).toList(),page,size,result.getTotalElements(),result.getTotalPages());
     }
     private java.math.BigDecimal areaFilter(String raw, String field) {
         if (raw == null || raw.isBlank()) return null;
@@ -58,29 +55,46 @@ public class ApartmentService {
         return value;
     }
     @Transactional(readOnly = true)
-    public ApartmentView get(long id) { access.requireRead(); return ApartmentView.from(find(id)); }
+    public ApartmentView get(long id) { access.requireRead(); return view(find(id)); }
     public ApartmentView create(ApartmentRequests.Create input) {
         access.requireWrite();
         if (repository.existsByApartmentNumber(input.apartmentNumber())) throw conflict("DUPLICATE_NUMBER","Số căn hộ đã tồn tại.");
         String code = "A" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0,31).toUpperCase(java.util.Locale.ROOT);
-        return ApartmentView.from(repository.saveAndFlush(new Apartment(code,input.apartmentNumber(),input.floor(),input.area())));
+        return view(repository.saveAndFlush(new Apartment(code,input.apartmentNumber(),input.floor(),input.area())));
     }
     public ApartmentView update(long id, ApartmentRequests.Update input) {
         access.requireWrite();
         var value = repository.findLockedById(id).orElseThrow(this::notFound);
-        checkVersion(value,input.version());
-        if (value.getStatus() != Apartment.Status.ACTIVE) throw conflict("INVALID_STATE","Căn hộ đã ngừng sử dụng.");
-        if (repository.existsByApartmentNumberAndIdNot(input.apartmentNumber(), id)) throw conflict("DUPLICATE_NUMBER", "Số căn hộ đã tồn tại.");
-        value.update(input.apartmentNumber(),input.floor(),input.area()); repository.flush();
-        return ApartmentView.from(value);
+        checkVersion(value, input.version());
+        if (value.getStatus() != Apartment.Status.ACTIVE || repository.activeHouseholds(id) > 0)
+            throw conflict("INVALID_STATE", "Chỉ căn hộ còn trống mới được cập nhật thông tin.");
+        if (repository.existsByApartmentNumberAndIdNot(input.apartmentNumber(), id))
+            throw conflict("DUPLICATE_NUMBER", "Số căn hộ đã tồn tại.");
+        value.update(input.apartmentNumber(), input.floor(), input.area());
+        repository.flush();
+        return view(value);
     }
-    public void deactivate(long id, long version) {
+
+    public ApartmentView setMaintenance(long id, long version, boolean maintenance) {
         access.requireWrite();
         var value = repository.findLockedById(id).orElseThrow(this::notFound);
-        checkVersion(value,version);
-        if (usageGuards.stream().anyMatch(guard -> guard.hasBlockingReferences(id)))
-            throw conflict("APARTMENT_IN_USE","Căn hộ đang được hộ gia đình sử dụng.");
-        value.deactivate(); repository.flush();
+        checkVersion(value, version);
+        if (maintenance == (value.getStatus() == Apartment.Status.MAINTENANCE)) throw conflict("INVALID_STATE", "Trạng thái căn hộ không thay đổi.");
+        if (maintenance && repository.activeHouseholds(id) > 0) throw conflict("APARTMENT_IN_USE", "Căn hộ đang có hộ gia đình hoạt động.");
+        value.setMaintenance(maintenance);
+        repository.flush();
+        return view(value);
+    }
+    @Transactional(readOnly = true)
+    public java.util.Map<String,Long> summary() {
+        access.requireRead();
+        long total = repository.count();
+        long maintenance = repository.countByStatus(Apartment.Status.MAINTENANCE);
+        long occupied = repository.countOccupied();
+        return java.util.Map.of("total", total, "available", total-maintenance-occupied, "occupied", occupied, "maintenance", maintenance);
+    }
+    private ApartmentView view(Apartment value) {
+        return ApartmentView.from(value, repository.activeHouseholds(value.getId()) > 0);
     }
     private Apartment find(long id) { return repository.findById(id).orElseThrow(this::notFound); }
     private ApartmentException notFound() { return new ApartmentException(HttpStatus.NOT_FOUND,"NOT_FOUND","Không tìm thấy căn hộ."); }

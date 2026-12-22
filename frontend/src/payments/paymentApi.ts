@@ -1,4 +1,5 @@
 import { request } from '../api.ts'
+export type PaymentFeeCategory = 'STANDARD' | 'UTILITY'
 
 export type Receivable = {
   householdFeeId: string
@@ -28,11 +29,13 @@ export type ReceivablePage = {
 }
 
 export type ReceivableFilterOptions = {
+  feeTypes: Array<{ id: string; name: string }>
   households: Array<{ id: string; code: string; headName: string | null; apartmentNumber: string | null }>
   collectionPeriods: Array<{ id: string; periodMonth: string }>
 }
 
 export type ReceivableFilters = {
+  feeTypeId: string
   search: string
   householdId: string
   collectionPeriodId: string
@@ -96,6 +99,7 @@ export type PaymentHistoryFilters = {
 }
 
 export const emptyReceivableFilters: ReceivableFilters = {
+  feeTypeId: '',
   search: '',
   householdId: '',
   collectionPeriodId: '',
@@ -111,22 +115,22 @@ export const emptyPaymentHistoryFilters: PaymentHistoryFilters = {
 }
 
 export const paymentApi = {
-  list: (page: number, filters: ReceivableFilters, signal?: AbortSignal, scope: 'ACTIVE' | 'OVERDUE' = 'ACTIVE') => {
-    const query = new URLSearchParams({ page: String(page), size: '5', scope })
+  list: (page: number, filters: ReceivableFilters, signal?: AbortSignal, scope: 'ACTIVE' | 'OVERDUE' = 'ACTIVE', feeCategory: PaymentFeeCategory = 'STANDARD') => {
+    const query = new URLSearchParams({ page: String(page), size: '5', scope, feeCategory })
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
     return request<ReceivablePage>(`/api/payments/receivables?${query}`, 'GET', undefined, signal)
   },
-  filterOptions: (signal?: AbortSignal) =>
-    request<ReceivableFilterOptions>('/api/payments/receivables/options', 'GET', undefined, signal),
+  filterOptions: (signal?: AbortSignal, feeCategory: PaymentFeeCategory = 'STANDARD') =>
+    request<ReceivableFilterOptions>('/api/payments/receivables/options?feeCategory=' + feeCategory, 'GET', undefined, signal),
   record: (householdFeeId: string, amount: string, idempotencyKey: string) =>
     request('/api/payments', 'POST', { householdFeeId, amount }, undefined, { 'Idempotency-Key': idempotencyKey }),
-  history: (page: number, filters: PaymentHistoryFilters, signal?: AbortSignal) => {
-    const query = new URLSearchParams({ page: String(page), size: '20', sort: filters.sort, source: 'MANDATORY' })
+  history: (page: number, filters: PaymentHistoryFilters, signal?: AbortSignal, feeCategory: PaymentFeeCategory = 'STANDARD') => {
+    const query = new URLSearchParams({ page: String(page), size: '20', sort: filters.sort, source: 'MANDATORY', feeCategory })
     for (const [key, value] of Object.entries(filters)) if (value && key !== 'sort') query.set(key, value)
     return request<PaymentHistoryPage>(`/api/payments/history?${query}`, 'GET', undefined, signal)
   },
-  historyOptions: (signal?: AbortSignal) =>
-    request<PaymentHistoryOptions>('/api/payments/history/options?source=MANDATORY', 'GET', undefined, signal),
+  historyOptions: (signal?: AbortSignal, feeCategory: PaymentFeeCategory = 'STANDARD') =>
+    request<PaymentHistoryOptions>('/api/payments/history/options?source=MANDATORY&feeCategory=' + feeCategory, 'GET', undefined, signal),
   historyDetail: (id: string, signal?: AbortSignal) =>
     request<PaymentHistory>(`/api/payments/history/${encodeURIComponent(id)}`, 'GET', undefined, signal),
   adjust: (id: string, amount: string, reason: string) =>

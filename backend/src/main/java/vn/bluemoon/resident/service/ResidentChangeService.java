@@ -33,14 +33,16 @@ public class ResidentChangeService {
     private final AuthenticatedActor actors;
     private final Clock clock;
     private final HouseholdCodeGenerator codes;
+    private final OccupancyService occupancy;
     private final TransactionTemplate transaction;
     private final JsonMapper json = JsonMapper.builder().build();
     public ResidentChangeService(ApartmentRepository apartments, HouseholdRepository households, ResidentRepository residents,
             ResidenceRecordRepository records, ResidentChangeRepository changes, ApartmentAccess access,
-            AuthenticatedActor actors, Clock clock, PlatformTransactionManager manager, HouseholdCodeGenerator codes) {
+            AuthenticatedActor actors, Clock clock, PlatformTransactionManager manager, HouseholdCodeGenerator codes, OccupancyService occupancy) {
         this.apartments = apartments; this.households = households; this.residents = residents; this.records = records;
         this.changes = changes; this.access = access; this.actors = actors; this.clock = clock;
         this.codes = codes;
+        this.occupancy = occupancy;
         transaction = new TransactionTemplate(manager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -80,6 +82,7 @@ public class ResidentChangeService {
         var previous = replay(key, hash, actor); if (previous != null) return previous;
         Household household = context.households.get(c.householdId());
         active(household, context);
+        if (c.endMonth().isAfter(LocalDate.now(clock).withDayOfMonth(1))) throw ApartmentException.invalid("endMonth", "Tháng chuyển đi không được ở tương lai.");
         List<Resident> members = activeMembers(context, household.getId());
         versions(c, List.of(household), members);
         if (members.isEmpty() || members.stream().noneMatch(r -> r.getId().equals(household.getHeadResidentId())))
@@ -88,6 +91,7 @@ public class ResidentChangeService {
         Map<Long, String> before = snapshots(members, household);
         members.forEach(Resident::deactivate);
         household.close(c.effectiveOn());
+        occupancy.close(household.getId(), c.endMonth());
         residents.flush(); households.flush();
         boolean first = true;
         for (Resident member : members) {
@@ -169,6 +173,16 @@ public class ResidentChangeService {
         versions(c, List.of(household), members);
         validateRelations(members, c.newHeadResidentId(), c.relationships());
         if (household.getHeadResidentId().equals(c.newHeadResidentId())) throw conflict("INVALID_HEAD", "Nhân khẩu đã là chủ hộ.");
+        Resident newHead = members.stream().filter(member -> member.getId().equals(c.newHeadResidentId())).findFirst().orElseThrow(this::notFound);
+        String identity = newHead.getIdentityNumber();
+        if (identity == null || identity.isBlank()) {
+            identity = c.identityNumber();
+            if (identity == null) throw ApartmentException.invalid("identityNumber", "Cần khai báo CCCD của chủ hộ mới, gồm đúng 12 chữ số.");
+            if (residents.existsByIdentityNumberAndIdNot(identity, newHead.getId())) throw conflict("DUPLICATE_IDENTITY", "Số CCCD đã được sử dụng.");
+            newHead.updatePersonal(newHead.getFullName(), newHead.getDateOfBirth(), newHead.getGender(), identity, null);
+        } else if (c.identityNumber() != null && !identity.equals(c.identityNumber())) {
+            throw conflict("IDENTITY_ALREADY_DECLARED", "Thành viên đã có CCCD. Vui lòng dùng thông tin đã khai báo.");
+        }
         Map<Long, String> before = snapshots(members, household);
         applyRelations(members, c.newHeadResidentId(), c.relationships());
         household.changeHead(c.newHeadResidentId());
@@ -209,6 +223,7 @@ public class ResidentChangeService {
         applyRelations(moved, c.targetHeadId(), c.targetRelationships());
         residents.flush();
         target.activate(c.targetHeadId(), c.effectiveOn()); households.flush();
+        occupancy.start(targetApartment.getId(), target.getId(), c.targetHeadId(), c.effectiveOn());
         boolean first = true;
         for (Resident member : members) {
             Household after = selected.contains(member.getId()) ? target : source;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { request } from '../api'
 import WorkspaceDialog from '../components/WorkspaceDialog'
-import { formatVnd } from '../payments/paymentApi'
+import { formatVnd, type PaymentFeeCategory } from '../payments/paymentApi'
 import { feeStatisticsApi, type FeeStatisticsItem } from './feeStatisticsApi'
 import { householdStatisticsApi, type HouseholdStatisticsReport } from './householdStatisticsApi'
 import { downloadExcel } from './exportReportApi'
@@ -31,7 +32,7 @@ function AnnualChart({ fees, year }: { fees: FeeStatisticsItem[]; year: string }
 
   return <div className="overview-status">
     <h2>Tình hình thu phí qua các tháng</h2>
-    <p>Phải thu và số tiền đã thu hiện tại của các khoản thuộc từng tháng trong năm {year}.</p>
+    <p className="internal-period-caption">Theo kỳ thu năm {year}, cập nhật đến hiện tại.</p>
     {maximum === 0n ? <p>Chưa có số tiền phải thu hoặc đã thu trong năm này.</p> :
       <div className="annual-chart-scroll" role="region" aria-label="Biểu đồ thu phí theo tháng" tabIndex={0}>
         <div className="annual-chart" role="list" aria-label={`Thu phí năm ${year}`}>
@@ -48,7 +49,7 @@ function AnnualChart({ fees, year }: { fees: FeeStatisticsItem[]; year: string }
   </div>
 }
 
-export default function MandatoryOverview() {
+export default function MandatoryOverview({ embedded = false, category = 'STANDARD' }: { embedded?: boolean; category?: PaymentFeeCategory }) {
   const [month, setMonth] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' }).format(new Date()))
   const [yearMode, setYearMode] = useState(false)
   const [data, setData] = useState<{ fees: FeeStatisticsItem[]; households: HouseholdStatisticsReport[] } | null>(null)
@@ -59,16 +60,18 @@ export default function MandatoryOverview() {
   const [selectedType, setSelectedType] = useState('')
   useEffect(() => {
     const controller = new AbortController()
-    Promise.all([feeStatisticsApi.report({ mandatory: 'true', feeTypeId: '', collectionPeriodId: '' }, controller.signal), householdStatisticsApi.options(controller.signal)])
-      .then(async ([report, options]) => {
+    Promise.all([feeStatisticsApi.report({ mandatory: 'true', feeTypeId: '', collectionPeriodId: '' }, controller.signal), householdStatisticsApi.options(controller.signal), request<Array<{id: number; code: string}>>('/api/fees/types', 'GET', undefined, controller.signal)])
+      .then(async ([report, options, feeTypes]) => {
+        const utilityCodes = new Set(['ELECTRICITY_V2', 'WATER_V2', 'INTERNET_V2', 'PARKING_V2'])
+        const internalTypeIds = new Set(feeTypes.filter(type => category === 'UTILITY' ? utilityCodes.has(type.code) : !utilityCodes.has(type.code)).map(type => String(type.id)))
         const households: HouseholdStatisticsReport[] = []
         for (let i = 0; i < options.households.length; i += 8) {
           households.push(...await Promise.all(options.households.slice(i, i + 8).map(item => householdStatisticsApi.report(item.id, '', controller.signal))))
         }
-        if (!controller.signal.aborted) setData({ fees: report.items, households })
+        if (!controller.signal.aborted) setData({ fees: report.items.filter(fee => internalTypeIds.has(fee.feeTypeId)), households })
       }).catch(err => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Vui lòng thử lại.') })
     return () => controller.abort()
-  }, [])
+  }, [category])
   const fees = data?.fees.filter(fee => fee.periodMonth?.startsWith(yearMode ? month.slice(0, 4) : month)) ?? []
   const availableTypes = new Map(fees.map(fee => [fee.feeTypeId, fee.feeTypeName]))
   const activeType = availableTypes.has(selectedType) ? selectedType : (availableTypes.keys().next().value ?? '')
@@ -94,8 +97,6 @@ export default function MandatoryOverview() {
     item.due += cents(fee.amountDue); item.paid += cents(fee.amountCollected ?? '0'); types.set(fee.feeTypeId, item)
   }
   const count = grouped.paid.length + grouped.partial.length + grouped.unpaid.length
-  const paidAngle = count ? grouped.paid.length / count * 100 : 0
-  const partialAngle = count ? (grouped.paid.length + grouped.partial.length) / count * 100 : 0
   const periodLabel = yearMode ? `Năm ${month.slice(0, 4)}` : `Tháng ${month.slice(5)}/${month.slice(0, 4)}`
   function changePeriod(nextMonth: string, nextYearMode: boolean) {
     const nextFees = data?.fees.filter(fee => fee.periodMonth?.startsWith(nextYearMode ? nextMonth.slice(0, 4) : nextMonth)) ?? []
@@ -128,30 +129,23 @@ export default function MandatoryOverview() {
     : exportable
       ? `Xuất công nợ ${activeName} của ${periodLabel}.`
       : 'Chọn tháng có khoản thu đã phát hành để xuất công nợ.'
-  return <section className="unified-statistics">
-    <header className="page-heading"><div><h1>Thống kê thu phí bắt buộc</h1><p>Theo dõi kết quả thu phí bắt buộc theo kỳ.</p></div>
-      <div className="overview-export">
-        <button className="secondary-button" type="button" disabled={!exportable || exporting} aria-describedby="overview-export-hint" onClick={() => void exportDebt()}>
-          {exporting ? 'Đang xuất…' : 'Xuất công nợ Excel'}
-        </button>
-        <p id="overview-export-hint">{exportHint}</p>
-      </div>
-    </header>
+  return <section className="unified-statistics internal-fee-overview" aria-label={category === 'UTILITY' ? 'Thống kê phí tiện ích' : 'Thống kê phí nội bộ'}>
+    {!embedded && <header><h1>{category === 'UTILITY' ? 'Thống kê phí tiện ích' : 'Thống kê phí nội bộ'}</h1></header>}
+    <div className="internal-overview-toolbar"><h2>Kết quả thu phí</h2><div className="internal-period-fields">
+      <label className="field">{yearMode ? 'Năm' : 'Tháng'}{yearMode ? <input type="number" min="1900" max="9999" value={month.slice(0, 4)} onChange={event => { if (/^[0-9]{4}$/.test(event.target.value)) changePeriod(`${event.target.value}-${month.slice(5)}`, yearMode) }} /> : <input type="month" value={month} onChange={event => { if (event.target.value) changePeriod(event.target.value, yearMode) }} />}</label>
+      <button type="button" className="secondary-button internal-period-switch" onClick={() => changePeriod(month, !yearMode)}>{yearMode ? 'Thống kê theo tháng' : 'Thống kê theo năm'}</button>
+    </div><button className="secondary-button" type="button" disabled={!exportable || exporting} title={exportHint} onClick={() => void exportDebt()}>{exporting ? 'Đang xuất…' : 'Xuất công nợ Excel'}</button></div>
     {exportError && <p className="form-error" role="alert">{exportError}</p>}
-    <section className="form-card unified-card"><div className="unified-filter-grid">
-      <label className="field">{yearMode ? 'Năm' : 'Tháng'}{yearMode ? <input type="number" min="1900" max="9999" value={month.slice(0, 4)} onChange={event => changePeriod(`${event.target.value}-${month.slice(5)}`, yearMode)} /> : <input type="month" value={month} onChange={event => changePeriod(event.target.value, yearMode)} />}</label>
-      <button className="primary-button overview-period-button" type="button" onClick={() => changePeriod(month, !yearMode)}>{yearMode ? 'Thống kê theo tháng' : 'Thống kê theo năm'}</button>
-    </div></section>
     {error && <p className="form-error" role="alert">Không thể tải thống kê. {error}</p>}
     {!data && !error && <p role="status">Đang tải thống kê…</p>}
-    {data && <><section className="form-card unified-card"><h2>Tổng quan thu phí</h2><p>{yearMode ? `Năm ${month.slice(0, 4)}` : `Tháng ${month.slice(5)}/${month.slice(0, 4)}`} · Các khoản đã phát hành</p>
-      <dl className="unified-metrics"><div><dt>Tổng phải thu bắt buộc</dt><dd>{formatVnd(money(due))}</dd></div><div className="unified-received"><dt>Tổng đã thu bắt buộc</dt><dd>{formatVnd(money(paid))}</dd></div><div className="unified-unpaid"><dt>Tổng còn phải thu</dt><dd>{formatVnd(money(remaining))}</dd></div><div><dt>Tỷ lệ thu phí</dt><dd>{ratio(paid, due)}%</dd></div></dl>
-      {yearMode ? <AnnualChart fees={fees} year={month.slice(0, 4)} /> : <div className="overview-status"><h2>Trạng thái thanh toán của các hộ</h2>
-        {activeName ? <>        <label className="field overview-type">Loại phí<select value={activeType} onChange={event => { setSelectedType(event.target.value); setExportError(''); setGroup(null) }}>{[...availableTypes].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-          <p>{activeName} · {periodLabel}. Mỗi hộ được tính một lần theo tổng các khoản thuộc loại phí này.</p>
-          <div className="overview-chart"><div className="overview-donut" style={{ background: count ? `conic-gradient(#16a05a 0 ${paidAngle}%, #eab308 ${paidAngle}% ${partialAngle}%, #dc2626 ${partialAngle}% 100%)` : '#e2e8f0' }}><div><strong>{count}</strong><span>Hộ gia đình</span></div></div><div className="overview-legend">{(['paid', 'partial', 'unpaid'] as Group[]).map(key => <button type="button" key={key} className="overview-group" onClick={() => setGroup(key)}><span className={`overview-dot ${key}`} />{labels[key]} <strong>{grouped[key].length}</strong></button>)}</div></div></> : <p>Không có loại phí đã phát hành trong kỳ này.</p>}
+    {data && <><section className="form-card unified-card"><p className="internal-period-caption">{periodLabel} · Các khoản đã phát hành</p>
+      <dl className="unified-metrics"><div><dt>Phải thu</dt><dd>{formatVnd(money(due))}</dd></div><div className="unified-received"><dt>Đã thu</dt><dd>{formatVnd(money(paid))}</dd></div><div className="unified-unpaid"><dt>Còn phải thu</dt><dd>{formatVnd(money(remaining))}</dd></div><div><dt>Tỷ lệ thu phí</dt><dd>{ratio(paid, due)}%</dd></div></dl>
+      {yearMode ? <AnnualChart fees={fees} year={month.slice(0, 4)} /> : <div className="overview-status"><h2>Thanh toán theo hộ</h2>
+        {activeName ? <><label className="field overview-type">Loại phí<select value={activeType} onChange={event => { setSelectedType(event.target.value); setExportError(''); setGroup(null) }}>{[...availableTypes].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+          <p className="internal-period-caption">{count} hộ · {activeName}</p>
+          <div className="internal-household-groups">{(['paid', 'partial', 'unpaid'] as Group[]).map(key => <button type="button" key={key} className="internal-household-group" onClick={() => setGroup(key)}><span className="internal-group-label"><span className={`overview-dot ${key}`} />{labels[key]}<strong>{grouped[key].length} hộ</strong></span><span className="internal-group-track" aria-hidden="true"><span className={`internal-group-fill ${key}`} style={{ width: `${count ? grouped[key].length / count * 100 : 0}%` }} /></span></button>)}</div></> : <p>Không có loại phí đã phát hành trong kỳ này.</p>}
       </div>}
-    </section><section className="form-card unified-card"><h2>Thống kê theo loại phí</h2>{types.size === 0 ? <p>Không có khoản phí đã phát hành trong kỳ này.</p> : <div className="unified-table-scroll"><table className="unified-table"><thead><tr><th>Loại phí</th><th>Phải thu</th><th>Đã thu</th><th>Tỷ lệ</th></tr></thead><tbody>{[...types.entries()].map(([id, type]) => <tr key={id}><th scope="row">{yearMode ? type.name : <button type="button" className="overview-type-link" aria-pressed={id === activeType} onClick={() => { setSelectedType(id); setGroup(null) }}>{type.name}</button>}</th><td>{formatVnd(money(type.due))}</td><td>{formatVnd(money(type.paid))}</td><td>{ratio(type.paid, type.due)}%</td></tr>)}</tbody></table></div>}</section></>}
+    </section><section className="form-card unified-card"><h2>Thống kê theo loại phí</h2>{types.size === 0 ? <p>Không có khoản phí đã phát hành trong kỳ này.</p> : <div className="unified-table-scroll"><table className="unified-table"><thead><tr><th>Loại phí</th><th>Phải thu</th><th>Đã thu</th><th>Còn nợ</th><th>Tỷ lệ</th></tr></thead><tbody>{[...types.entries()].map(([id, type]) => <tr key={id}><th scope="row">{yearMode ? type.name : <button type="button" className="overview-type-link" aria-pressed={id === activeType} onClick={() => { setSelectedType(id); setGroup(null) }}>{type.name}</button>}</th><td>{formatVnd(money(type.due))}</td><td>{formatVnd(money(type.paid))}</td><td>{formatVnd(money(type.due - type.paid))}</td><td>{ratio(type.paid, type.due)}%</td></tr>)}</tbody></table></div>}</section></>}
     {group && <WorkspaceDialog title={`${labels[group]} · ${activeName} · ${periodLabel}`} busy={false} onClose={() => setGroup(null)}>{grouped[group].length ? <ul className="overview-households">{grouped[group].map(item => <li key={item.household.id}><strong>{item.household.code}</strong>{item.household.apartmentNumber && <span>Căn {item.household.apartmentNumber}</span>}</li>)}</ul> : <p>Không có hộ gia đình trong nhóm này.</p>}</WorkspaceDialog>}
   </section>
 }
