@@ -11,6 +11,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class ParkingController {
     private final ParkingService service;
     public ParkingController(ParkingService service) { this.service=service; }
+    @GetMapping("/requests")
+    public List<Map<String,Object>> requests(java.security.Principal principal) { service.requireAdmin(principal.getName()); return service.registrationRequests(null); }
+    @PostMapping("/requests/{id}/decision") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void decide(java.security.Principal principal,@PathVariable long id,@RequestBody ParkingService.Decision input) { service.decide(principal.getName(),id,input); }
     @GetMapping("/vehicles")
     public List<Map<String,Object>> list(@RequestParam(required=false) String plate,
             @RequestParam(required=false) Long household, @RequestParam(required=false) String type) {

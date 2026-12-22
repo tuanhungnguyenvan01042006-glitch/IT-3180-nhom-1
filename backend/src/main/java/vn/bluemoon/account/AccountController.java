@@ -67,6 +67,7 @@ class AccountController {
             user.put("roles", roles(id));
             var links = jdbc.query("SELECT household_id FROM resident_account_households WHERE user_id=?", (rs,n) -> rs.getLong(1), id);
             user.put("householdId", links.isEmpty() ? null : links.getFirst());
+            user.put("householdCode", links.isEmpty() ? null : jdbc.queryForObject("SELECT code FROM households WHERE id=?", String.class, links.getFirst()));
         });
         return users;
     }
@@ -74,6 +75,19 @@ class AccountController {
     @GetMapping("/admin/resident-households") List<Map<String,Object>> residentHouseholds() {
         return jdbc.query("SELECT id,code FROM households WHERE status='ACTIVE' ORDER BY code", (rs,n) ->
                 Map.<String,Object>of("id", rs.getLong("id"), "code", rs.getString("code")));
+    }
+    @GetMapping("/admin/resident-households/{id}/members") List<Map<String,Object>> householdMembers(@PathVariable long id) {
+        return jdbc.query("SELECT r.id,r.full_name,r.date_of_birth FROM residents r JOIN households h ON h.id=r.household_id WHERE h.id=? AND h.status='ACTIVE' AND r.status='ACTIVE' ORDER BY r.full_name,r.id", (rs,n) ->
+                Map.<String,Object>of("id", rs.getLong("id"), "fullName", rs.getString("full_name"), "dateOfBirth", rs.getDate("date_of_birth").toLocalDate().toString()), id);
+    }
+    @PostMapping("/admin/users/{id}/deactivate") @Transactional
+    void deactivateUser(@PathVariable long id, Principal principal) {
+        var rows = jdbc.queryForList("SELECT username,status FROM users WHERE id=? FOR UPDATE", id);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản.");
+        var target = rows.getFirst();
+        if (principal.getName().equals(target.get("username"))) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể dừng tài khoản đang đăng nhập.");
+        if ("LOCKED".equals(target.get("status"))) return;
+        jdbc.update("UPDATE users SET status='LOCKED',auth_version=auth_version+1 WHERE id=?", id);
     }
     @PutMapping("/admin/users/{id}") @Transactional
     void updateUser(@PathVariable long id, @Valid @RequestBody AdminUpdate input, Principal principal) {

@@ -47,7 +47,7 @@ class ParkingIntegrationTests {
     }
     private LocalDate today() { return LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")); }
     private void add(Fixture f,String plate,String type) {
-        parking.register(f.username,new ParkingService.Registration(plate,type));
+        parking.register(f.username,new ParkingService.Registration(plate,type,java.time.YearMonth.now().plusMonths(1).toString()));
     }
     private void publish(LocalDate due) {
         var day=today();

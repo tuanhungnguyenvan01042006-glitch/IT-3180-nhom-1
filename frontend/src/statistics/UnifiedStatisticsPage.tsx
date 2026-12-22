@@ -169,7 +169,7 @@ function ReportDetails({ rows, mandatory, household, onTransactions }: {
   </section>
 }
 
-export function ExistingStatisticsPage({ focusCashFlow = false }: { focusCashFlow?: boolean }) {
+export function ExistingStatisticsPage({ focusCashFlow = false, embedded = false }: { focusCashFlow?: boolean; embedded?: boolean }) {
   const [filters, setFilters] = useState<Filters>({ ...defaultFilters, mandatory: 'false' })
   const [catalog, setCatalog] = useState<{ fees: FeeStatisticsItem[]; households: HouseholdStatisticsOptions['households'] } | null>(null)
   const [optionsError, setOptionsError] = useState('')
@@ -235,7 +235,7 @@ export function ExistingStatisticsPage({ focusCashFlow = false }: { focusCashFlo
 
   return <section className="unified-statistics" aria-labelledby="statistics-title">
     <header className="page-heading">
-      <div><h1 id="statistics-title">Thống kê đóng góp tự nguyện</h1><p>Theo dõi đóng góp của các hộ gia đình.</p></div>
+      <div>{embedded ? <h2 id="statistics-title">Kết quả đóng góp</h2> : <h1 id="statistics-title">Thống kê đóng góp tự nguyện</h1>}{!embedded && <p>Theo dõi đóng góp của các hộ gia đình.</p>}</div>
       <button className="secondary-button" type="button" disabled={exporting || !current?.report} onClick={() => void exportReport()}>
         {exporting ? 'Đang xuất…' : mandatory ? 'Xuất công nợ Excel' : 'Xuất đóng góp Excel'}
       </button>

@@ -27,6 +27,7 @@ export default function UtilityPage({ ref, onUpdated }: { ref?: Ref<UtilityManag
   const [newAmount,setNewAmount] = useState('')
   const [reason,setReason] = useState('')
   const [filter,setFilter] = useState('')
+  const [filterMonth,setFilterMonth] = useState(() => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit'}).format(new Date()))
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
   const [busy,setBusy] = useState(false)
@@ -59,18 +60,18 @@ export default function UtilityPage({ ref, onUpdated }: { ref?: Ref<UtilityManag
     setDetail(d); setAmounts({}); setPreview(null); setAdjust(null)
   }
   const lines = () => Object.entries(amounts).filter(([,v]) => v !== '').map(([id,v]) => ({ householdId:Number(id), amount:v }))
-  const visible = invoices.filter(i => !filter || i.type === filter)
+  const visible = invoices.filter(i => (!filter || i.type === filter) && (!filterMonth || i.month.slice(0,7) === filterMonth))
   return <div className="utility-manager">
     {error && !editing && !detail && !listOpen && <p className="form-error" role="alert">{error}</p>}
     {notice && <p className="form-notice" role="status">{notice}</p>}
-    {typesOpen && <WorkspaceDialog title="Danh sách phí tiện ích" busy={busy} onClose={() => setTypesOpen(false)}>
-      <p>Số tiền theo thông báo nhà cung cấp, phân bổ cho từng hộ khi tạo khoản thu.</p>
+    {typesOpen && <WorkspaceDialog title="Phí tiện ích" busy={busy} onClose={() => setTypesOpen(false)}>
+      <p className="fee-catalog-description">Phí thu theo tháng, phân bổ theo số tiền của từng hộ.</p>
       <ul className="fee-list">{Object.entries(labels).map(([code,label]) => <li key={code}><strong>Phí {label.toLowerCase() === 'internet' ? 'Internet' : label.toLowerCase()}</strong><span>Thu theo tháng · Số tiền theo từng hộ</span></li>)}</ul>
     </WorkspaceDialog>}
-    {listOpen && editing === null && !detail && <WorkspaceDialog title="Các khoản thu tiện ích" busy={busy} onClose={() => setListOpen(false)}>
+    {listOpen && editing === null && !detail && <WorkspaceDialog title="Danh sách khoản thu trong tháng" busy={busy} onClose={() => setListOpen(false)}>
     {error && <p className="form-error" role="alert">{error}</p>}
-    <section className="service-panel"><div className="service-panel-head"><p>Tra cứu khoản thu theo dịch vụ và kỳ. Mở chi tiết để phân bổ hoặc điều chỉnh số tiền từng hộ.</p>
-      <div className="service-toolbar"><span className="count-badge">{visible.length} khoản thu</span><label className="field">Lọc dịch vụ <select value={filter} onChange={e => setFilter(e.target.value)}><option value="">Tất cả</option>{Object.entries(labels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label></div></div>
+    <section className="service-panel"><div className="service-panel-head"><p>Chọn khoản thu để xem chi tiết hoặc phân bổ cho từng hộ.</p>
+      <div className="service-toolbar"><span className="count-badge">{visible.length} khoản thu</span><label className="field">Tháng <input type="month" value={filterMonth} onChange={e => setFilterMonth(e.target.value)} /></label><label className="field">Dịch vụ <select value={filter} onChange={e => setFilter(e.target.value)}><option value="">Tất cả</option>{Object.entries(labels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label></div></div>
     {visible.length === 0 ? <div className="empty-state">Không có khoản thu phù hợp với bộ lọc.</div> : <div className="table-wrap"><table><thead><tr><th>Dịch vụ</th><th>Kỳ</th><th>Mã tham chiếu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
       {visible.map(i => <tr key={i.id}><td>{labels[i.type]}</td><td>{i.month.slice(0,7).split('-').reverse().join('/')}</td><td>{i.reference}</td><td><span className={'status-badge ' + (i.feeId ? 'status-active' : 'status-pending')}><span/>{i.feeId ? 'Đã phát hành' : 'Nháp'}</span></td><td>
         {!i.feeId && <button className="secondary-button" onClick={() => edit(i)}>Sửa</button>} <button className="secondary-button" onClick={() => void run(() => open(i.id))}>Chi tiết</button>

@@ -22,6 +22,7 @@ export type HouseholdPage = {
   totalPages: number
 }
 export type Resident = {
+  hasIdentityNumber?: boolean
   id: string
   householdId: string
   fullName: string

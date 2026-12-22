@@ -2,9 +2,9 @@ import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react
 import './workspace-dialog.css'
 
 /** A single dialog for a list and its detail/edit steps. */
-export default function WorkspaceDialog({ title, step = null, backLabel = 'Quay lại', busy, onBack, onClose, children }: {
+export default function WorkspaceDialog({ title, step = null, backLabel = 'Quay lại', busy, onBack, onClose, children, inline = false }: {
   title: string; step?: string | null; backLabel?: string; busy: boolean
-  onBack?: () => void; onClose: () => void; children: ReactNode
+  onBack?: () => void; onClose: () => void; children: ReactNode; inline?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -13,18 +13,20 @@ export default function WorkspaceDialog({ title, step = null, backLabel = 'Quay 
   const listOpener = useRef<HTMLElement | null>(null)
   const id = useId()
   useEffect(() => {
+    if (inline) return
     const element = ref.current!
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     element.showModal()
     heading.current?.focus()
     return () => { element.close(); if (opener?.isConnected) opener.focus() }
-  }, [])
+  }, [inline])
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = step ? 0 : scroll.current
     if (!step && listOpener.current?.isConnected) listOpener.current.focus({ preventScroll: true })
     else heading.current?.focus({ preventScroll: true })
   }, [step])
   useEffect(() => {
+    if (inline) return
     const element = ref.current!
     const cancel = (event: Event) => {
       event.preventDefault()
@@ -33,7 +35,11 @@ export default function WorkspaceDialog({ title, step = null, backLabel = 'Quay 
     }
     element.addEventListener('cancel', cancel)
     return () => element.removeEventListener('cancel', cancel)
-  }, [busy, step, onBack, onClose])
+  }, [busy, step, onBack, onClose, inline])
+  if (inline) return <section aria-label={title}>
+    {step && onBack && <div className="workspace-dialog-back"><button type="button" className="secondary-button" disabled={busy} onClick={onBack}>← {backLabel}</button></div>}
+    <div ref={body}>{children}</div>
+  </section>
   return <dialog ref={ref} className="workspace-dialog" aria-labelledby={id}
     onKeyDown={event => {
       // Handle each step before the browser's close request, including repeated Escape presses.

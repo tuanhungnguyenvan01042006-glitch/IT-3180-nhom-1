@@ -173,6 +173,16 @@ public class ResidentChangeService {
         versions(c, List.of(household), members);
         validateRelations(members, c.newHeadResidentId(), c.relationships());
         if (household.getHeadResidentId().equals(c.newHeadResidentId())) throw conflict("INVALID_HEAD", "Nhân khẩu đã là chủ hộ.");
+        Resident newHead = members.stream().filter(member -> member.getId().equals(c.newHeadResidentId())).findFirst().orElseThrow(this::notFound);
+        String identity = newHead.getIdentityNumber();
+        if (identity == null || identity.isBlank()) {
+            identity = c.identityNumber();
+            if (identity == null) throw ApartmentException.invalid("identityNumber", "Cần khai báo CCCD của chủ hộ mới, gồm đúng 12 chữ số.");
+            if (residents.existsByIdentityNumberAndIdNot(identity, newHead.getId())) throw conflict("DUPLICATE_IDENTITY", "Số CCCD đã được sử dụng.");
+            newHead.updatePersonal(newHead.getFullName(), newHead.getDateOfBirth(), newHead.getGender(), identity, null);
+        } else if (c.identityNumber() != null && !identity.equals(c.identityNumber())) {
+            throw conflict("IDENTITY_ALREADY_DECLARED", "Thành viên đã có CCCD. Vui lòng dùng thông tin đã khai báo.");
+        }
         Map<Long, String> before = snapshots(members, household);
         applyRelations(members, c.newHeadResidentId(), c.relationships());
         household.changeHead(c.newHeadResidentId());

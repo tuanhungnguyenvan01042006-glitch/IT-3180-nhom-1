@@ -10,7 +10,9 @@ class ResidentHeadSplitTests extends ResidentWorkflowTestSupport {
         var body = command(versions(List.of(household[0]), Arrays.asList(household).subList(1, household.length)));
         Map<String, String> relations = new TreeMap<>();
         for (int i = 1; i < household.length; i++) if (!household[i].equals(newHead)) relations.put(household[i], "OTHER");
-        body.put("newHeadResidentId", newHead); body.put("relationships", relations); return body;
+        body.put("newHeadResidentId", newHead); body.put("relationships", relations);
+        body.put("identityNumber", String.format("%012d", 900000000000L + Long.parseLong(newHead)));
+        return body;
     }
     Map<String, Object> split(String[] household, String apartmentId, String code) {
         var body = command(versions(List.of(household[0]), Arrays.asList(household).subList(1, household.length)));

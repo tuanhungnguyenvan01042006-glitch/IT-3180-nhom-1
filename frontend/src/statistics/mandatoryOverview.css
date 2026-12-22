@@ -29,3 +29,34 @@
 .annual-chart-legend i { width: 10px; height: 10px; border-radius: 50%; }
 .annual-chart-details { margin-top: 16px; color: #17365d; }
 .annual-chart-details summary { cursor: pointer; }
+.internal-fee-overview { gap: 16px; }
+.internal-overview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.internal-overview-toolbar h2 { margin: 0; font-size: 1.25rem; }
+.internal-period-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.internal-period-fields .field { display: grid; gap: 4px; margin: 0; font-size: .875rem; min-width: 130px; }
+.internal-period-fields input, .internal-period-fields select { min-height: 44px; width: 100%; box-sizing: border-box; }
+.internal-period-switch { min-height: 44px; white-space: nowrap; }
+.internal-fee-overview .internal-period-caption { margin: 0 0 16px; font-size: .875rem; color: #53647c; }
+.internal-fee-overview .unified-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+.internal-fee-overview .unified-metrics > div { background: none; border: 0; border-radius: 0; padding: 0 16px; border-right: 1px solid #e2e8f0; }
+.internal-fee-overview .unified-metrics > div:first-child { padding-left: 0; }
+.internal-fee-overview .unified-metrics > div:last-child { border-right: 0; }
+.internal-fee-overview .unified-metrics dd { font-size: 1.25rem; }
+.internal-fee-overview .overview-type { margin: 12px 0; max-width: 280px; }
+.internal-household-groups { display: grid; gap: 4px; max-width: 640px; }
+.internal-household-group { padding: 12px 0; border: 0; background: transparent; text-align: left; cursor: pointer; color: #17365d; font: inherit; font-size: .875rem; }
+.internal-group-label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.internal-group-label strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.internal-group-track { display: block; height: 6px; background: #edf1f5; border-radius: 3px; overflow: hidden; }
+.internal-group-fill { display: block; height: 100%; background: #16a05a; }
+.internal-group-fill.partial { background: #eab308; }
+.internal-group-fill.unpaid { background: #dc2626; }
+.internal-household-group:hover .internal-group-label { text-decoration: underline; }
+.internal-household-group:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; }
+.internal-fee-overview .unified-card > h2 { margin-bottom: 16px; }
+.internal-fee-overview .annual-chart-bars { height: 160px; }
+@media(max-width: 800px) {
+  .internal-fee-overview .unified-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 0; }
+  .internal-fee-overview .unified-metrics > div:nth-child(2) { border: 0; }
+  .internal-fee-overview .unified-metrics > div:nth-child(3) { padding-left: 0; }
+}

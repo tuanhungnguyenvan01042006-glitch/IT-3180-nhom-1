@@ -29,7 +29,7 @@ public final class ChangeRequests {
             Resident.Relationship relationship, ResidentRequests.Create newResident,
             LocalDate effectiveOn, String reason, Map<String, Long> expectedVersions) implements Command {}
     public record Head(long householdId, long newHeadResidentId, Map<Long, Resident.Relationship> relationships,
-            LocalDate effectiveOn, String reason, Map<String, Long> expectedVersions) implements Command {
+            LocalDate effectiveOn, String reason, Map<String, Long> expectedVersions, String identityNumber) implements Command {
         public Type type() { return Type.HEAD_CHANGE; }
     }
     public record Split(long householdId, List<Long> residentIds, String newHouseholdCode, long apartmentId,
@@ -60,10 +60,12 @@ public final class ChangeRequests {
                 text(body.get("reason"), "reason", 500, true), versions(body.get("expectedVersions")));
     }
     public static Head head(long householdId, Map<String, Object> body) {
-        allow(body, Set.of("newHeadResidentId", "relationships", "effectiveOn", "reason", "expectedVersions"));
+        allow(body, Set.of("newHeadResidentId", "relationships", "effectiveOn", "reason", "expectedVersions", "identityNumber"));
+        String identity = text(body.get("identityNumber"), "identityNumber", 12, false);
+        if (identity != null && !identity.matches("[0-9]{12}")) throw ApartmentException.invalid("identityNumber", "CCCD phải gồm đúng 12 chữ số.");
         return new Head(householdId, HouseholdRequests.id(body.get("newHeadResidentId"), "newHeadResidentId"),
                 relations(body.get("relationships"), "relationships"), date(body.get("effectiveOn"), "effectiveOn", true),
-                text(body.get("reason"), "reason", 500, true), versions(body.get("expectedVersions")));
+                text(body.get("reason"), "reason", 500, true), versions(body.get("expectedVersions")), identity);
     }
     public static Split split(long householdId, Map<String, Object> body) {
         allow(body, Set.of("residentIds", "newHouseholdCode", "apartmentId", "sourceHeadId", "targetHeadId", "sourceRelationships", "targetRelationships", "effectiveOn", "reason", "expectedVersions"));

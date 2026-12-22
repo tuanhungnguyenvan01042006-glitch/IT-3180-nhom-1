@@ -51,6 +51,7 @@ export default function HouseholdPage() {
   const [headChangeOpen, setHeadChangeOpen] = useState(false)
   const [newHead, setNewHead] = useState('')
   const [headReason, setHeadReason] = useState('')
+  const [headIdentity, setHeadIdentity] = useState('')
   const [headRelations, setHeadRelations] = useState<Record<string, string>>({})
   const pendingHead = useRef(new PendingChange())
   const [closeReason, setCloseReason] = useState('')
@@ -220,16 +221,20 @@ export default function HouseholdPage() {
   async function changeHead(event: FormEvent) {
     event.preventDefault()
     if (!household || submitting.current) return
+    const needsIdentity = !members.find(member => member.id === newHead)?.hasIdentityNumber
+    if (needsIdentity && !/^[0-9]{12}$/.test(headIdentity.trim())) {
+      setFields({ identityNumber: 'CCCD của chủ hộ mới phải gồm đúng 12 chữ số.' }); return
+    }
     if (!newHead || !headReason.trim() || members.some(member => member.id !== newHead && !headRelations[member.id])) {
       setFormError('Chọn chủ hộ mới, nhập lý do và chọn quan hệ của từng thành viên với chủ hộ mới.'); return
     }
     submitting.current = true; setBusy(true); setFormError('')
-    const body = { newHeadResidentId: newHead, relationships: Object.fromEntries(members.filter(member => member.id !== newHead).map(member => [member.id, headRelations[member.id]])), effectiveOn: today(), reason: headReason.trim(), expectedVersions: expectedVersions([household], members) }
+    const body = { newHeadResidentId: newHead, ...(needsIdentity ? { identityNumber: headIdentity.trim() } : {}), relationships: Object.fromEntries(members.filter(member => member.id !== newHead).map(member => [member.id, headRelations[member.id]])), effectiveOn: today(), reason: headReason.trim(), expectedVersions: expectedVersions([household], members) }
     try {
       const command = await pendingHead.current.prepare(JSON.stringify(body), async () => ({ path: `/api/households/${household.id}/change-head`, body }))
       await changeApi.execute(command.path, command.body, command.key)
-      pendingHead.current.clear(); setHeadChangeOpen(false); setNotice('Đã đổi chủ hộ.'); await refresh()
-    } catch (cause) { setFormError(message(cause)); if (cause instanceof ApiError && (cause.status === 400 || cause.status === 409)) pendingHead.current.clear() }
+      pendingHead.current.clear(); setHeadIdentity(''); setHeadChangeOpen(false); setNotice('Đã đổi chủ hộ.'); await refresh()
+    } catch (cause) { setFormError(message(cause)); setFields(apiFields(cause)); if (cause instanceof ApiError && (cause.status === 400 || cause.status === 409)) pendingHead.current.clear() }
     finally { submitting.current = false; setBusy(false) }
   }
   function chooseHousehold(id: string) {
@@ -318,7 +323,8 @@ export default function HouseholdPage() {
         {detailLoading && !household ? <p role="status">Đang tải thông tin hộ…</p> : detailError && !household ? <div className="alert" role="alert"><p>{detailError}</p>
           <button onClick={() => void loadDetail(selectedId)}>Tải lại</button></div> : household && <>
           {headChangeOpen && <section data-workspace-step><form onSubmit={changeHead}>
-            <div className="field"><label htmlFor="new-head">Chủ hộ mới</label><select id="new-head" value={newHead} required onChange={event => { setNewHead(event.target.value); setHeadRelations({}) }}><option value="">Chọn thành viên</option>{members.filter(member => member.id !== household.headResidentId).map(member => <option key={member.id} value={member.id}>{member.fullName}</option>)}</select></div>
+            <div className="field"><label htmlFor="new-head">Chủ hộ mới</label><select id="new-head" value={newHead} required disabled={busy} onChange={event => { setNewHead(event.target.value); setHeadIdentity(''); setFields({}); setHeadRelations({}) }}><option value="">Chọn thành viên</option>{members.filter(member => member.id !== household.headResidentId).map(member => <option key={member.id} value={member.id}>{member.fullName}</option>)}</select></div>
+            {newHead && (members.find(member => member.id === newHead)?.hasIdentityNumber ? <p className="field-help">Thành viên đã khai báo CCCD. Hệ thống sử dụng thông tin đã lưu.</p> : <div className="field"><label htmlFor="new-head-identity">CCCD của chủ hộ mới (bắt buộc)</label><input id="new-head-identity" value={headIdentity} required inputMode="numeric" pattern="[0-9]{12}" maxLength={12} disabled={busy} aria-invalid={!!fields.identityNumber} aria-describedby="new-head-identity-help" onChange={event => { setHeadIdentity(event.target.value); setFields({}) }} /><p id="new-head-identity-help" className={fields.identityNumber ? 'field-error' : 'field-help'}>{fields.identityNumber ?? 'Nhập đúng 12 chữ số. CCCD được lưu cùng thao tác đổi chủ hộ.'}</p></div>)}
             {newHead && members.filter(member => member.id !== newHead).map(member => <div className="field" key={member.id}><label htmlFor={`head-relation-${member.id}`}>Quan hệ của {member.fullName} với chủ hộ mới</label><select id={`head-relation-${member.id}`} required value={headRelations[member.id] ?? ''} onChange={event => setHeadRelations({ ...headRelations, [member.id]: event.target.value })}><option value="">Chọn quan hệ</option>{memberRelationships.map(relation => <option key={relation} value={relation}>{relationshipLabels[relation]}</option>)}</select></div>)}
             <div className="field"><label htmlFor="head-reason">Lý do đổi chủ hộ</label><textarea id="head-reason" required maxLength={500} value={headReason} onChange={event => setHeadReason(event.target.value)} /></div>
             {formError && <p className="alert" role="alert">{formError}</p>}
@@ -383,7 +389,7 @@ export default function HouseholdPage() {
           </div>}
           <ResidentPanel key={household.id} household={household} overviewHidden={headChangeOpen || closeOpen || residentOpen} onScreenChange={setMemberStep} onBusyChange={setMemberBusy} onChanged={async message => { await refresh(); if (message) setNotice(message) }} />
           {household.status !== 'INACTIVE' && !stepTitle && <div className="household-footer-actions">
-            {household.status === 'ACTIVE' && <button type="button" disabled={busy || memberBusy || members.length < 2} title={members.length < 2 ? 'Cần có thành viên khác đang cư trú.' : undefined} onClick={() => { setNewHead(''); setHeadRelations({}); setHeadReason(''); setFormError(''); setHeadChangeOpen(true) }}>Đổi chủ hộ</button>}
+            {household.status === 'ACTIVE' && <button type="button" disabled={busy || memberBusy || members.length < 2} title={members.length < 2 ? 'Cần có thành viên khác đang cư trú.' : undefined} onClick={() => { setNewHead(''); setHeadIdentity(''); setFields({}); setHeadRelations({}); setHeadReason(''); setFormError(''); setHeadChangeOpen(true) }}>Đổi chủ hộ</button>}
             <button type="button" className="household-danger-button" disabled={busy || (household.status === 'DRAFT' && members.length > 0)} title={household.status === 'DRAFT' && members.length > 0 ? 'Hộ nháp còn nhân khẩu đang hoạt động nên chưa thể ngưng.' : undefined} onClick={() => { setCloseReason(''); setFormError(''); setCloseOpen(true) }}>Ngưng hoạt động hộ</button>
           </div>}
           {household.status === 'INACTIVE' && !stepTitle && <p className="field-help">Hộ đã ngừng sử dụng; thông tin được giữ để bảo toàn lịch sử.</p>}

@@ -1,5 +1,24 @@
 # Quyết định dự án
 
+## Thay tài khoản đại diện đã dừng
+
+- Cho phép cấp tài khoản cư dân thay thế khi tài khoản đại diện cũ đã LOCKED. Chuyển liên kết đại diện hiện tại trong cùng transaction; giữ tài khoản cũ bị khóa và vai trò. Tạo thất bại khôi phục liên kết cũ. Tên đăng nhập và điện thoại vẫn phải duy nhất.
+
+## Admin cấp tài khoản
+
+- Thay đăng ký công khai/chờ duyệt bằng Admin tạo tài khoản ACTIVE với duy nhất MANAGER hoặc RESIDENT; không cấp ADMIN qua biểu mẫu này.
+- Cư dân phải gắn một hộ đang hoạt động, tuân thủ ràng buộc một tài khoản đại diện/hộ hiện có. Khóa hộ và tạo người dùng, cấp vai trò, gắn hộ trong cùng transaction; tên đăng nhập/điện thoại được kiểm tra trùng ở database.
+- Tách hai danh sách tài khoản theo tính chất sử dụng; giữ quyền chỉ Admin quản lý tài khoản. Tài khoản cũ không tự thay trạng thái hoặc liên kết.
+
+
+## Đăng ký phương tiện qua xét duyệt
+
+- Yêu cầu gắn với hộ từ tài khoản cư dân; thông tin hộ không nhận từ client. Tháng bắt đầu tối thiểu tháng kế tiếp lúc gửi. Admin duyệt khi tháng đăng ký chưa qua; yêu cầu chờ không giữ chỗ và chưa phát sinh phí. Khi duyệt, khóa dữ liệu nhà xe để kiểm tra sức chứa và tạo phương tiện một lần.
+
+## CCCD của chủ hộ mới
+
+- Khi đổi chủ hộ, thành viên được chọn phải có CCCD. Nếu chưa khai báo, nhận CCCD trong cùng lệnh đổi chủ hộ; không thay CCCD đã có qua nghiệp vụ này. DTO nhân khẩu chỉ trả cờ đã khai báo để biểu mẫu xác định trường bắt buộc.
+
 ## Tháng cư trú căn hộ
 
 - Một lượt cư trú bao gồm tháng chuyển đến và kết thúc trước tháng chuyển đi; các lượt cùng căn không được chồng lấn. Phí bắt buộc mới tham chiếu lượt cư trú của tháng thu và giữ snapshot khi phát hành.

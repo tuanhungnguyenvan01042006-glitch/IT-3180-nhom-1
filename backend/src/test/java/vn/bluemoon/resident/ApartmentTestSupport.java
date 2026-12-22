@@ -56,9 +56,8 @@ public class ApartmentTestSupport {
         String username = "i01" + UUID.randomUUID().toString().replace("-", "");
         String password = UUID.randomUUID().toString();
         String phoneNumber = String.format("%010d", Integer.toUnsignedLong(username.hashCode()));
-        var registered = request(client, port, "POST", "/api/accounts/register",
-                JSON.writeValueAsString(java.util.Map.of("username", username, "fullName", "Integration test", "phoneNumber", phoneNumber, "password", password)), true);
-        if (registered.statusCode() != 201) throw new IllegalStateException("Test registration failed: " + registered.statusCode());
+        accounts.update("INSERT INTO users(username,full_name,phone_number,password_hash,status) VALUES (?,?,?,?,?)",
+                username, "Integration test", phoneNumber, new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode(password), status);
         long id = accounts.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
         accounts.update("UPDATE users SET status = ? WHERE id = ?", status, id);
         if (role != null) accounts.update("INSERT INTO user_roles(user_id,role_id) SELECT ?,id FROM roles WHERE name = ?", id, role);

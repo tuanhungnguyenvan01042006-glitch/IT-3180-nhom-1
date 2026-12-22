@@ -48,3 +48,27 @@
 .claim-status-amber { background: #fff3e5; color: #a45b11; }
 .claim-status-blue { background: #eef4ff; color: #365fba; }
 .claim-status-red { background: #fff0ef; color: #a52e2e; }
+.parking-list-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; }
+.parking-vehicle-count { display: inline-block; margin-left: 12px; font-size: .875rem; font-weight: 400; color: #53647c; }
+.parking-list-heading .parking-search { width: min(280px, 100%); margin: 0; }
+.parking-capacity-summary { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: #53647c; font-size: .8125rem; }
+.parking-capacity-summary > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.parking-capacity-summary dt { font-weight: 600; color: var(--navy); }
+.parking-capacity-summary dd { margin: 0; }
+.parking-capacity-summary strong { font-variant-numeric: tabular-nums; color: var(--navy); }
+.parking-capacity-summary dd span { white-space: nowrap; }
+@media(max-width: 600px) {
+  .parking-list-heading .parking-search { width: 100%; }
+  .parking-capacity-summary { flex-direction: column; }
+  .parking-vehicle-count { margin-left: 8px; }
+}
+.parking-review-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin: 0 0 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.parking-review-summary dt { font-size: .8125rem; color: #53647c; margin-bottom: 4px; }
+.parking-review-summary dd { margin: 0; font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+.parking-review-form .field { display: grid; gap: 8px; margin: 0; }
+.parking-review-form textarea { display: block; width: 100%; box-sizing: border-box; min-height: 112px; resize: vertical; padding: 12px; font: inherit; font-size: .875rem; line-height: 1.5; color: var(--navy); border: 1px solid #bac8d7; border-radius: 6px; }
+.parking-review-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.parking-response { min-width: 180px; max-width: 360px; white-space: normal; overflow-wrap: anywhere; }
+.parking-fees-link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; background: transparent; border: 0; color: #1d4ed8; font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.parking-fees-link:hover { text-decoration: underline; }
+.parking-fees-link:focus-visible { outline: 2px solid #527a9d; outline-offset: 4px; }
