@@ -19,7 +19,7 @@ class ResidenceServiceUnitTests {
     private final ResidenceRecordRepository records = mock(ResidenceRecordRepository.class);
     private final ResidentRepository residents = mock(ResidentRepository.class);
     private final HouseholdRepository households = mock(HouseholdRepository.class);
-    private final ResidenceService service = new ResidenceService(records, residents, households, mock(ApartmentAccess.class), CLOCK);
+    private final ResidenceService service = new ResidenceService(records, residents, households, mock(ApartmentAccess.class), CLOCK, mock(org.springframework.jdbc.core.JdbcTemplate.class));
 
     @Test
     void sameDayResidenceIsActiveAtBothInclusiveBounds() {
@@ -60,7 +60,7 @@ class ResidenceServiceUnitTests {
     void rejectsEndingAnOpenResidenceAfterToday() {
         stubActiveResident();
         var record = new ResidenceRecord(9L, 5L, ResidenceRecord.Type.TEMPORARY_STAY, TODAY, null, null);
-        when(records.findResidentIdById(17L)).thenReturn(Optional.of(9L));
+        when(records.findById(17L)).thenReturn(Optional.of(record));
         when(records.findLockedById(17L)).thenReturn(Optional.of(record));
         var error = assertThrows(ApartmentException.class,
                 () -> service.end(17L, new ResidenceRequests.End(TODAY.plusDays(1), 0)));

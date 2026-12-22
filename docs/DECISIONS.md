@@ -1,5 +1,11 @@
 # Quyết định dự án
 
+## Tạm trú ngoài hộ và thống kê dân cư trên main
+
+- Mang chức năng tạm trú ngoài hộ từ `v2.1.1` sang main bằng migration V30, giữ nguyên V28 đăng ký xe và V29 giới hạn đăng nhập. Người tạm trú lưu riêng, không tạo nhân khẩu; ngày cuối vẫn hiệu lực, sau đó trạng thái được tính là đã kết thúc.
+- Database đã dùng V28 tạm trú của `v2.1.1` không nâng cấp trực tiếp theo chuỗi main vì trùng số phiên bản với V28 đăng ký xe; phải có kế hoạch chuyển dữ liệu riêng và giữ bản sao lưu.
+- Chủ hộ ban đầu được tổng hợp theo tháng chuyển đến của lượt cư trú đầu; tháng giao khoảng lọc được tính do không biết ngày cụ thể. Không tạo sự kiện lịch sử giả; không đếm trùng người đã có sự kiện ADD. Dữ liệu lịch sử phụ thuộc chất lượng lượt cư trú đầu.
+
 ## Hợp nhất hai chuỗi migration
 
 - Chuỗi V20–V28 của v2.1 đã được dùng trên cơ sở dữ liệu local; giữ nguyên tên và checksum các migration này. Migration account_login_attempts từ main được đánh số V29.

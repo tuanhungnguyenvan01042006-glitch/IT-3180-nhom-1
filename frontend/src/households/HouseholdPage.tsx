@@ -273,7 +273,7 @@ export default function HouseholdPage() {
         setFilterDraft(empty); setFilters(empty); setPage(0)
       }} />}
     {error && <div className="alert" role="alert"><p>{error}</p><button onClick={() => void load()}>Thử lại</button></div>}
-    <div className="household-grid">
+    <div className="household-grid household-list-grid">
       <HouseholdList data={data} apartments={apartments} page={page} loading={loading} error={error} busy={busy}
         onPageChange={setPage} onManage={chooseHousehold} />
 

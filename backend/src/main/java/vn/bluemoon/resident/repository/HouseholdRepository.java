@@ -29,6 +29,8 @@ public interface HouseholdRepository extends JpaRepository<Household, Long> {
     org.springframework.data.domain.Page<Object[]> search(String code, String headName, String apartmentCode,
             Household.Status status, org.springframework.data.domain.Pageable pageable);
     boolean existsByCode(String code);
+    @Query("select h.id, h.code, a.apartmentNumber from Household h join Apartment a on a.id = h.apartmentId where h.id in :ids")
+    List<Object[]> findResidenceLabels(Collection<Long> ids);
     boolean existsByApartmentIdAndStatusIn(long apartmentId, Collection<Household.Status> statuses);
 
     @Query("select h.apartmentId from Household h where h.id = :id")

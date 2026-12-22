@@ -42,7 +42,6 @@ export default function HouseholdCreateDialog({ busy, apartments, householdDraft
         <option value="UNSPECIFIED">Chưa xác định</option><option value="FEMALE">Nữ</option><option value="MALE">Nam</option><option value="OTHER">Khác</option></select></div>
       <div className="field"><label htmlFor="head-identity">CCCD chủ hộ (bắt buộc)</label><input id="head-identity" inputMode="numeric" maxLength={12} required value={headDraft.identityNumber}
         aria-invalid={!!fields.identityNumber} onChange={event => setHeadDraft(draft => ({ ...draft, identityNumber: event.target.value }))} />{fields.identityNumber && <p className="field-error">{fields.identityNumber}</p>}</div>
-      <p className="field-help">Các nhân khẩu khác có thể thêm sau tại mục Quản lý.</p>
       <div className="form-actions"><button className="primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Thêm hộ'}</button></div>
     </form>
   </ActionDialog>

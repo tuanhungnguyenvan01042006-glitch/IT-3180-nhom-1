@@ -10,10 +10,9 @@ import './App.css'
 import ApartmentWorkspace from './apartments/ApartmentWorkspace'
 import HouseholdPage from './households/HouseholdPage'
 import ResidencePage from './residence/ResidencePage'
-import ChangesPage from './changes/ChangesPage'
+import ResidentWorkspace from './changes/ResidentWorkspace'
 import ContributionPage from './contributions/ContributionPage'
 import PaymentPage from './payments/PaymentPage'
-import ResidentStatisticsPage from './statistics/ResidentStatisticsPage'
 import DashboardPage from './statistics/DashboardPage'
 
 const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên', RESIDENT: 'Cư dân' }
@@ -102,7 +101,7 @@ function App() {
       {account.roles.includes('RESIDENT') && <section className="sidebar-nav-section" aria-labelledby="nav-resident-title"><h2 id="nav-resident-title" className="sidebar-group-title">Dịch vụ cư dân</h2>{navItem('resident-portal', 'Khoản thu của hộ')}{navItem('resident-parking', 'Đăng ký phương tiện')}</section>}
       {canManageResidents && <>
         <section className="sidebar-nav-section" aria-labelledby="nav-overview-title"><h2 id="nav-overview-title" className="sidebar-group-title">Tổng quan &amp; căn hộ</h2>{navItem('dashboard', 'Tổng quan')}{navItem('apartments', 'Căn hộ')}</section>
-        <section className="sidebar-nav-section" aria-labelledby="nav-population-title"><h2 id="nav-population-title" className="sidebar-group-title">Quản lý dân cư</h2>{navItem('households', 'Hộ gia đình và nhân khẩu')}{navItem('residence', 'Tạm trú, tạm vắng')}{navItem('changes', 'Biến động nhân khẩu')}{navItem('resident-statistics', 'Thống kê dân cư')}</section>
+        <section className="sidebar-nav-section" aria-labelledby="nav-population-title"><h2 id="nav-population-title" className="sidebar-group-title">Quản lý dân cư</h2>{navItem('households', 'Hộ gia đình và nhân khẩu')}{navItem('residence', 'Tạm trú, tạm vắng')}{navItem('changes', 'Biến động nhân khẩu', ['resident-statistics'])}</section>
         <section className="sidebar-nav-section" aria-labelledby="nav-fees-title"><h2 id="nav-fees-title" className="sidebar-group-title">Quản lý khoản thu</h2>{navItem('payment-claims', 'Xác nhận thanh toán')}{navItem('payments', 'Phí nội bộ', ['statistics'])}{navItem('utility', 'Phí tiện ích', ['parking-fees', 'utility-statistics'])}{navItem('contributions', 'Đóng góp tự nguyện', ['voluntary-statistics'])}</section>
         <section className="sidebar-nav-section" aria-labelledby="nav-parking-title"><h2 id="nav-parking-title" className="sidebar-group-title">Quản lý nhà xe</h2>{navItem('parking', 'Danh sách phương tiện')}{account.roles.includes('ADMIN') && navItem('parking-requests', 'Duyệt đăng ký')}</section>
       </>}
@@ -124,12 +123,11 @@ function App() {
         {canManageResidents && page === 'apartments' && <ApartmentWorkspace />}
         {canManageResidents && page === 'households' && <HouseholdPage />}
         {canManageResidents && page === 'residence' && <ResidencePage />}
-        {canManageResidents && page === 'changes' && <ChangesPage />}
+        {canManageResidents && (page === 'changes' || page === 'resident-statistics') && <ResidentWorkspace key={page} initialPage={page === 'resident-statistics' ? 'statistics' : 'changes'} />}
         {canManageResidents && page === 'contributions' && <ContributionPage />}
         {canManageResidents && page === 'payments' && <PaymentPage key="standard" category="STANDARD" />}
         {canManageResidents && page === 'statistics' && <PaymentPage key="standard-statistics" category="STANDARD" initialView="statistics" />}
         {canManageResidents && page === 'voluntary-statistics' && <ContributionPage initialView="statistics" />}
-        {canManageResidents && page === 'resident-statistics' && <ResidentStatisticsPage />}
         {canManageResidents && page === 'dashboard' && <DashboardPage onNavigate={destination => { setPage(destination) }} />}
       </main><footer className="workspace-footer"><span>BlueMoon · Hệ thống quản lý chung cư</span><span>Không gian quản trị</span></footer></div>
   </div>

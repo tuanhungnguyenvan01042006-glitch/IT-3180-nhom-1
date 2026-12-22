@@ -1,5 +1,14 @@
 # Trạng thái dự án
 
+## Chuyển điều chỉnh cư dân từ v2.1.1 sang main
+
+- Đã chuyển giao diện danh sách hộ, đăng ký tạm trú ngoài hộ và thống kê cư dân sang nền main; giữ các refactor và phân quyền hiện tại. Migration tạm trú được đặt V30 sau V28/V29 hiện có.
+- Frontend build, lint và 42/42 test đạt; lint còn cảnh báo có sẵn. MySQL test riêng: 15/15 test cư trú, phân quyền, đồng thời và thống kê đạt; migration sạch V1–V30 thành công. Chưa chạy toàn bộ regression backend.
+- Database demo main đã được sao lưu và nâng cấp từ V29 lên V30; đã đối chiếu còn 5 căn hộ, 3 hộ và thống kê hộ chuyển đến tháng 01/2025. Đã kiểm tra giao diện các mục hộ, cư trú và thống kê trên trình duyệt. Bước tiếp theo: tiếp tục chỉnh theo yêu cầu.
+- Database từng áp dụng V28 tạm trú của nhánh `v2.1.1` không tương thích trực tiếp với chuỗi migration main (V28 đăng ký xe); cần kế hoạch chuyển dữ liệu riêng, không tự repair hoặc xóa dữ liệu.
+- Trang cư trú hiển thị căn hộ, mã hộ và các bộ lọc đang áp dụng. Đã kiểm tra giao diện local, 42 kiểm thử frontend và 12 kiểm thử backend cư trú liên quan; backend demo đã khởi động lại.
+- Chưa triển khai yêu cầu bỏ hoàn toàn trạng thái hộ bản nháp và chuyển dữ liệu nháp cũ; hệ thống vẫn hỗ trợ trạng thái này.
+
 ## Hợp nhất v2.1 vào main local
 
 - Hợp nhất các commit v2.1 đến f69ae7b với main 368d758, giữ bảo vệ đăng nhập/refactor từ 6d81287 và nghiệp vụ V2. Đã xử lý 10 file xung đột cùng các điểm không tương thích tự merge không phát hiện.

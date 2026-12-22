@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## Quản lý dân cư trên main
+
+- Mở rộng danh sách hộ; tổ chức lịch sử biến động và thống kê dân cư thành hai mục trong cùng trang.
+- Cho phép đăng ký tạm trú người ngoài hộ bằng hồ sơ riêng, tính trạng thái theo hạn và lọc hồ sơ theo hộ; migration V30 tiếp nối chuỗi main.
+- Chuyển đăng ký cư trú vào hộp thoại, ưu tiên danh sách hồ sơ và bộ lọc trên trang cư trú.
+- Hiển thị căn hộ trên hồ sơ cư trú và các bộ lọc đang áp dụng.
+- Thống kê bổ sung chủ hộ ban đầu theo tháng chuyển đến và tránh đếm trùng sự kiện thêm nhân khẩu.
+
 ## Hợp nhất v2.1 vào main local
 
 - Kết hợp bảo vệ đăng nhập và refactor component/báo cáo của main với tài khoản cư dân, lịch sử căn hộ, phí tiện ích và duyệt xe của v2.1.

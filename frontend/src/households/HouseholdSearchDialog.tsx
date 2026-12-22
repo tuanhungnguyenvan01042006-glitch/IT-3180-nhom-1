@@ -17,7 +17,7 @@ export default function HouseholdSearchDialog({ busy, filterDraft, setFilterDraf
           value={filterDraft[key]} onChange={event => setFilterDraft(draft => ({ ...draft, [key]: event.target.value }))} /></div>)}
       <div className="field"><label htmlFor="search-status">Trạng thái hộ</label><select id="search-status" value={filterDraft.status}
         onChange={event => setFilterDraft(draft => ({ ...draft, status: event.target.value }))}><option value="">Tất cả</option>
-        <option value="DRAFT">Bản nháp</option><option value="ACTIVE">Đang hoạt động</option><option value="INACTIVE">Ngừng sử dụng</option></select></div>
+        <option value="ACTIVE">Đang hoạt động</option><option value="INACTIVE">Ngừng sử dụng</option></select></div>
       <div className="form-actions"><button className="primary" disabled={busy}>Tìm kiếm</button><button type="button" disabled={busy} onClick={onClear}>Xóa bộ lọc</button></div>
     </form>
   </ActionDialog>
