@@ -1,5 +1,22 @@
 # Nhật ký thay đổi
 
+## Lịch sử căn hộ theo tháng
+
+- Trang Căn hộ gồm hai trang con Danh sách căn hộ và Lịch sử căn hộ, chuyển trực tiếp trong nội dung trang.
+- Sửa bản local phục vụ JavaScript cũ thiếu API lịch sử; bật polling theo dõi tệp trên Windows và xử lý lỗi tải trong trang lịch sử.
+- Thêm trang tra cứu lịch sử theo căn hộ; ghi tháng bắt đầu và kết thúc cư trú khi tạo, kích hoạt hoặc ngưng hộ.
+- Phí bắt buộc chọn hộ theo tháng cư trú; tháng chuyển đến được tính và tháng chuyển đi không tính. Khoản đã phát hành được giữ nguyên.
+
+## Đổi chủ hộ
+
+- Cho phép chọn chủ hộ mới trong các thành viên đang cư trú, cập nhật quan hệ với chủ hộ mới và ghi nhận lý do trong lịch sử biến động.
+
+## Trạng thái căn hộ
+
+- Hiển thị căn còn trống, đang được sử dụng theo hộ gia đình hoạt động, và bảo trì; thêm thống kê toàn chung cư và bộ lọc mở bằng nút Tìm kiếm.
+- Cho phép cập nhật số căn, tầng và diện tích khi căn còn trống; căn đang sử dụng có nút xem hộ gia đình và thành viên. Chỉ căn trống được chuyển sang bảo trì; căn bảo trì có thể mở lại và không nhận hộ gia đình mới.
+- Chuyển trạng thái `INACTIVE` cũ sang `MAINTENANCE` bằng migration V26.
+
 ## Tự khởi động bản V2 bằng Docker
 
 - Chạy frontend và backend bằng Compose, tự khởi động cùng MySQL khi Docker Engine mở.

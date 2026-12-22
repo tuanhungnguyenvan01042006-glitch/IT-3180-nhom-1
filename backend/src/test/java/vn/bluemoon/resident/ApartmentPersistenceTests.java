@@ -40,8 +40,8 @@ class ApartmentPersistenceTests {
     }
     @Test void deactivationPreservesRowAndCode() {
         var saved = repository.saveAndFlush(new Apartment("PERSIST-02", null, (short) 6, new BigDecimal("40.00")));
-        saved.deactivate(); repository.flush();
-        assertEquals(Apartment.Status.INACTIVE, repository.findById(saved.getId()).orElseThrow().getStatus());
+        saved.setMaintenance(true); repository.flush();
+        assertEquals(Apartment.Status.MAINTENANCE, repository.findById(saved.getId()).orElseThrow().getStatus());
         assertTrue(repository.existsByCode("PERSIST-02"));
         assertEquals(1, saved.getVersion());
     }

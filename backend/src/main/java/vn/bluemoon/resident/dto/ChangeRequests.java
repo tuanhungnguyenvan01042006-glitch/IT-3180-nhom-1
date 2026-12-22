@@ -12,14 +12,18 @@ public final class ChangeRequests {
     public sealed interface Command permits Movement, Head, Split, CloseHousehold {
         Type type(); LocalDate effectiveOn(); String reason(); Map<String, Long> expectedVersions();
     }
-    public record CloseHousehold(long householdId, LocalDate effectiveOn, String reason,
+    public record CloseHousehold(long householdId, LocalDate effectiveOn, LocalDate endMonth, String reason,
             Map<String, Long> expectedVersions) implements Command {
         public Type type() { return Type.MOVE_OUT; }
     }
     public static CloseHousehold closeHousehold(long householdId, Map<String, Object> body) {
-        allow(body, Set.of("effectiveOn", "reason", "expectedVersions"));
+        allow(body, Set.of("effectiveOn", "endMonth", "reason", "expectedVersions"));
         return new CloseHousehold(householdId, date(body.get("effectiveOn"), "effectiveOn", true),
-                text(body.get("reason"), "reason", 500, true), versions(body.get("expectedVersions")));
+                month(body.get("endMonth")), text(body.get("reason"), "reason", 500, true), versions(body.get("expectedVersions")));
+    }
+    private static LocalDate month(Object value) {
+        try { return java.time.YearMonth.parse((String)value).atDay(1); }
+        catch (RuntimeException ex) { throw ApartmentException.invalid("endMonth", "Chọn tháng chuyển đi hợp lệ."); }
     }
     public record Movement(Type type, Long residentId, Long fromHouseholdId, Long toHouseholdId,
             Resident.Relationship relationship, ResidentRequests.Create newResident,

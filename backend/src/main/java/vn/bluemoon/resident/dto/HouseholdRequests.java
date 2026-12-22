@@ -11,10 +11,10 @@ import vn.bluemoon.resident.service.ApartmentException;
 public final class HouseholdRequests {
     private HouseholdRequests() {}
 
-    public record Official(long apartmentId, String note, ResidentRequests.Create head) {
+    public record Official(long apartmentId, String note, ResidentRequests.Create head, LocalDate startMonth) {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public static Official from(Map<String, Object> body) {
-            allow(body, Set.of("apartmentId", "note", "head"));
+            allow(body, Set.of("apartmentId", "note", "head", "startMonth"));
             Object rawHead = body.get("head");
             if (!(rawHead instanceof Map<?, ?> head)) throw ApartmentException.invalid("head", "Cần nhập thông tin chủ hộ.");
             Map<String, Object> personal = new java.util.HashMap<>();
@@ -27,7 +27,11 @@ public final class HouseholdRequests {
             ResidentRequests.Create parsedHead = ResidentRequests.Create.from(personal);
             if (parsedHead.identityNumber() == null)
                 throw ApartmentException.invalid("identityNumber", "CCCD của chủ hộ là bắt buộc và gồm 12 chữ số.");
-            return new Official(id(body.get("apartmentId"), "apartmentId"), HouseholdRequests.note(body.get("note")), parsedHead);
+            LocalDate start;
+            try { start = java.time.YearMonth.parse((String)body.get("startMonth")).atDay(1); }
+            catch (RuntimeException ex) { throw ApartmentException.invalid("startMonth", "Chọn tháng chuyển đến hợp lệ."); }
+            if (start.isAfter(LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).withDayOfMonth(1))) throw ApartmentException.invalid("startMonth", "Tháng chuyển đến không được ở tương lai.");
+            return new Official(id(body.get("apartmentId"), "apartmentId"), HouseholdRequests.note(body.get("note")), parsedHead, start);
         }
     }
 

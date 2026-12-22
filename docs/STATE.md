@@ -1,5 +1,20 @@
 # Trạng thái dự án
 
+## Lịch sử căn hộ theo tháng trên local
+
+- Gộp danh sách và lịch sử thành hai trang con trong Căn hộ; bỏ mục lịch sử riêng trên sidebar. Frontend build đạt và kiểm tra mã thực tế Vite phục vụ có đủ hai trang con. Chưa kiểm tra trực quan do giới hạn công cụ trình duyệt Windows.
+- Đã xử lý Vite giữ module cũ trên Windows, khởi động lại cổng 5191 và kiểm tra module thực tế có API lịch sử cùng nhánh render trang. API trả mảng hợp lệ cho 4 căn có lịch sử và 1 căn rỗng; frontend build đạt. Chưa kiểm tra trực quan vì công cụ trình duyệt Windows bị chặn trong phiên này.
+- Thêm bảng lượt cư trú và trang tra cứu theo căn. Tháng bắt đầu được tính, tháng kết thúc không tính; khoản thu dự kiến chọn hộ theo kỳ cư trú. Diện tích với các lượt cũ chuyển từ diện tích hiện tại, cần đối chiếu nếu diện tích đã thay đổi trước khi nâng cấp.
+
+## Đổi chủ hộ trong quản lý hộ
+
+- Đã bổ sung thao tác đổi chủ hộ và khai báo quan hệ của các thành viên với chủ hộ mới, sử dụng API biến động hiện có. Frontend build thành công; chưa kiểm tra thao tác trên trình duyệt.
+
+## Quản lý trạng thái căn hộ trên V2 local
+
+- Đã bổ sung ba trạng thái hiển thị và thống kê toàn chung cư. Bộ lọc căn hộ mở trong hộp thoại tìm kiếm; căn trống có thể cập nhật thông tin và căn đang sử dụng có thể xem hộ gia đình.
+- Migration V26 chuyển trạng thái ngừng sử dụng cũ sang bảo trì. Đã kiểm tra 9 ca API/persistence căn hộ trên MySQL cô lập, frontend build thành công; bản local có 5 căn với thống kê 1 trống, 4 sử dụng. Cần kiểm tra hồi quy toàn bộ luồng hộ gia đình trước khi tích hợp vào nhánh chính.
+
 ## V2 local tự chạy bằng Docker
 
 - Frontend và backend chạy trong Compose `bluemoon-v2`, dùng mạng `bluemoon-resident-network` để kết nối database cư dân hiện có.

@@ -26,14 +26,16 @@ public class HouseholdService {
     private final ApartmentAccess access;
     private final ResidentRepository residents;
     private final HouseholdCodeGenerator codes;
+    private final OccupancyService occupancy;
 
     public HouseholdService(HouseholdRepository households, ApartmentRepository apartments, ResidentRepository residents,
-                            ApartmentAccess access, HouseholdCodeGenerator codes) {
+                            ApartmentAccess access, HouseholdCodeGenerator codes, OccupancyService occupancy) {
         this.households = households;
         this.apartments = apartments;
         this.residents = residents;
         this.access = access;
         this.codes = codes;
+        this.occupancy = occupancy;
     }
 
     @Transactional(readOnly = true)
@@ -100,8 +102,9 @@ public class HouseholdService {
                 head.gender(), head.identityNumber(), head.relationship()));
         resident.markAsHead();
         residents.flush();
-        household.activate(resident.getId(), java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
+        household.activate(resident.getId(), input.startMonth());
         households.flush();
+        occupancy.start(apartment.getId(), household.getId(), resident.getId(), input.startMonth());
         return HouseholdView.from(household);
     }
 
@@ -150,6 +153,7 @@ public class HouseholdService {
         residents.flush();
         household.activate(head.getId(), input.startedOn());
         households.flush();
+        occupancy.start(apartment.getId(), household.getId(), head.getId(), input.startedOn());
         return HouseholdView.from(household);
     }
 

@@ -7,7 +7,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import RegistrationForm from './RegistrationForm'
 import { api, type Account } from './accountApi'
 import './App.css'
-import ApartmentPage from './apartments/ApartmentPage'
+import ApartmentWorkspace from './apartments/ApartmentWorkspace'
 import HouseholdPage from './households/HouseholdPage'
 import ResidencePage from './residence/ResidencePage'
 import ChangesPage from './changes/ChangesPage'
@@ -131,7 +131,7 @@ function App() {
         {canManageResidents && page === 'utility' && <PaymentPage key="utility" category="UTILITY" />}
         {canManageResidents && page === 'parking' && <ParkingPage />}
         {canManageResidents && page === 'parking-fees' && <ParkingFeesPage />}
-        {canManageResidents && page === 'apartments' && <ApartmentPage />}
+        {canManageResidents && page === 'apartments' && <ApartmentWorkspace />}
         {canManageResidents && page === 'households' && <HouseholdPage />}
         {canManageResidents && page === 'residence' && <ResidencePage />}
         {canManageResidents && page === 'changes' && <ChangesPage />}

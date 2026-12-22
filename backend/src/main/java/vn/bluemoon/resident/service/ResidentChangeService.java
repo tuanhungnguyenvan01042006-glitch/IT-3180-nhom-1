@@ -33,14 +33,16 @@ public class ResidentChangeService {
     private final AuthenticatedActor actors;
     private final Clock clock;
     private final HouseholdCodeGenerator codes;
+    private final OccupancyService occupancy;
     private final TransactionTemplate transaction;
     private final JsonMapper json = JsonMapper.builder().build();
     public ResidentChangeService(ApartmentRepository apartments, HouseholdRepository households, ResidentRepository residents,
             ResidenceRecordRepository records, ResidentChangeRepository changes, ApartmentAccess access,
-            AuthenticatedActor actors, Clock clock, PlatformTransactionManager manager, HouseholdCodeGenerator codes) {
+            AuthenticatedActor actors, Clock clock, PlatformTransactionManager manager, HouseholdCodeGenerator codes, OccupancyService occupancy) {
         this.apartments = apartments; this.households = households; this.residents = residents; this.records = records;
         this.changes = changes; this.access = access; this.actors = actors; this.clock = clock;
         this.codes = codes;
+        this.occupancy = occupancy;
         transaction = new TransactionTemplate(manager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -80,6 +82,7 @@ public class ResidentChangeService {
         var previous = replay(key, hash, actor); if (previous != null) return previous;
         Household household = context.households.get(c.householdId());
         active(household, context);
+        if (c.endMonth().isAfter(LocalDate.now(clock).withDayOfMonth(1))) throw ApartmentException.invalid("endMonth", "Tháng chuyển đi không được ở tương lai.");
         List<Resident> members = activeMembers(context, household.getId());
         versions(c, List.of(household), members);
         if (members.isEmpty() || members.stream().noneMatch(r -> r.getId().equals(household.getHeadResidentId())))
@@ -88,6 +91,7 @@ public class ResidentChangeService {
         Map<Long, String> before = snapshots(members, household);
         members.forEach(Resident::deactivate);
         household.close(c.effectiveOn());
+        occupancy.close(household.getId(), c.endMonth());
         residents.flush(); households.flush();
         boolean first = true;
         for (Resident member : members) {
@@ -209,6 +213,7 @@ public class ResidentChangeService {
         applyRelations(moved, c.targetHeadId(), c.targetRelationships());
         residents.flush();
         target.activate(c.targetHeadId(), c.effectiveOn()); households.flush();
+        occupancy.start(targetApartment.getId(), target.getId(), c.targetHeadId(), c.effectiveOn());
         boolean first = true;
         for (Resident member : members) {
             Household after = selected.contains(member.getId()) ? target : source;

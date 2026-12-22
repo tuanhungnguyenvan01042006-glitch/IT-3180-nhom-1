@@ -25,7 +25,7 @@ class ApartmentApiTests {
     @LocalServerPort int port;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    @Test void crudKeepsIdentityAndDeactivationHistory() throws Exception {
+    @Test void apartmentDetailsAreImmutableAndMaintenanceCanBeReopened() throws Exception {
         var create = send(port,"POST","/api/apartments","{\"apartmentNumber\":\" api-01 \",\"floor\":6,\"area\":\"75.50\"}","write");
         assertEquals(201,create.statusCode(),create.body());
         var value = json.readTree(create.body());
@@ -35,12 +35,13 @@ class ApartmentApiTests {
         assertEquals("75.50",value.get("area").asString());
         assertEquals(200,send(port,"GET",path,null,"read").statusCode());
         var update = send(port,"PUT",path,"{\"apartmentNumber\":\"API-01\",\"floor\":7,\"area\":\"80.25\",\"version\":0}","write");
-        assertEquals(200,update.statusCode(),update.body());
-        assertEquals("80.25",json.readTree(update.body()).get("area").asString());
+        assertEquals(409,update.statusCode(),update.body());
         assertEquals(409,send(port,"PUT",path,"{\"apartmentNumber\":\"API-01\",\"floor\":8,\"area\":\"81\",\"version\":0}","write").statusCode());
-        assertEquals(204,send(port,"DELETE",path+"?expectedVersion=1",null,"write").statusCode());
+        assertEquals(200,send(port,"POST",path+"/maintenance?expectedVersion=0",null,"write").statusCode());
         var after = send(port,"GET",path,null,"read");
-        assertEquals("INACTIVE",json.readTree(after.body()).get("status").asString());
+        assertEquals("MAINTENANCE",json.readTree(after.body()).get("status").asString());
+        assertEquals(200,send(port,"POST",path+"/reopen?expectedVersion=1",null,"write").statusCode());
+        assertEquals("AVAILABLE",json.readTree(send(port,"GET",path,null,"read").body()).get("status").asString());
         assertEquals(409,send(port,"POST","/api/apartments","{\"apartmentNumber\":\"API-01\",\"floor\":6,\"area\":\"40\"}","write").statusCode());
     }
     @Test void permissionChecksPrecedeValidationAndLookup() throws Exception {
@@ -53,15 +54,16 @@ class ApartmentApiTests {
         assertEquals(401,send(port,"GET","/api/apartments",null,"locked").statusCode());
         assertEquals(404,send(port,"GET","/api/apartments/9223372036854775807",null,"read").statusCode());
     }
-    @Test void referencesBlockDeactivationWithoutDeletingAnything() throws Exception {
+    @Test void summaryAndStatusFiltersUseAllApartments() throws Exception {
         var created = send(port,"POST","/api/apartments","{\"apartmentNumber\":\"API-REF\",\"floor\":6,\"area\":\"40\"}","write");
         long id = Long.parseLong(json.readTree(created.body()).get("id").asString());
-        ApartmentTestSupport.REFERENCED.add(id);
-        try {
-            var result = send(port,"DELETE","/api/apartments/"+id+"?expectedVersion=0",null,"write");
-            assertEquals(409,result.statusCode()); assertTrue(result.body().contains("APARTMENT_IN_USE"));
-            assertTrue(send(port,"GET","/api/apartments/"+id,null,"read").body().contains("ACTIVE"));
-        } finally { ApartmentTestSupport.REFERENCED.remove(id); }
+        var before = json.readTree(send(port,"GET","/api/apartments/summary",null,"read").body());
+        assertTrue(before.get("available").asLong() >= 1);
+        assertEquals(200, send(port,"POST","/api/apartments/"+id+"/maintenance?expectedVersion=0",null,"write").statusCode());
+        var after = json.readTree(send(port,"GET","/api/apartments/summary",null,"read").body());
+        assertEquals(before.get("maintenance").asLong()+1,after.get("maintenance").asLong());
+        assertEquals(before.get("available").asLong()-1,after.get("available").asLong());
+        assertEquals(200,send(port,"GET","/api/apartments?status=MAINTENANCE",null,"read").statusCode());
     }
     @Test void listAndMalformedRequestsUseContract() throws Exception {
         var list = send(port,"GET","/api/apartments?page=0&size=1&sort=code,asc",null,"read");
@@ -100,8 +102,8 @@ class ApartmentApiTests {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             Callable<Integer> action = () -> { gate.await(); return send(port,"PUT",path,"{\"apartmentNumber\":\"RACE-UPDATE\",\"floor\":7,\"area\":\"41\",\"version\":0}","write").statusCode(); };
             var first = executor.submit(action); var second = executor.submit(action); gate.countDown();
-            assertEquals(List.of(200,409),java.util.stream.Stream.of(first.get(20,TimeUnit.SECONDS),second.get(20,TimeUnit.SECONDS)).sorted().toList());
+            assertEquals(List.of(409,409),java.util.stream.Stream.of(first.get(20,TimeUnit.SECONDS),second.get(20,TimeUnit.SECONDS)).sorted().toList());
         }
-        assertEquals(1,json.readTree(send(port,"GET",path,null,"read").body()).get("version").asLong());
+        assertEquals(0,json.readTree(send(port,"GET",path,null,"read").body()).get("version").asLong());
     }
 }

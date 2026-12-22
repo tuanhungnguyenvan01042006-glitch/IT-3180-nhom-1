@@ -1,5 +1,14 @@
 # Quyết định dự án
 
+## Tháng cư trú căn hộ
+
+- Một lượt cư trú bao gồm tháng chuyển đến và kết thúc trước tháng chuyển đi; các lượt cùng căn không được chồng lấn. Phí bắt buộc mới tham chiếu lượt cư trú của tháng thu và giữ snapshot khi phát hành.
+
+## Trạng thái căn hộ theo hộ gia đình
+
+- Căn hộ có hộ gia đình hoạt động được tính là đang được sử dụng; không có hộ hoạt động được tính là còn trống, trừ khi căn ở trạng thái bảo trì. Chỉ chuyển căn trống sang bảo trì và có thể mở lại thành căn trống.
+- Số căn, tầng và diện tích được cập nhật khi căn còn trống; kiểm tra trạng thái và phiên bản trong transaction. Trạng thái `INACTIVE` trước đây được chuyển thành bảo trì.
+
 ## Thống kê tài chính hợp nhất — 2026-12-12
 
 - Một trang thống kê dùng chung bộ lọc tính chất, loại phí/kỳ hoặc đợt đóng góp và hộ gia đình. Chọn hộ trực tiếp để đổi phạm vi tổng hợp và xem giao dịch của mỗi khoản. Đóng góp tự nguyện chỉ có số tiền đã thu.

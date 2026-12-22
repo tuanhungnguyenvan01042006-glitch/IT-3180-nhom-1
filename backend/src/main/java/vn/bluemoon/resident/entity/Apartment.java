@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "apartments")
 public class Apartment {
-    public enum Status { ACTIVE, INACTIVE }
+    public enum Status { ACTIVE, INACTIVE, MAINTENANCE }
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @Column(nullable = false, length = 32, unique = true, updatable = false)
@@ -43,6 +43,6 @@ public class Apartment {
     public long getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
-    public void update(String apartmentNumber, short floor, BigDecimal area) { this.apartmentNumber = apartmentNumber; this.floor = floor; this.area = area; }
-    public void deactivate() { status = Status.INACTIVE; }
+    public void setMaintenance(boolean maintenance) { status = maintenance ? Status.MAINTENANCE : Status.ACTIVE; }
+    public void update(String number, short floor, BigDecimal area) { this.apartmentNumber = number; this.floor = floor; this.area = area; }
 }

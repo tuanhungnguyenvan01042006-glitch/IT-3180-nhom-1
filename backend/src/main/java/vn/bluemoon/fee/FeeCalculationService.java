@@ -21,8 +21,8 @@ public class FeeCalculationService {
         if (fees.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy khoản thu.");
         if (!(Boolean)fees.getFirst()[0]) return List.of();
         BigDecimal price=(BigDecimal)fees.getFirst()[1];
-        return jdbc.query("SELECT h.id,h.code,a.area FROM households h JOIN apartments a ON a.id=h.apartment_id WHERE h.status='ACTIVE' AND a.status='ACTIVE' ORDER BY h.id",
-                (rs,n) -> Map.of("householdId",Long.toString(rs.getLong(1)),"householdCode",rs.getString(2),"area",rs.getBigDecimal(3).toPlainString(),"unitPrice",price.toPlainString(),"amount",rs.getBigDecimal(3).multiply(price).setScale(2,RoundingMode.HALF_UP).toPlainString()),new Object[]{});
+        return jdbc.query("SELECT h.id,h.code,o.area_snapshot FROM apartment_occupancies o JOIN households h ON h.id=o.household_id JOIN fees f ON f.id=? JOIN collection_periods p ON p.id=f.collection_period_id WHERE o.start_month IS NOT NULL AND o.start_month<=p.period_month AND (o.end_month IS NULL OR o.end_month>p.period_month) ORDER BY h.id",
+                (rs,n) -> Map.of("householdId",Long.toString(rs.getLong(1)),"householdCode",rs.getString(2),"area",rs.getBigDecimal(3).toPlainString(),"unitPrice",price.toPlainString(),"amount",rs.getBigDecimal(3).multiply(price).setScale(2,RoundingMode.HALF_UP).toPlainString()),feeId);
     }
 
     @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
