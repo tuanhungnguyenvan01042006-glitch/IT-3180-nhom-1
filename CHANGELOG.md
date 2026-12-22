@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## Giao diện quản lý dân cư
+
+- Chia trang biến động nhân khẩu thành hai mục chuyển đổi: biến động và thống kê dân cư.
+- Thống kê thêm nhân khẩu tính cả chủ hộ ban đầu theo tháng chuyển đến, tránh đếm trùng biến động đã ghi.
+- Bỏ dòng mô tả lưu riêng trên biểu mẫu đăng ký tạm trú.
+- Đăng ký người tạm trú ngoài hộ bằng hồ sơ riêng; trạng thái tự tính theo ngày kết thúc, chặn hồ sơ trùng theo CCCD và bổ sung vào thống kê tạm trú.
+- Bộ lọc cư trú chọn theo hộ để hiển thị hồ sơ của toàn bộ hộ.
+- Mở rộng danh sách hộ, gộp thống kê dân cư vào trang biến động và ẩn biểu đồ giới tính, độ tuổi tại trang này.
+- Cho phép chọn hộ, căn hộ và nhân khẩu trực tiếp trong biểu mẫu đăng ký tạm trú, tạm vắng, độc lập với bộ lọc.
+
 ## Lịch sử căn hộ theo tháng
 
 - Trang Căn hộ gồm hai trang con Danh sách căn hộ và Lịch sử căn hộ, chuyển trực tiếp trong nội dung trang.

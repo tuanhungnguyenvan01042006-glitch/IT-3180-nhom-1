@@ -22,6 +22,10 @@ public class ResidenceController {
         var value = service.create(input);
         return ResponseEntity.created(URI.create("/api/residence-records/" + value.id())).body(value);
     }
+    @PostMapping("/guests") public ResponseEntity<ResidenceView> createGuest(@RequestBody ResidenceRequests.GuestCreate input) {
+        var value = service.createGuest(input);
+        return ResponseEntity.created(URI.create("/api/residence-records/" + value.id())).body(value);
+    }
     @PostMapping("/{id}/end") public ResidenceView end(@PathVariable String id, @RequestBody ResidenceRequests.End input) { return service.end(HouseholdRequests.id(id, "id"), input); }
     @PostMapping("/{id}/cancel") public ResidenceView cancel(@PathVariable String id, @RequestBody ResidenceRequests.Cancel input) { return service.cancel(HouseholdRequests.id(id, "id"), input); }
 }

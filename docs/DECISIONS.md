@@ -1,5 +1,14 @@
 # Quyết định dự án
 
+## Thống kê chủ hộ ban đầu — 2026-12-22
+
+- Biểu đồ thêm nhân khẩu tính thêm chủ hộ ban đầu từ lượt căn hộ đầu khi nhân khẩu được tạo cùng hộ, theo tháng chuyển đến thay cho ngày tạo hồ sơ; không cộng khi nhân khẩu đã có sự kiện ADD. Vì dữ liệu chỉ chính xác đến tháng, tính tháng đó khi có giao với khoảng ngày lọc; lượt thiếu tháng không được tính. Không tạo sự kiện lịch sử hay gán người thực hiện giả cho dữ liệu cũ. Với dữ liệu được di trú trước khi có lượt căn hộ, kết quả phụ thuộc chất lượng thông tin chủ hộ của lượt đầu được di trú.
+
+## Tạm trú ngoài hộ — 2026-12-22
+
+- Người tạm trú ngoài hộ được lưu riêng theo giấy tờ và hồ sơ cư trú gắn hộ tiếp nhận, không trở thành nhân khẩu của hộ. Ngày kết thúc là bắt buộc; ngày cuối vẫn có hiệu lực, sau đó trạng thái được tính là đã kết thúc theo giờ Việt Nam mà không xóa dữ liệu.
+- Khóa theo CCCD khi tạo hồ sơ để từ chối khoảng ngày trùng, kể cả giữa các hộ; thống kê tạm trú tính thêm người ngoài hộ đang có hiệu lực. Hồ sơ nhân khẩu cũ được giữ nguyên.
+
 ## Tháng cư trú căn hộ
 
 - Một lượt cư trú bao gồm tháng chuyển đến và kết thúc trước tháng chuyển đi; các lượt cùng căn không được chồng lấn. Phí bắt buộc mới tham chiếu lượt cư trú của tháng thu và giữ snapshot khi phát hành.

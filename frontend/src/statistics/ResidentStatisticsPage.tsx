@@ -120,14 +120,12 @@ export default function ResidentStatisticsPage() {
   const displayedChanges = currentChangeTypes(report?.changesByType ?? [])
   const totalChangeCount = displayedChanges.reduce((sum, item) => sum + item.count, 0)
   const maximumChangeCount = Math.max(...displayedChanges.map(item => item.count), 0)
-  const genderItems = (report?.genderDistribution ?? []).filter(item => item.category === 'MALE' || item.category === 'FEMALE')
-  const excludedGenderCount = (report?.genderDistribution ?? []).filter(item => item.category !== 'MALE' && item.category !== 'FEMALE').reduce((sum, item) => sum + item.count, 0)
 
   return <section className="resident-statistics-page">
     <div className="page-heading">
       <div>
         <p className="eyebrow">BÁO CÁO DÂN CƯ</p>
-        <h1>Thống kê dân cư</h1>
+        <h2>Thống kê dân cư</h2>
         <p>Tổng hợp tình hình cư trú hiện tại và biến động nhân khẩu.</p>
       </div>
       <button className="primary-button" type="button" disabled={exportBusy} onClick={() => void exportResidents()}>
@@ -161,7 +159,7 @@ export default function ResidentStatisticsPage() {
 
     {report && <>
       <p className="resident-statistics-as-of" role="note">
-        Quy mô, giới tính, độ tuổi và tình trạng cư trú được tính tại ngày {formatDate(report.asOfDate)}.
+        Quy mô và tình trạng cư trú được tính tại ngày {formatDate(report.asOfDate)}.
         Bộ lọc thời gian chỉ áp dụng cho biến động nhân khẩu.
       </p>
 
@@ -173,11 +171,6 @@ export default function ResidentStatisticsPage() {
       </div>
 
       {loading && <p className="resident-statistics-loading" role="status">Đang cập nhật số liệu biến động...</p>}
-
-      <div className="resident-statistics-chart-grid">
-        <DistributionChart title="Phân bố giới tính" description={`Tỷ lệ tính trên cư dân Nam và Nữ thuộc hộ đang hoạt động.${excludedGenderCount ? ` Không tính ${excludedGenderCount.toLocaleString('vi-VN')} cư dân thuộc nhóm giới tính khác hoặc chưa xác định.` : ''}`} items={genderItems} centerLabel="nam và nữ" />
-        <DistributionChart title="Phân bố độ tuổi" description="Tuổi tròn tại ngày thống kê, chia theo nhóm để theo dõi cơ cấu cư dân." items={report.ageDistribution} />
-      </div>
 
       <section className="form-card resident-statistics-changes">
         <div className="list-heading">
@@ -198,7 +191,9 @@ export default function ResidentStatisticsPage() {
               </div>)}
             </div>}
         <p className="resident-statistics-footnote">
-          Mỗi lượt là một dòng biến động nhân khẩu theo loại; thao tác ảnh hưởng nhiều người có thể tạo nhiều lượt.
+          Số thêm nhân khẩu gồm chủ hộ ban đầu theo tháng chuyển đến. Vì không có ngày cụ thể, tháng này được tính nếu giao với khoảng lọc; các biến động khác tính theo ngày hiệu lực.
+          Chủ hộ ban đầu được tổng hợp từ lịch sử hộ và không có dòng riêng trong danh sách biến động.
+          Thao tác ảnh hưởng nhiều người có thể tạo nhiều lượt.
           Số liệu không bao gồm tên hoặc thông tin giấy tờ cá nhân.
         </p>
       </section>

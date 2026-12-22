@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { householdApi, type Household, type Resident } from './householdApi'
 
-export default function ResidentSelector({ householdId, residentId, onHousehold, onResident, activeOnly = true, disabled = false, lockHousehold = false }: {
-  householdId: string; residentId: string; onHousehold: (id: string) => void; onResident: (id: string, resident?: Resident) => void; activeOnly?: boolean; disabled?: boolean; lockHousehold?: boolean
+export default function ResidentSelector({ householdId, residentId, onHousehold, onResident, activeOnly = true, disabled = false, lockHousehold = false, idPrefix = 'scope', activeHouseholdsOnly = false, showResident = true }: {
+  householdId: string; residentId: string; onHousehold: (id: string) => void; onResident: (id: string, resident?: Resident) => void; activeOnly?: boolean; disabled?: boolean; lockHousehold?: boolean; idPrefix?: string; activeHouseholdsOnly?: boolean; showResident?: boolean
 }) {
   const [households, setHouseholds] = useState<Household[]>([])
   const [members, setMembers] = useState<Resident[]>([])
@@ -27,7 +27,7 @@ export default function ResidentSelector({ householdId, residentId, onHousehold,
     const current = ++sequence.current
     void Promise.resolve().then(async () => {
       setMembers([]); setError('')
-      if (!householdId) return
+      if (!householdId || !showResident) return
       setLoading(true)
       try {
         const first = await householdApi.residentPage(householdId, 0, activeOnly ? 'ACTIVE' : '', controller.signal)
@@ -38,12 +38,12 @@ export default function ResidentSelector({ householdId, residentId, onHousehold,
       finally { if (!controller.signal.aborted && current === sequence.current) setLoading(false) }
     })
     return () => controller.abort()
-  }, [householdId, activeOnly, retry])
+  }, [householdId, activeOnly, retry, showResident])
   return <div className="resident-selector">
-    <div className="field"><label htmlFor="scope-household">Hộ gia đình</label><select id="scope-household" disabled={disabled || lockHousehold} value={householdId} onChange={event => onHousehold(event.target.value)}>
-      <option value="">Chọn hộ gia đình</option>{households.map(value => <option key={value.id} value={value.id}>{value.code} · {value.apartmentCode ?? value.apartmentId} · {value.status}</option>)}</select></div>
-    <div className="field"><label htmlFor="scope-resident">Nhân khẩu</label><select id="scope-resident" disabled={disabled || !householdId || loading} value={residentId} onChange={event => onResident(event.target.value, members.find(value => value.id === event.target.value))}>
-      <option value="">{loading ? 'Đang tải…' : 'Chọn nhân khẩu'}</option>{members.map(value => <option key={value.id} value={value.id}>{value.fullName} · {value.status} · ID {value.id}</option>)}</select></div>
+    <div className="field"><label htmlFor={`${idPrefix}-household`}>Hộ gia đình · Căn hộ</label><select id={`${idPrefix}-household`} disabled={disabled || lockHousehold} value={householdId} onChange={event => onHousehold(event.target.value)}>
+      <option value="">Chọn hộ gia đình</option>{households.filter(value => !activeHouseholdsOnly || value.status === 'ACTIVE').map(value => <option key={value.id} value={value.id}>{value.code} · Căn hộ {value.apartmentCode ?? value.apartmentId} · {value.status}</option>)}</select></div>
+    {showResident && <div className="field"><label htmlFor={`${idPrefix}-resident`}>Nhân khẩu</label><select id={`${idPrefix}-resident`} disabled={disabled || !householdId || loading} value={residentId} onChange={event => onResident(event.target.value, members.find(value => value.id === event.target.value))}>
+      <option value="">{loading ? 'Đang tải…' : 'Chọn nhân khẩu'}</option>{members.map(value => <option key={value.id} value={value.id}>{value.fullName} · {value.status} · ID {value.id}</option>)}</select></div>}
     {error && <p className="alert" role="alert">{error} <button type="button" onClick={() => setRetry(retry + 1)}>Thử tải lại</button></p>}
   </div>
 }

@@ -17,7 +17,10 @@ test('residence page initially presents an accessible filter and registration be
     assert.match(html, /aria-label="Danh sách cư trú"/)
     assert.match(html, /Hồ sơ cư trú/)
     assert.match(html, /Đăng ký cư trú/)
-    assert.match(html, /Chọn hộ và nhân khẩu trong bộ lọc để đăng ký/)
+    assert.match(html, /<label for="registration-household">Hộ gia đình · Căn hộ<\/label>/)
+    assert.doesNotMatch(html, /id="registration-resident"/)
+    assert.match(html, /<label for="guest-fullName">Họ và tên<\/label>/)
+    assert.match(html, /<label for="guest-identityNumber">CCCD<\/label>/)
     assert.match(html, /disabled=""[^>]*>Đăng ký cư trú/)
   } finally { await server.close() }
 })

@@ -7,7 +7,7 @@ import vn.bluemoon.resident.entity.ResidenceRecord;
 public record ResidenceView(String id, String residentId, String residentName, String householdId, String type,
         LocalDate startDate, LocalDate endDate, String status, String note, Instant cancelledAt, String cancelReason, long version) {
     public static ResidenceView from(ResidenceRecord r, LocalDate today, String residentName) {
-        return new ResidenceView(r.getId().toString(), r.getResidentId().toString(), residentName, r.getHouseholdId().toString(),
+        return new ResidenceView(r.getId().toString(), r.getResidentId() == null ? null : r.getResidentId().toString(), r.getGuestId() == null ? residentName : r.getGuestName(), r.getHouseholdId().toString(),
                 r.getType().name(), r.getStartDate(), r.getEndDate(), r.statusOn(today).name(), r.getNote(),
                 r.getCancelledAt(), r.getCancelReason(), r.getVersion());
     }

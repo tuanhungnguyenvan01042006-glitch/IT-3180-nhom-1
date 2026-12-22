@@ -1,5 +1,16 @@
 # Trạng thái dự án
 
+## Điều chỉnh giao diện dân cư — 2026-12-22
+
+- Biến động nhân khẩu và thống kê dân cư có hai mục chuyển đổi trong cùng trang, giữ bộ lọc khi chuyển; liên kết thống kê từ tổng quan mở thẳng mục thống kê. Frontend, backend và MySQL demo đã chạy lại bằng dữ liệu local hiện có.
+- Biểu đồ thêm nhân khẩu cộng chủ hộ ban đầu theo tháng chuyển đến của lượt cư trú đầu, không đếm lại nhân khẩu có biến động ADD. Do chỉ biết tháng, một tháng được tính khi giao với khoảng lọc; lượt thiếu tháng không được tính. Lịch sử biến động vẫn chỉ chứa sự kiện đã ghi, nên có thể ít dòng hơn biểu đồ; dữ liệu cũ phụ thuộc chất lượng lượt cư trú đầu đã lưu.
+- Kiểm thử MySQL riêng đạt với tháng chuyển đến 01/2025, lọc một phần tháng, tháng không giao, thiếu tháng và chống trùng; frontend build/lint đạt với cảnh báo UtilityPage cũ. Đối chiếu local kỳ 01–22/12/2026: thêm nhân khẩu 2, chuyển đi 1; kỳ 01/2025: thêm nhân khẩu 3.
+- Bộ lọc cư trú chọn theo hộ, không giới hạn một nhân khẩu. Tạm trú ngoài hộ dùng hồ sơ riêng với họ tên, ngày sinh, CCCD và ngày kết thúc; không tạo nhân khẩu, trạng thái tính theo ngày Việt Nam. Migration V28 đã áp dụng trên database demo sau khi sao lưu; một hồ sơ mẫu đã hết hạn được tạo qua giao diện.
+- Kiểm tra MySQL riêng: kiểm thử API cư trú, phân quyền, trùng khoảng ngày, đồng thời, thống kê và ngày biên đạt; migration V1–V28 trên schema mới và nâng V27–V28 trên demo thành công. Frontend build/lint đạt, lint có cảnh báo UtilityPage có sẵn; đã xem desktop và 375px. Không chạy toàn bộ regression backend.
+- Mở rộng danh sách hộ; đưa thống kê dân cư vào trang biến động, bỏ biểu đồ giới tính và độ tuổi trên trang này; chọn hộ và nhân khẩu trực tiếp khi đăng ký cư trú. Chưa commit.
+- Đã kiểm tra giao diện desktop và danh sách hộ tại 375px, chọn hộ và nhân khẩu mẫu; chưa gửi đăng ký cư trú. Build đạt; lint có cảnh báo có sẵn trong UtilityPage. Bộ test frontend còn lỗi test căn hộ cũ gọi API deactivate không tồn tại.
+- Bước tiếp theo: kiểm tra luồng đăng ký với dữ liệu nghiệm thu và xử lý test căn hộ cũ riêng.
+
 ## Lịch sử căn hộ theo tháng trên local
 
 - Gộp danh sách và lịch sử thành hai trang con trong Căn hộ; bỏ mục lịch sử riêng trên sidebar. Frontend build đạt và kiểm tra mã thực tế Vite phục vụ có đủ hai trang con. Chưa kiểm tra trực quan do giới hạn công cụ trình duyệt Windows.

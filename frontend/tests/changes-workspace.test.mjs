@@ -34,5 +34,13 @@ test('history and household workspace present their respective actions', async (
     const inactive = renderToStaticMarkup(React.createElement(ChangesPage, { editHouseholdId: '2', inactiveHousehold: true }))
     assert.match(inactive, /<option value="MOVE_IN" selected="">Chuyển đến/)
     assert.doesNotMatch(inactive, /<option value="TRANSFER"/)
+
+    const { default: ResidentWorkspace } = await server.ssrLoadModule('/src/changes/ResidentWorkspace.tsx')
+    const workspace = renderToStaticMarkup(React.createElement(ResidentWorkspace))
+    assert.match(workspace, /aria-label="Các mục biến động và thống kê dân cư"/)
+    assert.match(workspace, /aria-current="page"[^>]*>Biến động nhân khẩu/)
+    assert.match(workspace, /<div hidden=""><section class="resident-statistics-page"/)
+    const statistics = renderToStaticMarkup(React.createElement(ResidentWorkspace, { initialPage: 'statistics' }))
+    assert.match(statistics, /aria-current="page"[^>]*>Thống kê dân cư/)
   } finally { await server.close() }
 })

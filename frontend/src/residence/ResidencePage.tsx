@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api'
 import ResidentSelector from '../households/ResidentSelector'
 import ActionDialog from '../fees/FeeActionDialog'
-import { businessToday, residenceApi, validateResidence, type Residence, type ResidenceDraft, type ResidencePage as Page } from './residenceApi'
+import { businessToday, residenceApi, validDate, validateResidence, type Residence, type ResidenceDraft, type ResidencePage as Page } from './residenceApi'
 import '../households/households.css'
 
 const statuses = { SCHEDULED: 'Sắp diễn ra', ACTIVE: 'Đang hiệu lực', ENDED: 'Đã kết thúc', CANCELLED: 'Đã hủy' }
@@ -11,6 +11,9 @@ export default function ResidencePage() {
   const [householdId, setHouseholdId] = useState('')
   const [residentId, setResidentId] = useState('')
   const [residentName, setResidentName] = useState('')
+  const [registrationHouseholdId, setRegistrationHouseholdId] = useState('')
+  const [registrationResidentId, setRegistrationResidentId] = useState('')
+  const [guest, setGuest] = useState({ fullName: '', dateOfBirth: '', identityNumber: '' })
   const [type, setType] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(0)
@@ -47,12 +50,28 @@ export default function ResidencePage() {
   }
   function register(event: FormEvent) {
     event.preventDefault()
-    const input = { ...draft, residentId }
-    const errors = validateResidence(input); setFields(errors)
-    if (!Object.keys(errors).length) void submit(event, () => residenceApi.create(input), 'Đã đăng ký hồ sơ cư trú.')
+    const input = { ...draft, residentId: registrationResidentId }
+    const errors = validateResidence(input)
+    if (draft.type === 'TEMPORARY_STAY') {
+      delete errors.residentId
+      if (!registrationHouseholdId) errors.householdId = 'Chọn hộ tiếp nhận.'
+      if (!guest.fullName.trim() || guest.fullName.trim().length > 120) errors.fullName = 'Nhập họ tên, tối đa 120 ký tự.'
+      if (!validDate(guest.dateOfBirth) || guest.dateOfBirth > businessToday()) errors.dateOfBirth = 'Ngày sinh không hợp lệ.'
+      if (!/^\d{12}$/.test(guest.identityNumber.trim())) errors.identityNumber = 'CCCD phải gồm 12 chữ số.'
+      if (!draft.endDate) errors.endDate = 'Chọn ngày kết thúc tạm trú.'
+    }
+    setFields(errors)
+    if (!Object.keys(errors).length) {
+      if (draft.type === 'TEMPORARY_STAY') void submit(event, async () => {
+        await residenceApi.createGuest({ householdId: registrationHouseholdId, ...guest, startDate: draft.startDate, endDate: draft.endDate, note: draft.note })
+        setGuest({ fullName: '', dateOfBirth: '', identityNumber: '' })
+        setDraft({ residentId: '', type: 'TEMPORARY_STAY', startDate: businessToday(), endDate: '', note: '' })
+      }, 'Đã đăng ký hồ sơ tạm trú.')
+      else void submit(event, () => residenceApi.create(input), 'Đã đăng ký hồ sơ cư trú.')
+    }
   }
   return <section className="households" aria-labelledby="residence-title">
-    <h1 id="residence-title">Tạm trú, tạm vắng</h1><p>Chọn nhân khẩu đã có trong hộ đang hoạt động. Khoảng ngày tính cả hai ngày biên; để trống ngày kết thúc nếu chưa xác định.</p>
+    <h1 id="residence-title">Tạm trú, tạm vắng</h1><p>Tạm trú dành cho người ngoài hộ; tạm vắng dành cho nhân khẩu trong hộ. Khoảng ngày tính cả ngày bắt đầu và kết thúc.</p>
     {notice && <p className="success" role="status">{notice}</p>}
     {error && <div className="alert" role="alert">{error} <button onClick={() => void load()} disabled={busy}>Tải lại hồ sơ</button></div>}
     <button type="button" className="household-search-button residence-filter-button" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
@@ -60,7 +79,7 @@ export default function ResidencePage() {
       Bộ lọc cư trú
     </button>
     {(householdId || residentId || type || status) && <p role="status">Đang áp dụng bộ lọc{residentId && ` · ${residentName || `Nhân khẩu #${residentId}`}`}</p>}
-    {filterOpen && <ActionDialog title="Bộ lọc cư trú" busy={busy} onClose={() => setFilterOpen(false)}><ResidentSelector householdId={householdId} residentId={residentId} disabled={busy} onHousehold={id => { setHouseholdId(id); setResidentId(''); setResidentName(''); setPage(0); setAction(null) }} onResident={(id, resident) => { setResidentId(id); setResidentName(resident?.fullName ?? ''); setPage(0); setAction(null) }} />
+    {filterOpen && <ActionDialog title="Bộ lọc cư trú" busy={busy} onClose={() => setFilterOpen(false)}><ResidentSelector showResident={false} householdId={householdId} residentId={residentId} disabled={busy} onHousehold={id => { setHouseholdId(id); setResidentId(''); setResidentName(''); setPage(0); setAction(null) }} onResident={(id, resident) => { setResidentId(id); setResidentName(resident?.fullName ?? ''); setPage(0); setAction(null) }} />
       <div className="field"><label htmlFor="residence-type-filter">Lọc loại hồ sơ</label><select id="residence-type-filter" value={type} disabled={busy} onChange={event => { setType(event.target.value); setPage(0) }}><option value="">Tất cả</option>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
       <div className="field"><label htmlFor="residence-status-filter">Lọc trạng thái</label><select id="residence-status-filter" value={status} disabled={busy} onChange={event => { setStatus(event.target.value); setPage(0) }}><option value="">Tất cả</option>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
       <button disabled={busy} onClick={() => { setHouseholdId(''); setResidentId(''); setResidentName(''); setType(''); setStatus(''); setPage(0); setAction(null) }}>Xóa bộ lọc cư trú</button>
@@ -83,11 +102,15 @@ export default function ResidencePage() {
         <button className="primary" disabled={busy}>Xác nhận hồ sơ</button><button type="button" disabled={busy} onClick={() => setAction(null)}>Đóng</button>
       </form>}
     </section><section className="household-card"><h2>Đăng ký cư trú</h2><form onSubmit={register} noValidate>
-      <p>{residentId ? `Nhân khẩu được chọn: ${residentName || `#${residentId}`}` : 'Chọn hộ và nhân khẩu trong bộ lọc để đăng ký.'}</p><div className="field"><label htmlFor="residence-type">Loại đăng ký</label><select id="residence-type" value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value as Residence['type'] })}>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
-      {([['startDate', 'Ngày bắt đầu'], ['endDate', 'Ngày kết thúc (không bắt buộc)']] as const).map(([key, label]) => <div className="field" key={key}><label htmlFor={`residence-${key}`}>{label}</label><input id={`residence-${key}`} type="date" value={draft[key]} aria-invalid={!!fields[key]} aria-describedby={`residence-${key}-error`} onChange={event => setDraft({ ...draft, [key]: event.target.value })} /><p className="field-error" id={`residence-${key}-error`}>{fields[key]}</p></div>)}
+      <div className="field"><label htmlFor="residence-type">Loại đăng ký</label><select id="residence-type" value={draft.type} disabled={busy} onChange={event => { setDraft({ ...draft, type: event.target.value as Residence['type'] }); setFields({}) }}>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
+      <ResidentSelector idPrefix="registration" activeHouseholdsOnly showResident={draft.type === 'TEMPORARY_ABSENCE'} householdId={registrationHouseholdId} residentId={registrationResidentId} disabled={busy} onHousehold={id => { setRegistrationHouseholdId(id); setRegistrationResidentId('') }} onResident={id => setRegistrationResidentId(id)} />
+      {draft.type === 'TEMPORARY_STAY' && <>
+        {([['fullName', 'Họ và tên', 'text'], ['dateOfBirth', 'Ngày sinh', 'date'], ['identityNumber', 'CCCD', 'text']] as const).map(([key, label, inputType]) => <div className="field" key={key}><label htmlFor={`guest-${key}`}>{label}</label><input id={`guest-${key}`} type={inputType} value={guest[key]} maxLength={key === 'identityNumber' ? 12 : undefined} disabled={busy} aria-invalid={!!fields[key]} aria-describedby={`guest-${key}-error`} onChange={event => setGuest({ ...guest, [key]: event.target.value })} /><p className="field-error" id={`guest-${key}-error`}>{fields[key]}</p></div>)}
+      </>}
+      {([['startDate', 'Ngày bắt đầu'], ['endDate', draft.type === 'TEMPORARY_STAY' ? 'Ngày kết thúc' : 'Ngày kết thúc (không bắt buộc)']] as const).map(([key, label]) => <div className="field" key={key}><label htmlFor={`residence-${key}`}>{label}</label><input id={`residence-${key}`} type="date" value={draft[key]} aria-invalid={!!fields[key]} aria-describedby={`residence-${key}-error`} onChange={event => setDraft({ ...draft, [key]: event.target.value })} /><p className="field-error" id={`residence-${key}-error`}>{fields[key]}</p></div>)}
       <div className="field"><label htmlFor="residence-note">Ghi chú</label><textarea id="residence-note" maxLength={500} value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} /></div>
-      {Object.entries(fields).filter(([key]) => !['startDate', 'endDate'].includes(key)).map(([key, value]) => <p className="field-error" role="alert" key={key}>{value}</p>)}
-      <button className="primary" disabled={busy || !residentId}>Đăng ký cư trú</button>
+      {Object.entries(fields).filter(([key]) => !['startDate', 'endDate', 'fullName', 'dateOfBirth', 'identityNumber'].includes(key)).map(([key, value]) => <p className="field-error" role="alert" key={key}>{value}</p>)}
+      <button className="primary" disabled={busy || !registrationHouseholdId || (draft.type === 'TEMPORARY_ABSENCE' && !registrationResidentId)}>Đăng ký cư trú</button>
     </form></section></div>
   </section>
 }

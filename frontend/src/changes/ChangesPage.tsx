@@ -17,7 +17,7 @@ const relations = memberRelationships
 function stateText(state: ChangeState | null) {
   return state ? `Hộ ${state.householdCode} · ${state.status === 'ACTIVE' ? 'Đang cư trú' : 'Đã ngừng cư trú'} · ${relationLabels[state.relationship] ?? 'Không xác định'} · Chủ hộ ID ${state.headResidentId}` : 'Chưa có nhân khẩu'
 }
-export default function ChangesPage({ editHouseholdId, inactiveHousehold = false, onChanged, onBusyChange }: { editHouseholdId?: string; inactiveHousehold?: boolean; onChanged?: () => Promise<void>; onBusyChange?: (busy: boolean) => void } = {}) {
+export default function ChangesPage({ editHouseholdId, inactiveHousehold = false, onChanged, onBusyChange, embedded = false }: { editHouseholdId?: string; inactiveHousehold?: boolean; onChanged?: () => Promise<void>; onBusyChange?: (busy: boolean) => void; embedded?: boolean } = {}) {
   const editing = !!editHouseholdId
   const [confirming, setConfirming] = useState(false)
   const [householdId, setHouseholdId] = useState(editHouseholdId ?? '')
@@ -152,8 +152,8 @@ export default function ChangesPage({ editHouseholdId, inactiveHousehold = false
       <select id={`change-relation-${member.id}`} value={relationships[member.id] ?? 'OTHER'} onChange={event => setRelationships({ ...relationships, [member.id]: event.target.value })}>
         {relations.map(value => <option value={value} key={value}>{relationLabels[value]}</option>)}</select></div>
   }
-  return <section className={editing ? 'changes-editor' : 'households'} aria-label={editing ? 'Ghi nhận biến động' : undefined}>
-    {!editing && <><h1>Biến động nhân khẩu</h1><p>Tra cứu lịch sử thay đổi nhân khẩu và người thực hiện.</p></>}
+  return <section className={editing ? 'changes-editor' : embedded ? 'changes-history' : 'households'} aria-label={editing ? 'Ghi nhận biến động' : undefined}>
+    {!editing && !embedded && <><h1>Biến động nhân khẩu</h1><p>Tra cứu lịch sử thay đổi nhân khẩu và người thực hiện.</p></>}
     {notice && <p className="success" role="status">{notice}</p>}{error && <p className="alert" role="alert">{error}</p>}
     {editing ? <div className="household-card"><ResidentSelector key={directoryVersion} householdId={householdId} residentId={residentId} activeOnly={false} disabled={busy} lockHousehold
       onHousehold={id => { setHouseholdId(id); setSourceSnapshot(null); setResidentId(''); setResidentSnapshot(null); setSelectedIds([]); setSourceHead(''); setTargetHead(''); setRelationships({}); setPage(0) }}

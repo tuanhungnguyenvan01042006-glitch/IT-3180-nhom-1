@@ -10,12 +10,11 @@ import './App.css'
 import ApartmentWorkspace from './apartments/ApartmentWorkspace'
 import HouseholdPage from './households/HouseholdPage'
 import ResidencePage from './residence/ResidencePage'
-import ChangesPage from './changes/ChangesPage'
+import ResidentWorkspace from './changes/ResidentWorkspace'
 import ContributionPage from './contributions/ContributionPage'
 import PaymentPage from './payments/PaymentPage'
 import UnifiedStatisticsPage from './statistics/MandatoryOverview'
 import { ExistingStatisticsPage } from './statistics/UnifiedStatisticsPage'
-import ResidentStatisticsPage from './statistics/ResidentStatisticsPage'
 import DashboardPage from './statistics/DashboardPage'
 
 const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên', RESIDENT: 'Cư dân' }
@@ -98,8 +97,7 @@ function App() {
         <div id="resident-navigation" className="nav-submenu" hidden={!residentMenuOpen}>
           <button className={page === 'households' ? 'nav-item active' : 'nav-item'} aria-current={page === 'households' ? 'page' : undefined} onClick={() => { setPage('households'); setError(''); setNotice('') }}>Hộ gia đình và nhân khẩu</button>
           <button className={page === 'residence' ? 'nav-item active' : 'nav-item'} aria-current={page === 'residence' ? 'page' : undefined} onClick={() => { setPage('residence'); setError(''); setNotice('') }}>Tạm trú, tạm vắng</button>
-          <button className={page === 'changes' ? 'nav-item active' : 'nav-item'} aria-current={page === 'changes' ? 'page' : undefined} onClick={() => { setPage('changes'); setError(''); setNotice('') }}>Biến động nhân khẩu</button>
-          <button className={page === 'resident-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'resident-statistics' ? 'page' : undefined} onClick={() => { setPage('resident-statistics'); setError(''); setNotice('') }}>Thống kê dân cư</button>
+          <button className={page === 'changes' || page === 'resident-statistics' ? 'nav-item active' : 'nav-item'} aria-current={page === 'changes' || page === 'resident-statistics' ? 'page' : undefined} onClick={() => { setPage('changes'); setError(''); setNotice('') }}>Biến động nhân khẩu</button>
         </div>
       </div>
       <button className={page === 'parking' ? 'nav-item active' : 'nav-item'} onClick={() => { setPage('parking'); setError(''); setNotice('') }}><Icon name="parking"/> Quản lý nhà xe</button>
@@ -134,12 +132,11 @@ function App() {
         {canManageResidents && page === 'apartments' && <ApartmentWorkspace />}
         {canManageResidents && page === 'households' && <HouseholdPage />}
         {canManageResidents && page === 'residence' && <ResidencePage />}
-        {canManageResidents && page === 'changes' && <ChangesPage />}
+        {canManageResidents && (page === 'changes' || page === 'resident-statistics') && <ResidentWorkspace key={page} initialPage={page === 'resident-statistics' ? 'statistics' : 'changes'} />}
         {canManageResidents && page === 'contributions' && <ContributionPage />}
         {canManageResidents && page === 'payments' && <PaymentPage key="standard" category="STANDARD" />}
         {canManageResidents && page === 'statistics' && <UnifiedStatisticsPage />}
         {canManageResidents && page === 'voluntary-statistics' && <ExistingStatisticsPage />}
-        {canManageResidents && page === 'resident-statistics' && <ResidentStatisticsPage />}
         {canManageResidents && page === 'dashboard' && <DashboardPage onNavigate={destination => { setPage(destination === 'time-statistics' ? 'statistics' : destination); if (['households', 'residence', 'changes', 'resident-statistics'].includes(destination)) setResidentMenuOpen(true) }} />}
       </main><footer className="workspace-footer"><span>BlueMoon · Hệ thống quản lý chung cư</span><span>Không gian quản trị</span></footer></div>
   </div>

@@ -5,6 +5,7 @@ import java.util.*;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.MultiValueMap;
@@ -23,9 +24,10 @@ public class ResidenceService {
     private final HouseholdRepository households;
     private final ApartmentAccess access;
     private final Clock clock;
+    private final JdbcTemplate jdbc;
     public ResidenceService(ResidenceRecordRepository records, ResidentRepository residents,
-            HouseholdRepository households, ApartmentAccess access, Clock clock) {
-        this.records = records; this.residents = residents; this.households = households; this.access = access; this.clock = clock;
+            HouseholdRepository households, ApartmentAccess access, Clock clock, JdbcTemplate jdbc) {
+        this.records = records; this.residents = residents; this.households = households; this.access = access; this.clock = clock; this.jdbc = jdbc;
     }
     @Transactional(readOnly = true)
     public ResidenceView.Page list(MultiValueMap<String, String> input) {
@@ -64,7 +66,7 @@ public class ResidenceService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         }, paging);
-        var names = residents.findAllById(result.stream().map(ResidenceRecord::getResidentId).collect(java.util.stream.Collectors.toSet()))
+        var names = residents.findAllById(result.stream().map(ResidenceRecord::getResidentId).filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet()))
                 .stream().collect(java.util.stream.Collectors.toMap(Resident::getId, Resident::getFullName));
         return new ResidenceView.Page(result.stream().map(r -> ResidenceView.from(r, today, names.get(r.getResidentId()))).toList(),
                 result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
@@ -83,6 +85,17 @@ public class ResidenceService {
         if (records.countOverlapping(resident.getId(), input.startDate(), input.endDate()) > 0)
             throw conflict("RESIDENCE_OVERLAP", "Khoảng ngày trùng hồ sơ chưa hủy của nhân khẩu này (tính cả hai ngày biên).");
         return view(records.saveAndFlush(new ResidenceRecord(resident.getId(), resident.getHouseholdId(), input.type(), input.startDate(), input.endDate(), input.note())));
+    }
+    public ResidenceView createGuest(ResidenceRequests.GuestCreate input) {
+        access.requireWrite();
+        dates(input.startDate(), input.endDate());
+        Household household = households.findLockedById(input.householdId()).orElseThrow(this::notFound);
+        if (household.getStatus() != Household.Status.ACTIVE) throw conflict("INVALID_STATE", "Hộ tiếp nhận phải đang hoạt động.");
+        jdbc.update("INSERT INTO temporary_guests (identity_number) VALUES (?) ON DUPLICATE KEY UPDATE id = id", input.identityNumber());
+        Long guestId = jdbc.queryForObject("SELECT id FROM temporary_guests WHERE identity_number = ? FOR UPDATE", Long.class, input.identityNumber());
+        if (records.countGuestOverlapping(guestId, input.startDate(), input.endDate()) > 0)
+            throw conflict("RESIDENCE_OVERLAP", "Người này đã có hồ sơ tạm trú trùng khoảng ngày.");
+        return view(records.saveAndFlush(ResidenceRecord.guest(guestId, input.fullName(), input.dateOfBirth(), household.getId(), input.startDate(), input.endDate(), input.note())));
     }
     public ResidenceView end(long id, ResidenceRequests.End input) {
         access.requireWrite();
@@ -115,7 +128,9 @@ public class ResidenceService {
         return resident;
     }
     private ResidenceRecord lockRecord(long id) {
-        lockResident(records.findResidentIdById(id).orElseThrow(this::notFound));
+        ResidenceRecord snapshot = records.findById(id).orElseThrow(this::notFound);
+        if (snapshot.getResidentId() == null) households.findLockedById(snapshot.getHouseholdId()).orElseThrow(this::notFound);
+        else lockResident(snapshot.getResidentId());
         return records.findLockedById(id).orElseThrow(this::notFound);
     }
     private void dates(LocalDate start, LocalDate end) {
@@ -124,7 +139,7 @@ public class ResidenceService {
     private void version(ResidenceRecord record, long expected) {
         if (record.getVersion() != expected) throw conflict("STALE_VERSION", "Dữ liệu đã đổi. Vui lòng tải lại.");
     }
-    private ResidenceView view(ResidenceRecord record) { return ResidenceView.from(record, LocalDate.now(clock), residents.findById(record.getResidentId()).map(Resident::getFullName).orElse(null)); }
+    private ResidenceView view(ResidenceRecord record) { return ResidenceView.from(record, LocalDate.now(clock), record.getResidentId() == null ? null : residents.findById(record.getResidentId()).map(Resident::getFullName).orElse(null)); }
     private ApartmentException notFound() { return new ApartmentException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy hồ sơ hoặc nhân khẩu."); }
     private ApartmentException conflict(String code, String message) { return new ApartmentException(HttpStatus.CONFLICT, code, message); }
 }

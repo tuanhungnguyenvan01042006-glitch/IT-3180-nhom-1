@@ -272,7 +272,7 @@ export default function HouseholdPage() {
       }}>Xóa bộ lọc</button></div>
     </form></ActionDialog>}
     {error && <div className="alert" role="alert"><p>{error}</p><button onClick={() => void load()}>Thử lại</button></div>}
-    <div className="household-grid">
+    <div className="household-grid household-list-grid">
       <section className="household-card" aria-label="Danh sách hộ gia đình" aria-busy={loading}>
         <div className="card-heading"><h2>Danh sách hộ</h2><span>{data?.totalElements ?? 0} hộ</span></div>
         {loading ? <p role="status">Đang tải danh sách…</p> : !error && data?.items.length === 0 ? <p className="empty">Chưa có hộ gia đình.</p> : !error && <>
