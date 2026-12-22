@@ -2,6 +2,21 @@
 
 - Bổ sung hướng dẫn cài đặt local và profile demo tạo tài khoản thử trên database MySQL riêng khi chưa có người dùng.
 
+## 2026-12-16 — Dockerize Backend, build và bàn giao
+
+- Build thành công image `bluemoon-backend:local`; xác minh Java 25, user non-root, executable JAR, loại bootstrap demo/local credential/build tools và xuất XLSX có autoSizeColumn trong container.
+- Kiểm tra MySQL từ image bằng JDBC read-only và Flyway validate: V16–V18 mismatch, V19 pending; giữ chặn backend startup, không sửa schema/dữ liệu hoặc migration. Bổ sung [báo cáo bàn giao](docs/Dockerize_Backend_Final_Report.md), exact commands và bằng chứng.
+
+## 2026-12-16 — Dockerize Backend, Phase 03
+
+- Thêm mẫu environment cho backend container và [báo cáo runtime/network/Flyway](docs/Dockerize_Backend_Phase_03_Report.md), tái sử dụng MySQL/network/volume hiện hữu.
+- Xác minh MySQL history V16–V18 khác source và thiếu V19; dừng trước khởi chạy backend. Không đổi schema hoặc dữ liệu ứng dụng, chưa build image hoặc chạy backend container.
+
+## 2026-12-16 — Dockerize Backend, Phase 02
+
+- Thêm Dockerfile nhiều stage dùng JDK/JRE 25 và Maven Wrapper hiện hữu; final image thiết kế chạy non-root, có font cho xuất Excel và chỉ nhận executable JAR đã kiểm tra cấu trúc.
+- Thêm `.dockerignore` giới hạn build context, loại local secrets/output và bootstrap demo; bổ sung [tài liệu backend Docker](docs/Dockerize_Backend.md). Chưa build image, chạy container hoặc kiểm thử runtime.
+
 ## 2026-12-12 — Điều hướng thống kê khoản thu
 
 - Tách thống kê phí bắt buộc và đóng góp tự nguyện thành hai trang con trong nhóm Thống kê khoản thu. Làm nổi bật nút đổi kỳ và loại phí trong bảng.

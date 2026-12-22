@@ -1,0 +1,48 @@
+# Only Maven inputs and source belong in this backend build context.
+**
+!pom.xml
+!mvnw
+!.mvn/
+!.mvn/**
+!src/
+!src/**
+
+# Remove local output, IDE metadata and temporary files even inside source.
+**/target
+**/.git
+**/.idea
+**/.vscode
+**/.settings
+**/.classpath
+**/.project
+**/.DS_Store
+**/Thumbs.db
+**/*.iml
+**/*.log
+**/*.tmp
+**/*.temp
+**/*.bak
+**/*.swp
+**/*~
+
+# Local credentials must never enter a build layer or packaged resources.
+**/.env
+**/.env.*
+**/.aws
+**/.ssh
+**/secrets
+**/settings.xml
+**/settings-*.xml
+**/settings-security.xml
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+
+# Approved Phase 01 design: keep demo credentials out of the Docker artifact.
+# Local builds still include this class; the Docker image does not bootstrap demo accounts.
+src/main/java/vn/bluemoon/account/LocalDemoAccounts.java

@@ -1,5 +1,26 @@
 # Trạng thái dự án
 
+## Dockerize Backend — build và bàn giao, 2026-12-16
+
+- Theo yêu cầu tiếp tục đến khi hoàn tất các task có thể làm, đã build `bluemoon-backend:local` bằng builder task giới hạn tài nguyên, exit code 0, 201,4 giây, 567,04 MiB. Image ID và exact commands trong [báo cáo cuối](Dockerize_Backend_Final_Report.md).
+- Runtime image: Java 25.0.5.1, user 10001:10001, executable JAR/migration đủ, không có Maven/JDK/source/local env hoặc bootstrap demo trong phần đã kiểm tra. Helper dùng POI từ JAR tạo XLSX 3362 byte với autoSizeColumn thành công; test nghiệp vụ Maven không chạy.
+- Kết nối từ đúng image đến MySQL hiện hữu qua alias `mysql` đạt, JDBC read-only. Flyway 11.14.1 validate trả V16–V18 checksum mismatch và V19 pending; summary history trước/sau bằng nhau. **Backend HTTP/API vẫn BLOCKED**, chưa chạy Spring với DB hiện hữu hoặc sửa schema/history/dữ liệu. Probe ENTRYPOINT trong network none đã vào Spring Boot/Tomcat, dừng ở lỗi DB không tồn tại đúng dự kiến. Cần kế hoạch database tương thích riêng trước run.
+- Lỗi Docker daemon EOF và loader 0 byte trong local image store đã xử lý bằng builder giới hạn, export sạch và nạp lại sau khi loại đúng cache ID của lần build lỗi; không xóa volume hoặc dùng system/volume prune. MySQL cuối lượt `healthy`, ID/volume giữ nguyên; builder task dừng và cache volume còn nguyên; container chẩn đoán đã tự xóa.
+- Nhánh `feature/dockerize-backend`, chưa commit/push, không đổi source/POM/wrapper/properties/frontend/Compose/migration hoặc cập nhật GitHub Issue/Project. Tài liệu và config đã bàn giao; không ghi toàn bộ nhiệm vụ end-to-end PASS khi database còn blocker.
+
+## Dockerize Backend — Phase 03, 2026-12-16
+
+- Theo yêu cầu tiếp tục Phase 03, đã khởi động Docker Desktop và đúng MySQL container hiện hữu `it-3180-nhom-1-mysql-1`; trạng thái cuối `healthy`, MySQL 8.4.13, database `bluemoon`, network `it-3180-nhom-1_default`, alias `mysql`, volume `it-3180-nhom-1_mysql_data`. Không tạo/recreate container hoặc volume.
+- Đọc Flyway history bằng application user: 18 bản ghi thành công; V16 payments, V17 payment_adjustments, V18 voluntary_payment_sources thuộc chuỗi cũ, khác source hiện tại V16–V19. **NO-GO cho run**, chưa chạy backend/Flyway migration hoặc đổi schema/dữ liệu ứng dụng.
+- Thêm mẫu env và [báo cáo Phase 03](Dockerize_Backend_Phase_03_Report.md), chuẩn bị `.env.backend` local bị Git ignore. Source/properties/frontend/Compose/migration không đổi; chưa build image, commit/push hoặc cập nhật GitHub Issue/Project.
+- Tiếp theo: chờ người dùng xem xét Phase 03. Phase 04 build image có thể làm riêng sau phê duyệt; blocker database cần kế hoạch tương thích riêng trước startup. Host đã gặp lỗi PowerShell/WSL và thiếu tài nguyên trong lần thử đầu; kiểm tra lại bộ nhớ trước build.
+
+## Dockerize Backend — Phase 02, 2026-12-16
+
+- Người dùng đã duyệt Phase 01; triển khai Phase 02 trên `feature/dockerize-backend`, chưa commit/push. Thêm Dockerfile nhiều stage dùng Java 25/Maven Wrapper hiện có và `.dockerignore`; cấu hình loại bootstrap demo khỏi Docker build context theo thiết kế đã duyệt, cách chạy local giữ nguyên.
+- Bổ sung [tài liệu Docker backend](Dockerize_Backend.md), gồm giải thích từng chỉ dẫn, base images và giới hạn. Chưa build/run/test; Docker daemon chưa sẵn sàng tại lần audit Phase 01 và cần kiểm tra lại.
+- Tiếp theo: chờ duyệt Phase 02, rồi Phase 03 xác minh MySQL/network/Flyway và cấu hình runtime. Không khởi chạy backend trên DB hiện hữu trước khi xác nhận migration không gây thay đổi chưa được phép. Chưa cập nhật phân công Issue/Project trên GitHub.
+
 ## Cài đặt local dùng thử
 
 - Bổ sung hướng dẫn chạy local, database demo riêng và profile tùy chọn tạo hai tài khoản khi bảng users trống. Kiểm tra build backend, cấu hình Compose và khởi động profile demo trên MySQL 8.4 tạm với cổng riêng. Flyway chạy thành công, cả Admin và Quản lý đăng nhập được, khởi động lại giữ đúng hai tài khoản. Chưa kiểm thử toàn bộ hướng dẫn bằng script và giao diện frontend.

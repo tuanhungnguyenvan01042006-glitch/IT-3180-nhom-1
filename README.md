@@ -6,6 +6,8 @@ Dự án sử dụng Spring Boot và Maven cho backend, React, TypeScript và Vi
 
 Hướng dẫn chạy thử từ mã nguồn và tài khoản demo: [Cài đặt local](docs/Huong_Dan_Cai_Dat_Local.md).
 
+Dockerize riêng backend: [Hướng dẫn](docs/Dockerize_Backend.md), [báo cáo build và kiểm tra image](docs/Dockerize_Backend_Final_Report.md). Đã build `bluemoon-backend:local`, kiểm tra JRE/non-root/font/XLSX và kết nối MySQL read-only. Database hiện hữu có lịch sử Flyway không tương thích nên backend phục vụ API vẫn bị chặn.
+
 ## Môi trường phát triển
 
 Sprint 05 đã được hoàn thiện và kiểm tra local, gồm Dashboard, thống kê khoản thu/hộ/thời gian/dân cư và xuất Excel. Nguồn đóng góp tự nguyện được bổ sung qua V18, không tạo công nợ; xem [báo cáo xác minh](docs/planning/sprints/Sprint_05_Acceptance_Report.md). Profile `apartments` hiện nạp chuỗi V1–V18; sao lưu database trước khi nâng cấp. Các mô tả từng sprint và giới hạn H2 bên dưới được đối chiếu theo báo cáo mới nhất.
