@@ -1,6 +1,6 @@
 import { request, ApiError } from './api.ts'
 export { ApiError }
-export type Account = { id: number; username: string; full_name: string; phone_number?: string | null; status: string; roles: string[]; householdId?: number | null; householdCode?: string | null }
+export type Account = { id: number; username: string; full_name: string; phone_number?: string | null; status: string; roles: string[]; householdId?: number | null; householdCode?: string | null; home?: { apartmentNumber: string | null; apartmentCode: string; householdCode: string; memberCount: number } | null }
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   try {

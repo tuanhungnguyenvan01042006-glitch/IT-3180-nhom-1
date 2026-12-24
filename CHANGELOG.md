@@ -1,5 +1,19 @@
 # Nhật ký thay đổi
 
+## Số nhà và tra cứu phương tiện
+
+- Danh sách xe quản lý hiển thị số nhà, trạng thái còn đăng ký/đã dừng theo ngày hiệu lực; lọc kết hợp số nhà, biển số, loại xe và trạng thái. Xe chờ đến tháng hủy vẫn còn đăng ký.
+- Khoản thu cư dân hiển thị số nhà thay mã hộ. Hồ sơ trả thông tin căn hộ/mã căn hộ/mã hộ/số thành viên đang cư trú từ liên kết của chính tài khoản, chỉ xem.
+
+## Yêu cầu hủy đăng ký xe theo tháng
+
+- Cư dân gửi yêu cầu hủy cho xe của hộ, kể cả xe chưa đến tháng bắt đầu; Admin duyệt/từ chối. Không cho gửi trùng yêu cầu chờ của một xe. Đơn hủy mặc định từ tháng kế tiếp tháng gửi, tháng hiệu lực không tính phí xe đó.
+- Admin chỉ duyệt khi tháng hiệu lực còn ở tương lai. Đơn quá hạn cần từ chối để cư dân gửi lại, tránh thay đổi phí tháng đang diễn ra. Giữ nguyên phí trước tháng hủy.
+- Duyệt hủy và hiệu chỉnh các kỳ tương lai chưa thanh toán chạy trong cùng transaction với khóa dùng chung khi phát hành phí. Lưu snapshot số xe và audit STOP; chặn khi hóa đơn bị ảnh hưởng có thanh toán hiệu lực (kể cả một phần) hoặc yêu cầu xác nhận thanh toán đang chờ.
+- Bảo toàn hóa đơn đã phát hành; khoản phí gửi xe giảm về 0 không xuất hiện trong danh sách đóng tiền của cư dân. Các xe khác vẫn được tính phí bình thường.
+- Migration V31 thêm loại yêu cầu REGISTER/CANCEL; ngày lập đơn dùng created_at hiện có. Bảng cư dân bỏ cột hộ/căn hộ, bổ sung loại yêu cầu, ngày lập đơn; bảng Admin thể hiện cùng thông tin để xét duyệt.
+
+
 ## Quản lý dân cư trên main
 
 - Mở rộng danh sách hộ; tổ chức lịch sử biến động và thống kê dân cư thành hai mục trong cùng trang.

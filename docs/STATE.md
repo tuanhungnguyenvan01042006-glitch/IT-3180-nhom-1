@@ -1,5 +1,23 @@
 # Trạng thái dự án
 
+## Số nhà và tra cứu phương tiện
+
+- Frontend build đạt; ResidentHomeProfileTests trên MySQL riêng đạt: profile/billing cùng số nhà, đếm nhân khẩu đang cư trú và chặn cư dân truy cập danh sách xe quản lý. Chưa kiểm tra trực quan các bộ lọc.
+
+- Danh sách xe quản lý hiển thị số nhà, trạng thái còn đăng ký/đã dừng theo ngày hiệu lực; lọc kết hợp số nhà, biển số, loại xe và trạng thái. Xe chờ đến tháng hủy vẫn còn đăng ký.
+- Khoản thu cư dân hiển thị số nhà thay mã hộ. Hồ sơ trả thông tin căn hộ/mã căn hộ/mã hộ/số thành viên đang cư trú từ liên kết của chính tài khoản, chỉ xem.
+
+## Yêu cầu hủy đăng ký xe theo tháng
+
+- Xác minh: frontend build và 42 test đạt; 4 test ParkingCancellationTests/ParkingRequestTests trên MySQL riêng đạt, không bỏ qua. Đã kiểm tra phí hiện tại, phí tương lai đã phát hành, thanh toán một phần, claim chờ duyệt, quyền sở hữu, gửi đồng thời, đơn quá tháng và danh sách hóa đơn cư dân. Chưa chạy toàn bộ backend suite hoặc kiểm tra trực quan trên trình duyệt.
+
+- Cư dân gửi yêu cầu hủy cho xe của hộ, kể cả xe chưa đến tháng bắt đầu; Admin duyệt/từ chối. Không cho gửi trùng yêu cầu chờ của một xe. Đơn hủy mặc định từ tháng kế tiếp tháng gửi, tháng hiệu lực không tính phí xe đó.
+- Admin chỉ duyệt khi tháng hiệu lực còn ở tương lai. Đơn quá hạn cần từ chối để cư dân gửi lại, tránh thay đổi phí tháng đang diễn ra. Giữ nguyên phí trước tháng hủy.
+- Duyệt hủy và hiệu chỉnh các kỳ tương lai chưa thanh toán chạy trong cùng transaction với khóa dùng chung khi phát hành phí. Lưu snapshot số xe và audit STOP; chặn khi hóa đơn bị ảnh hưởng có thanh toán hiệu lực (kể cả một phần) hoặc yêu cầu xác nhận thanh toán đang chờ.
+- Bảo toàn hóa đơn đã phát hành; khoản phí gửi xe giảm về 0 không xuất hiện trong danh sách đóng tiền của cư dân. Các xe khác vẫn được tính phí bình thường.
+- Migration V31 thêm loại yêu cầu REGISTER/CANCEL; ngày lập đơn dùng created_at hiện có. Bảng cư dân bỏ cột hộ/căn hộ, bổ sung loại yêu cầu, ngày lập đơn; bảng Admin thể hiện cùng thông tin để xét duyệt.
+
+
 ## Chuyển điều chỉnh cư dân từ v2.1.1 sang main
 
 - Đã chuyển giao diện danh sách hộ, đăng ký tạm trú ngoài hộ và thống kê cư dân sang nền main; giữ các refactor và phân quyền hiện tại. Migration tạm trú được đặt V30 sau V28/V29 hiện có.

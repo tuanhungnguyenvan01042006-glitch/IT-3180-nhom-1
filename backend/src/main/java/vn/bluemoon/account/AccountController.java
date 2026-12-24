@@ -164,6 +164,8 @@ class AccountController {
         }, username);
         if (result == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         result.put("roles", roles(((Number) result.get("id")).longValue()));
+        var homes = jdbc.queryForList("SELECT a.apartment_number AS apartmentNumber,a.code AS apartmentCode,h.code AS householdCode,(SELECT COUNT(*) FROM residents r WHERE r.household_id=h.id AND r.status='ACTIVE') AS memberCount FROM resident_account_households l JOIN households h ON h.id=l.household_id JOIN apartments a ON a.id=h.apartment_id WHERE l.user_id=?", result.get("id"));
+        result.put("home",homes.isEmpty()?null:homes.getFirst());
         return result;
     }
     private Map<String,Object> accountRow(java.sql.ResultSet rs) throws java.sql.SQLException {

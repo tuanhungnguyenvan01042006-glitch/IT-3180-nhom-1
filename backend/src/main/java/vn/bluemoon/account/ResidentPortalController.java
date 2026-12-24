@@ -21,15 +21,15 @@ class ResidentPortalController {
     record Invoice(long id, String name, String type, String period, String dueDate,
                    String amount, String paid, String remaining, String status) {}
     record Receipt(long invoiceId, String amount, String recordedAt, String status) {}
-    record Portal(String householdCode, List<Invoice> invoices, List<Receipt> receipts) {}
+    record Portal(String householdCode, String apartmentNumber, List<Invoice> invoices, List<Receipt> receipts) {}
 
     @GetMapping("/billing") @Transactional(readOnly = true)
     Portal billing(Principal principal) {
         var links = jdbc.query("""
-            SELECT h.id,h.code FROM resident_account_households l
-            JOIN users u ON u.id=l.user_id JOIN households h ON h.id=l.household_id
+            SELECT h.id,h.code,a.apartment_number FROM resident_account_households l
+            JOIN users u ON u.id=l.user_id JOIN households h ON h.id=l.household_id JOIN apartments a ON a.id=h.apartment_id
             WHERE u.username=? AND u.status='ACTIVE' AND h.status='ACTIVE'
-            """, (rs,n) -> new Object[] {rs.getLong(1), rs.getString(2)}, principal.getName());
+            """, (rs,n) -> new Object[] {rs.getLong(1), rs.getString(2),rs.getString(3)}, principal.getName());
         if (links.size() != 1) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản chưa liên kết với hộ đang hoạt động.");
         long household = (long) links.getFirst()[0];
         var invoices = jdbc.query("""
@@ -39,7 +39,7 @@ class ResidentPortalController {
             LEFT JOIN (SELECT p.household_fee_id,SUM(p.amount) AS paid,MAX(COALESCE(c.submitted_at,p.recorded_at)) AS last_paid
                        FROM payments p LEFT JOIN payment_claims c ON c.payment_id=p.id AND c.status='APPROVED'
                        WHERE p.status<>'CANCELLED' GROUP BY p.household_fee_id) p ON p.household_fee_id=hf.id
-            WHERE hf.household_id=? AND f.published=TRUE AND t.mandatory=TRUE
+            WHERE hf.household_id=? AND f.published=TRUE AND t.mandatory=TRUE AND (t.code<>'PARKING_V2' OR hf.amount>0)
             ORDER BY cp.period_month DESC,f.due_date DESC,hf.id DESC
             """, (rs,n) -> {
                 BigDecimal amount = rs.getBigDecimal("amount"), paid = rs.getBigDecimal("paid");
@@ -56,6 +56,6 @@ class ResidentPortalController {
             JOIN household_fees hf ON hf.id=p.household_fee_id JOIN fees f ON f.id=hf.fee_id
             WHERE hf.household_id=? AND f.published=TRUE ORDER BY p.recorded_at DESC,p.id DESC
             """, (rs,n) -> new Receipt(rs.getLong(1), rs.getBigDecimal(2).toPlainString(), rs.getString(3), rs.getString(4)), household);
-        return new Portal((String) links.getFirst()[1], invoices, receipts);
+        return new Portal((String) links.getFirst()[1], (String) links.getFirst()[2], invoices, receipts);
     }
 }
