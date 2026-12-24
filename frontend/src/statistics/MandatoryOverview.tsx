@@ -63,7 +63,7 @@ export default function MandatoryOverview({ embedded = false, category = 'STANDA
     Promise.all([feeStatisticsApi.report({ mandatory: 'true', feeTypeId: '', collectionPeriodId: '' }, controller.signal), householdStatisticsApi.options(controller.signal), request<Array<{id: number; code: string}>>('/api/fees/types', 'GET', undefined, controller.signal)])
       .then(async ([report, options, feeTypes]) => {
         const utilityCodes = new Set(['ELECTRICITY_V2', 'WATER_V2', 'INTERNET_V2', 'PARKING_V2'])
-        const internalTypeIds = new Set(feeTypes.filter(type => category === 'UTILITY' ? utilityCodes.has(type.code) : !utilityCodes.has(type.code)).map(type => String(type.id)))
+        const internalTypeIds = new Set(feeTypes.filter(type => category === 'PARKING' ? type.code === 'PARKING_V2' : category === 'UTILITY' ? utilityCodes.has(type.code) && type.code !== 'PARKING_V2' : !utilityCodes.has(type.code)).map(type => String(type.id)))
         const households: HouseholdStatisticsReport[] = []
         for (let i = 0; i < options.households.length; i += 8) {
           households.push(...await Promise.all(options.households.slice(i, i + 8).map(item => householdStatisticsApi.report(item.id, '', controller.signal))))
@@ -129,8 +129,8 @@ export default function MandatoryOverview({ embedded = false, category = 'STANDA
     : exportable
       ? `Xuất công nợ ${activeName} của ${periodLabel}.`
       : 'Chọn tháng có khoản thu đã phát hành để xuất công nợ.'
-  return <section className="unified-statistics internal-fee-overview" aria-label={category === 'UTILITY' ? 'Thống kê phí tiện ích' : 'Thống kê phí nội bộ'}>
-    {!embedded && <header><h1>{category === 'UTILITY' ? 'Thống kê phí tiện ích' : 'Thống kê phí nội bộ'}</h1></header>}
+  return <section className="unified-statistics internal-fee-overview" aria-label={category === 'PARKING' ? 'Thống kê phí gửi xe' : category === 'UTILITY' ? 'Thống kê phí tiện ích' : 'Thống kê phí nội bộ'}>
+    {!embedded && <header><h1>{category === 'PARKING' ? 'Thống kê phí gửi xe' : category === 'UTILITY' ? 'Thống kê phí tiện ích' : 'Thống kê phí nội bộ'}</h1></header>}
     <div className="internal-overview-toolbar"><h2>Kết quả thu phí</h2><div className="internal-period-fields">
       <label className="field">{yearMode ? 'Năm' : 'Tháng'}{yearMode ? <input type="number" min="1900" max="9999" value={month.slice(0, 4)} onChange={event => { if (/^[0-9]{4}$/.test(event.target.value)) changePeriod(`${event.target.value}-${month.slice(5)}`, yearMode) }} /> : <input type="month" value={month} onChange={event => { if (event.target.value) changePeriod(event.target.value, yearMode) }} />}</label>
       <button type="button" className="secondary-button internal-period-switch" onClick={() => changePeriod(month, !yearMode)}>{yearMode ? 'Thống kê theo tháng' : 'Thống kê theo năm'}</button>

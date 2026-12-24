@@ -38,7 +38,7 @@ export function PaymentEntryDialog({ selected, amount, amountError, dialogError,
       {dialogError && <p className="form-error" role="alert">{dialogError}</p>}
       <div className="payment-dialog-actions">
         <button className="secondary-button" type="button" disabled={busy} onClick={onDismiss}>Hủy</button>
-        <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Đang ghi nhận…' : 'Xác nhận thanh toán'}</button>
+        <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Đang ghi nhận…' : 'Ghi nhận thanh toán'}</button>
       </div>
     </form>}
   </dialog>

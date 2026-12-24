@@ -102,12 +102,6 @@ public class PaymentService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContributionView recordContribution(ContributionRequest request, UUID key, String username) {
-        return recordContributionAt(request, key, username, java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")));
-    }
-
-    /** A reviewed claim uses its submission date to check the campaign window. */
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ContributionView recordContributionAt(ContributionRequest request, UUID key, String username, java.time.LocalDate contributionDate) {
         long feeId = parsePaymentId(request.feeId());
         long householdId = parsePaymentId(request.householdId());
         BigDecimal amount = request.amount();
@@ -130,7 +124,7 @@ public class PaymentService {
         if (existing != null) return contributionReplay(existing, hash);
         var start = (java.time.LocalDate)fees.getFirst()[2];
         var end = (java.time.LocalDate)fees.getFirst()[3];
-        var today = contributionDate;
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
         if (start == null || end == null || today.isBefore(start) || today.isAfter(end))
             throw invalid("Đợt đóng góp chưa bắt đầu hoặc đã kết thúc; không thể ghi nhận mới.");
         var households = jdbc.query("SELECT status FROM households WHERE id=? FOR UPDATE", (rs,n)->rs.getString(1), householdId);

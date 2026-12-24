@@ -1,5 +1,13 @@
 # API cấu hình khoản thu — US11–US13
 
+## Cập nhật bản nháp phí nội bộ — 2026-12-24
+
+- `POST /api/fees` với phí bắt buộc chỉ tạo nháp (`published=false`), không tự preview/phát hành. `dueDate` phải từ ngày đầu tháng `month` trở đi; sai trả 400 và không lưu bản nháp/kỳ thu.
+- `PUT /api/fees/{id}` bổ sung `feeTypeId`, `month` (`YYYY-MM`) cho nháp phí nội bộ. Có thể gửi cùng `name`, `description`, `dueDate`, `unitPrice` để sửa toàn bộ thông tin. Bỏ feeTypeId/month giữ giá trị hiện có cho client cũ.
+- Loại phí đích phải là bắt buộc, AREA, active; hạn kiểm tra theo tháng mới và giá kiểm tra theo loại mới. Trùng loại phí/tháng trả 409; mọi thông tin/kỳ giữ nguyên khi request thất bại. Gửi lại cùng giá trị hợp lệ được phép.
+- Khoản đã phát hành: PUT/DELETE trả 409, kể cả chưa có thanh toán. Nháp được xóa và giải phóng loại phí/tháng để tạo lại.
+- UI danh sách dùng năm/tháng của period_month để lọc, không dùng hạn đóng; tạo/sửa thành công tự chọn đúng kỳ vừa lưu.
+
 Các API yêu cầu phiên ACTIVE có vai trò ADMIN hoặc MANAGER; request thay đổi phải có CSRF theo API tài khoản. ID loại phí hiện là số nguyên; tiền dùng số thập phân chính xác, client có thể gửi chuỗi thập phân.
 
 - `GET /api/fees/types`: danh sách loại phí.

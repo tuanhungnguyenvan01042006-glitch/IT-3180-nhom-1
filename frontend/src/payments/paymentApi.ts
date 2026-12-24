@@ -1,5 +1,5 @@
 import { request } from '../api.ts'
-export type PaymentFeeCategory = 'STANDARD' | 'UTILITY'
+export type PaymentFeeCategory = 'STANDARD' | 'UTILITY' | 'PARKING'
 
 export type Receivable = {
   householdFeeId: string
@@ -31,7 +31,7 @@ export type ReceivablePage = {
 export type ReceivableFilterOptions = {
   feeTypes: Array<{ id: string; name: string }>
   households: Array<{ id: string; code: string; headName: string | null; apartmentNumber: string | null }>
-  collectionPeriods: Array<{ id: string; periodMonth: string }>
+  collectionPeriods: Array<{ id: string; periodMonth: string; feeName: string; feeTypeName: string }>
 }
 
 export type ReceivableFilters = {
