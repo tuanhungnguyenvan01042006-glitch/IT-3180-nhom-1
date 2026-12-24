@@ -17,7 +17,7 @@ class ParkingBillingMigrationTests {
             s.executeUpdate("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,published) SELECT id,LAST_INSERT_ID(),'Existing parking fee','2055-01-20',TRUE FROM fee_types WHERE code='PARKING_V2'");
             s.executeUpdate("INSERT INTO parking_batches(period_month,cutoff_date,fee_id) VALUES ('2055-01-01','2055-01-10',LAST_INSERT_ID())");
             var latest=Flyway.configure().dataSource(url,user,password).locations("classpath:db/migration","classpath:db/apartments").load();
-            assertEquals(2,latest.migrate().migrationsExecuted); assertEquals(0,latest.migrate().migrationsExecuted);
+            assertEquals(3,latest.migrate().migrationsExecuted); assertEquals(0,latest.migrate().migrationsExecuted);
             try(var roles=s.executeQuery("SELECT COUNT(*) FROM roles WHERE name='PARKING_MANAGER'")) {assertTrue(roles.next());assertEquals(1,roles.getInt(1));}
             try(var r=s.executeQuery("SELECT b.name,b.due_date,f.name,f.published FROM parking_batches b JOIN fees f ON f.id=b.fee_id WHERE b.period_month='2055-01-01'")) {
                 assertTrue(r.next()); assertEquals("Existing parking fee",r.getString(1)); assertEquals("2055-01-20",r.getString(2)); assertEquals(r.getString(1),r.getString(3)); assertTrue(r.getBoolean(4));

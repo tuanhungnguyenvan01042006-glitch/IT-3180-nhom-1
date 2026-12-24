@@ -11,16 +11,15 @@ Mỗi hộ đang hoạt động có tối đa một tài khoản đại diện. 
 
 Vai trò Cư dân tách biệt với Admin và Quản trị viên. Admin có thể khóa tài khoản hoặc thay đổi liên kết qua màn hình quản lý tài khoản. Việc đổi quyền làm hết hiệu lực phiên đăng nhập hiện tại.
 
-## Gửi và duyệt minh chứng
+## Tra cứu hóa đơn và lịch sử
 
-1. Cư dân mở chi tiết hóa đơn, nhập số tiền đã chuyển, chọn ảnh minh chứng PNG hoặc JPEG tối đa 2 MB và bấm **Xác nhận đã chuyển tiền**.
-2. Quản trị viên mở **Quản lý khoản thu → Xác nhận thanh toán**, xem ảnh và đối chiếu tiền thực nhận. Duyệt sẽ ghi vào sổ thanh toán. Từ chối cần nhập lý do để cư dân gửi lại.
-3. Trang xác nhận thống kê theo kỳ và loại phí. Ngày gửi minh chứng đã duyệt được dùng để phân loại đúng hạn hoặc quá hạn. Giao dịch nhập trực tiếp dùng ngày ghi nhận.
-4. Để sửa phí điện, nước, Internet của một hộ, mở thông báo đã phát hành, chọn **Chi tiết → Sửa phí của hộ**, nhập số tiền và lý do. Hệ thống lưu lịch sử và từ chối số tiền thấp hơn số đã đóng.
+Cư dân xem chi tiết khoản thu, số đã đóng/còn thiếu, hạn đóng và lịch sử ghi nhận thanh toán của hộ mình. Liên hệ quản lý để đóng tiền; người có quyền ghi nhận tiền tại module thu phí tương ứng. Ngày ghi nhận giao dịch được dùng để phân loại đúng hạn/quá hạn. Các giao dịch đã ghi nhận và lịch sử điều chỉnh/hủy vẫn được bảo toàn.
 
 ## Đóng góp tự nguyện
 
-Trong **Khoản thu của hộ → Đóng góp tự nguyện**, cư dân xem các đợt đang nhận và lịch sử đóng góp của hộ. Cư dân nhập số tiền tự chọn và gửi ảnh minh chứng để quản lý duyệt tại **Xác nhận thanh toán**. Đóng góp không phát sinh công nợ. Ngày gửi minh chứng được dùng để xác định đợt còn mở khi duyệt.
+Trong **Khoản thu của hộ → Đóng góp tự nguyện**, cư dân xem các đợt đang nhận và lịch sử đóng góp của hộ. Liên hệ quản lý để đóng góp; quản lý ghi nhận tại module đóng góp. Đóng góp không phát sinh công nợ; giao dịch mới chỉ được ghi nhận trong thời gian đợt đang mở. Các đợt đã kết thúc nhưng có lịch sử của hộ vẫn xem được.
+
+Từ V34, chức năng gửi ảnh và duyệt/từ chối thanh toán đã được gỡ hoàn toàn, gồm API, giao diện và bảng lưu yêu cầu/ảnh. Các migration V23/V24 giữ nguyên để bảo toàn lịch sử Flyway; V34 xóa bảng khi nâng cấp. Sao lưu database trước khi áp dụng vì ảnh và yêu cầu chưa xử lý sẽ bị xóa.
 
 Migration V22 thêm bảng liên kết và vai trò. Không tự liên kết tài khoản cũ theo số điện thoại. Kiểm tra và sao lưu database trước khi triển khai migration vào môi trường thật.
 

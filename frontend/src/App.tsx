@@ -1,4 +1,3 @@
-import PaymentClaimsPage from './payments/PaymentClaimsPage'
 import ResidentPortal from './resident-portal/ResidentPortal'
 import ResidentParking from './resident-portal/ResidentParking'
 import ParkingWorkspace from './parking/ParkingWorkspace'
@@ -49,7 +48,7 @@ function Brand({ light = false }: { light?: boolean }) {
 function App() {
   const [account, setAccount] = useState<Account | null>(null)
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState<'payment-claims' | 'resident-portal' | 'resident-parking' | 'parking-fees' | 'parking-statistics' | 'utility' | 'utility-statistics' | 'parking' | 'parking-requests' | 'login' | 'create-account' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'contributions' | 'payments' | 'statistics' | 'voluntary-statistics' | 'household-statistics' | 'time-statistics' | 'resident-statistics' | 'dashboard'>('login')
+  const [page, setPage] = useState<'resident-portal' | 'resident-parking' | 'parking-fees' | 'parking-statistics' | 'utility' | 'utility-statistics' | 'parking' | 'parking-requests' | 'login' | 'create-account' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'contributions' | 'payments' | 'statistics' | 'voluntary-statistics' | 'household-statistics' | 'time-statistics' | 'resident-statistics' | 'dashboard'>('login')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [users, setUsers] = useState<Account[]>([])
@@ -59,8 +58,8 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const pageTitle: Record<typeof page, string> = { 'payment-claims': 'Xác nhận thanh toán', 'resident-portal': 'Khoản thu của hộ', 'resident-parking': 'Đăng ký phương tiện', 'parking-fees': 'Quản lý nhà xe', 'parking-statistics': 'Quản lý nhà xe', utility: 'Phí tiện ích', 'utility-statistics': 'Phí tiện ích', parking: 'Quản lý nhà xe', 'parking-requests': 'Duyệt yêu cầu xe', login: 'Đăng nhập', 'create-account': 'Tạo tài khoản', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí nội bộ', statistics: 'Phí nội bộ', 'voluntary-statistics': 'Đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
-  const collectionActive = ['voluntary-statistics', 'statistics', 'payments', 'contributions', 'payment-claims', 'utility', 'utility-statistics'].includes(page)
+  const pageTitle: Record<typeof page, string> = { 'resident-portal': 'Khoản thu của hộ', 'resident-parking': 'Đăng ký phương tiện', 'parking-fees': 'Quản lý nhà xe', 'parking-statistics': 'Quản lý nhà xe', utility: 'Phí tiện ích', 'utility-statistics': 'Phí tiện ích', parking: 'Quản lý nhà xe', 'parking-requests': 'Duyệt yêu cầu xe', login: 'Đăng nhập', 'create-account': 'Tạo tài khoản', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí nội bộ', statistics: 'Phí nội bộ', 'voluntary-statistics': 'Đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
+  const collectionActive = ['voluntary-statistics', 'statistics', 'payments', 'contributions', 'utility', 'utility-statistics'].includes(page)
   const canManageParking = account?.roles.some(r => ['ADMIN','MANAGER','PARKING_MANAGER'].includes(r)) ?? false
   const canReviewParking = account?.roles.some(r => ['ADMIN','PARKING_MANAGER'].includes(r)) ?? false
   const canManageResidents = account?.roles.some(role => role === 'ADMIN' || role === 'MANAGER') ?? false
@@ -80,7 +79,7 @@ function App() {
   function go(next: 'login' | 'create-account' | 'profile') { setError(''); setNotice(''); setPage(next) }
   function navItem(destination: typeof page, label: string, related: string[] = []) {
     const active = page === destination || related.includes(page)
-    const icons = { dashboard: 'home', apartments: 'building', households: 'users', residence: 'calendar', changes: 'movement', 'resident-statistics': 'chart', 'payment-claims': 'check', payments: 'receipt', utility: 'bolt', contributions: 'gift', parking: 'parking', 'parking-requests': 'check', 'resident-portal': 'wallet', 'resident-parking': 'parking' } as const
+    const icons = { dashboard: 'home', apartments: 'building', households: 'users', residence: 'calendar', changes: 'movement', 'resident-statistics': 'chart', payments: 'receipt', utility: 'bolt', contributions: 'gift', parking: 'parking', 'parking-requests': 'check', 'resident-portal': 'wallet', 'resident-parking': 'parking' } as const
     const icon = icons[destination as keyof typeof icons] ?? 'users'
     return <button type="button" className={active ? 'nav-item active' : 'nav-item'} aria-current={active ? 'page' : undefined} onClick={() => { setPage(destination); setError(''); setNotice('') }}><Icon name={icon}/><span>{label}</span></button>
   }
@@ -104,7 +103,7 @@ function App() {
       {canManageResidents && <>
         <section className="sidebar-nav-section" aria-labelledby="nav-overview-title"><h2 id="nav-overview-title" className="sidebar-group-title">Tổng quan &amp; căn hộ</h2>{navItem('dashboard', 'Tổng quan')}{navItem('apartments', 'Căn hộ')}</section>
         <section className="sidebar-nav-section" aria-labelledby="nav-population-title"><h2 id="nav-population-title" className="sidebar-group-title">Quản lý dân cư</h2>{navItem('households', 'Hộ gia đình và nhân khẩu')}{navItem('residence', 'Tạm trú, tạm vắng')}{navItem('changes', 'Biến động nhân khẩu', ['resident-statistics'])}</section>
-        <section className="sidebar-nav-section" aria-labelledby="nav-fees-title"><h2 id="nav-fees-title" className="sidebar-group-title">Quản lý khoản thu</h2>{navItem('payment-claims', 'Xác nhận thanh toán')}{navItem('payments', 'Phí nội bộ', ['statistics'])}{navItem('utility', 'Phí tiện ích', ['utility-statistics'])}{navItem('contributions', 'Đóng góp tự nguyện', ['voluntary-statistics'])}</section>
+        <section className="sidebar-nav-section" aria-labelledby="nav-fees-title"><h2 id="nav-fees-title" className="sidebar-group-title">Quản lý khoản thu</h2>{navItem('payments', 'Phí nội bộ', ['statistics'])}{navItem('utility', 'Phí tiện ích', ['utility-statistics'])}{navItem('contributions', 'Đóng góp tự nguyện', ['voluntary-statistics'])}</section>
       </>}
       {canManageParking && <>
         <section className="sidebar-nav-section" aria-labelledby="nav-parking-title"><h2 id="nav-parking-title" className="sidebar-group-title">Quản lý nhà xe</h2>{navItem('parking', 'Danh sách phương tiện')}{canReviewParking && navItem('parking-requests', 'Duyệt yêu cầu xe')}{navItem('parking-fees', 'Phí gửi xe', ['parking-statistics'])}</section>
@@ -119,7 +118,6 @@ function App() {
         {page === 'users' && account.roles.includes('ADMIN') && <AccountManagementPage users={users} selfId={account.id} onUpdated={async () => setUsers(await api<Account[]>('/api/admin/users'))} />}
         {account.roles.includes('RESIDENT') && page === 'resident-portal' && <ResidentPortal />}
         {account.roles.includes('RESIDENT') && page === 'resident-parking' && <ResidentParking />}
-        {canManageResidents && page === 'payment-claims' && <PaymentClaimsPage />}
         {canManageResidents && page === 'utility' && <PaymentPage key="utility" category="UTILITY" />}
         {canManageResidents && page === 'utility-statistics' && <PaymentPage key="utility-statistics" category="UTILITY" initialView="statistics" />}
         {canManageParking && ['parking', 'parking-requests', 'parking-fees', 'parking-statistics'].includes(page) && <ParkingWorkspace key={page} initialView={page === 'parking-requests' ? 'requests' : page === 'parking-fees' || page === 'parking-statistics' ? 'fees' : 'vehicles'} initialFeeView={page === 'parking-statistics' ? 'statistics' : 'current'} onViewChange={view => setPage(view === 'requests' ? 'parking-requests' : view === 'fees' ? 'parking-fees' : 'parking')} canApprove={canReviewParking} />}

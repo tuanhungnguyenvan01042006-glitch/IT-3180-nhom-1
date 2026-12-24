@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## 2026-12-25 — Gỡ module xác nhận thanh toán
+
+- Xóa menu/màn hình quản lý duyệt thanh toán, luồng cư dân gửi ảnh cho khoản bắt buộc và đóng góp, API và CSS tương ứng.
+- Migration V34 xóa bảng yêu cầu/ảnh; bỏ phụ thuộc khỏi hóa đơn cư dân và hủy xe. Giữ nguyên công nợ, tiền đã thu và audit; cư dân tiếp tục tra cứu lịch sử.
+- Đã sao lưu và cập nhật cả hai bản local, đối chiếu dữ liệu tài chính trước/sau trùng khớp. [Phạm vi và kiểm chứng](docs/Payment_Confirmation_Removal.md).
+
 ## 2026-12-25 — Nhánh riêng quản lý nhà xe và vai trò chuyên trách
 
 - Chuyển phí gửi xe vào Quản lý nhà xe: nháp, sửa/xóa, danh sách năm/tháng, phát hành trực tiếp, công nợ, thu tiền, lịch sử/biên nhận và thống kê/Excel. Tiền theo xe đăng ký hiệu lực trong tháng; không nhập ngày chốt. Khoản đã phát hành không sửa/xóa.

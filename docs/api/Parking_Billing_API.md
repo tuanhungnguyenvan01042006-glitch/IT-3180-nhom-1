@@ -45,6 +45,6 @@ UI phí xe của mọi vai trò dùng `/api/parking/finance`:
 
 ## Kiểm thử nhánh
 
-Chạy `scripts/Test-ApartmentsMySql.ps1` với nhóm ParkingBillingIntegrationTests, ParkingBillingMigrationTests, ParkingCancellationTests, ParkingRequestTests và *Account*Tests để kiểm tra trên MySQL biệt lập. Test migration tài khoản cập nhật kỳ vọng từ V28 lên V33; test phí xe kiểm tra nâng V31 lên V33 và chạy lại không có migration mới.
+Chạy `scripts/Test-ApartmentsMySql.ps1` với nhóm ParkingBillingIntegrationTests, ParkingBillingMigrationTests, ParkingCancellationTests, ParkingRequestTests và *Account*Tests để kiểm tra trên MySQL biệt lập. Test migration tài khoản kiểm tra nâng từ V28 lên V34; test phí xe nâng V31 lên V34 và chạy lại không có migration mới. V34 gỡ yêu cầu duyệt thanh toán; hủy xe vẫn kiểm tra khoản tương lai có tiền đã thu, không còn truy vấn yêu cầu thanh toán chờ duyệt.
 
 Frontend: `npm ci`, `npm run build`, `npm test`, `npm run lint`. Sau build backend, `scripts/Test-ParkingWorkspaceBrowser.ps1` khởi động MySQL tmpfs + backend 18081, tạo dữ liệu giả và tài khoản nhà xe chỉ trong môi trường thử, dùng Edge điền form, phát hành, thu tiền/biên nhận/điều chỉnh/hủy và thống kê; tự dừng backend/container. Có thể truyền `-FrontendDist` và `-Artifacts`. Không dùng database local người dùng để phát hành khoản thử.

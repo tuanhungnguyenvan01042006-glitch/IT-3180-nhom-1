@@ -34,7 +34,7 @@ class AccountSecurity {
                 .requestMatchers("/api/fees", "/api/fees/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/payments", "/api/payments/**").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers("/api/statistics", "/api/statistics/**").hasAnyRole("ADMIN", "MANAGER")
-                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/resident-portal/payment-claims", "/api/resident-portal/voluntary-claims", "/api/resident-portal/vehicles").hasRole("RESIDENT")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/resident-portal/vehicles").hasRole("RESIDENT")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/resident-portal/vehicles/*/stop").hasRole("RESIDENT")
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/resident-portal/**").hasRole("RESIDENT")
                 .requestMatchers("/api/resident-portal/**").denyAll()

@@ -183,7 +183,6 @@ public class ParkingService {
             if (snapshots.isEmpty() || ((Number)snapshots.getFirst().get("vehicle_count")).intValue()<=0) continue;
             var next=old.subtract((BigDecimal)snapshots.getFirst().get("unit_price"));
             var paid=db.queryForObject("SELECT COALESCE(SUM(amount),0) FROM payments WHERE household_fee_id=? AND status<>'CANCELLED'",BigDecimal.class,hf);
-            if (!db.queryForList("SELECT id FROM payment_claims WHERE household_fee_id=? AND status='PENDING'",Long.class,hf).isEmpty()) throw conflict("Hóa đơn có yêu cầu thanh toán chờ duyệt. Quản lý cần xử lý trước khi duyệt hủy.");
             if (next.signum()<0 || paid.signum()>0) throw conflict("Kỳ thu tương lai đã được thanh toán. Vui lòng liên hệ quản lý để điều chỉnh.");
             db.update("UPDATE parking_snapshots SET vehicle_count=vehicle_count-1 WHERE household_fee_id=? AND vehicle_type=?",hf,type);
             db.update("UPDATE household_fees SET amount=? WHERE id=?",next,hf);

@@ -1,5 +1,11 @@
 # Trạng thái dự án
 
+## 2026-12-25 — Đã gỡ xác nhận thanh toán trên local
+
+- Nhánh refactor/remove-payment-confirmation tách từ nhánh nhà xe. Đã xóa giao diện quản lý xác nhận, form/ảnh của cư dân (bắt buộc và tự nguyện), API/backend và bảng bằng V34. Hóa đơn, thu tiền trực tiếp, lịch sử/biên nhận, audit và quyền nhà xe giữ nguyên.
+- 41 test backend nhánh + 14 test hồi quy bản cũ và 43 test frontend đạt; build/lint đạt với cảnh báo hiện hữu. Đã kiểm tra Edge desktop/mobile và nhà xe end-to-end trên backend/MySQL thật không còn bảng cũ.
+- Hai bản local 5173/8080 và 5174/8082 đã cập nhật; database bluemoon_demo V34, bảng xác nhận không còn. Sao lưu trước thay đổi và đối chiếu toàn bộ payments/payment_adjustments/household_fees trùng khớp. 140 nghĩa vụ và 79 thanh toán giữ nguyên. Cần tải lại trang/đăng nhập lại. [Chi tiết](Payment_Confirmation_Removal.md). Chưa push thay đổi gỡ module.
+
 ## 2026-12-25 — Nhánh feature/quan-ly-nha-xe
 
 - Checkout riêng garage-worktree từ origin/main e954631; giữ nguyên thay đổi chưa commit ở fix/phi-noi-bo. Chỉ tách tính năng nhà xe và tích hợp tài khoản/thanh toán/thống kê liên quan; backend/frontend phí nội bộ và tiện ích giữ mã main.

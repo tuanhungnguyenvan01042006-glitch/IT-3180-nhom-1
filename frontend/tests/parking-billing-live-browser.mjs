@@ -44,7 +44,7 @@ try {
   assert.equal(verification.total, '1270000.00'); assert.equal(verification.obligations, 1)
   await evaluate(`document.querySelector('dialog[open] button[aria-label="Đóng hộp thoại"]').click()`)
   await click('Ghi nhận nộp')
-  await fill('#payment-amount', '100000'); await click('Xác nhận thanh toán', modal)
+  await fill('#payment-amount', '100000'); await click('Ghi nhận thanh toán', modal)
   await wait(`!document.querySelector('dialog[open]')`)
   await click('Lịch sử giao dịch'); await wait(`!!document.querySelector('.history-table tbody tr')`)
   await click('Xem chi tiết', 'document.querySelector(".history-table")')
