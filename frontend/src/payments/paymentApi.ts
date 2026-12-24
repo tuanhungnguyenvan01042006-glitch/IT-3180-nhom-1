@@ -1,5 +1,5 @@
 import { request } from '../api.ts'
-export type PaymentFeeCategory = 'STANDARD' | 'UTILITY'
+export type PaymentFeeCategory = 'STANDARD' | 'UTILITY' | 'PARKING'
 
 export type Receivable = {
   householdFeeId: string
@@ -114,29 +114,30 @@ export const emptyPaymentHistoryFilters: PaymentHistoryFilters = {
   sort: 'recordedAt,desc',
 }
 
+const financePath = (category: PaymentFeeCategory) => category === 'PARKING' ? '/api/parking/finance' : '/api/payments'
 export const paymentApi = {
   list: (page: number, filters: ReceivableFilters, signal?: AbortSignal, scope: 'ACTIVE' | 'OVERDUE' = 'ACTIVE', feeCategory: PaymentFeeCategory = 'STANDARD') => {
     const query = new URLSearchParams({ page: String(page), size: '5', scope, feeCategory })
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
-    return request<ReceivablePage>(`/api/payments/receivables?${query}`, 'GET', undefined, signal)
+    return request<ReceivablePage>(`${financePath(feeCategory)}/receivables?${query}`, 'GET', undefined, signal)
   },
   filterOptions: (signal?: AbortSignal, feeCategory: PaymentFeeCategory = 'STANDARD') =>
-    request<ReceivableFilterOptions>('/api/payments/receivables/options?feeCategory=' + feeCategory, 'GET', undefined, signal),
-  record: (householdFeeId: string, amount: string, idempotencyKey: string) =>
-    request('/api/payments', 'POST', { householdFeeId, amount }, undefined, { 'Idempotency-Key': idempotencyKey }),
+    request<ReceivableFilterOptions>(financePath(feeCategory) + '/receivables/options?feeCategory=' + feeCategory, 'GET', undefined, signal),
+  record: (householdFeeId: string, amount: string, idempotencyKey: string, feeCategory: PaymentFeeCategory = 'STANDARD') =>
+    request(financePath(feeCategory), 'POST', { householdFeeId, amount }, undefined, { 'Idempotency-Key': idempotencyKey }),
   history: (page: number, filters: PaymentHistoryFilters, signal?: AbortSignal, feeCategory: PaymentFeeCategory = 'STANDARD') => {
     const query = new URLSearchParams({ page: String(page), size: '20', sort: filters.sort, source: 'MANDATORY', feeCategory })
     for (const [key, value] of Object.entries(filters)) if (value && key !== 'sort') query.set(key, value)
-    return request<PaymentHistoryPage>(`/api/payments/history?${query}`, 'GET', undefined, signal)
+    return request<PaymentHistoryPage>(`${financePath(feeCategory)}/history?${query}`, 'GET', undefined, signal)
   },
   historyOptions: (signal?: AbortSignal, feeCategory: PaymentFeeCategory = 'STANDARD') =>
-    request<PaymentHistoryOptions>('/api/payments/history/options?source=MANDATORY&feeCategory=' + feeCategory, 'GET', undefined, signal),
-  historyDetail: (id: string, signal?: AbortSignal) =>
-    request<PaymentHistory>(`/api/payments/history/${encodeURIComponent(id)}`, 'GET', undefined, signal),
-  adjust: (id: string, amount: string, reason: string) =>
-    request<PaymentAdjustment>(`/api/payments/history/${encodeURIComponent(id)}`, 'PATCH', { amount, reason }),
-  cancel: (id: string, reason: string) =>
-    request<PaymentAdjustment>(`/api/payments/history/${encodeURIComponent(id)}/cancel`, 'POST', { reason }),
+    request<PaymentHistoryOptions>(financePath(feeCategory) + '/history/options?source=MANDATORY&feeCategory=' + feeCategory, 'GET', undefined, signal),
+  historyDetail: (id: string, signal?: AbortSignal, feeCategory: PaymentFeeCategory = 'STANDARD') =>
+    request<PaymentHistory>(`${financePath(feeCategory)}/history/${encodeURIComponent(id)}`, 'GET', undefined, signal),
+  adjust: (id: string, amount: string, reason: string, feeCategory: PaymentFeeCategory = 'STANDARD') =>
+    request<PaymentAdjustment>(`${financePath(feeCategory)}/history/${encodeURIComponent(id)}`, 'PATCH', { amount, reason }),
+  cancel: (id: string, reason: string, feeCategory: PaymentFeeCategory = 'STANDARD') =>
+    request<PaymentAdjustment>(`${financePath(feeCategory)}/history/${encodeURIComponent(id)}/cancel`, 'POST', { reason }),
 }
 
 export function validPaymentAmount(value: string, remaining: string): boolean {

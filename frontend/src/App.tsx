@@ -15,7 +15,7 @@ import ContributionPage from './contributions/ContributionPage'
 import PaymentPage from './payments/PaymentPage'
 import DashboardPage from './statistics/DashboardPage'
 
-const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên', RESIDENT: 'Cư dân' }
+const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên', PARKING_MANAGER: 'Quản lý nhà xe', RESIDENT: 'Cư dân' }
 function roleLabel(role: string) { return roleNames[role] ?? role }
 function initials(name: string) { return name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase() || 'BM' }
 
@@ -49,7 +49,7 @@ function Brand({ light = false }: { light?: boolean }) {
 function App() {
   const [account, setAccount] = useState<Account | null>(null)
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState<'payment-claims' | 'resident-portal' | 'resident-parking' | 'parking-fees' | 'utility' | 'utility-statistics' | 'parking' | 'parking-requests' | 'login' | 'create-account' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'contributions' | 'payments' | 'statistics' | 'voluntary-statistics' | 'household-statistics' | 'time-statistics' | 'resident-statistics' | 'dashboard'>('login')
+  const [page, setPage] = useState<'payment-claims' | 'resident-portal' | 'resident-parking' | 'parking-fees' | 'parking-statistics' | 'utility' | 'utility-statistics' | 'parking' | 'parking-requests' | 'login' | 'create-account' | 'profile' | 'users' | 'apartments' | 'households' | 'residence' | 'changes' | 'contributions' | 'payments' | 'statistics' | 'voluntary-statistics' | 'household-statistics' | 'time-statistics' | 'resident-statistics' | 'dashboard'>('login')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [users, setUsers] = useState<Account[]>([])
@@ -59,8 +59,10 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const pageTitle: Record<typeof page, string> = { 'payment-claims': 'Xác nhận thanh toán', 'resident-portal': 'Khoản thu của hộ', 'resident-parking': 'Đăng ký phương tiện', 'parking-fees': 'Phí tiện ích', utility: 'Phí tiện ích', 'utility-statistics': 'Phí tiện ích', parking: 'Quản lý nhà xe', 'parking-requests': 'Duyệt yêu cầu xe', login: 'Đăng nhập', 'create-account': 'Tạo tài khoản', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí nội bộ', statistics: 'Phí nội bộ', 'voluntary-statistics': 'Đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
-  const collectionActive = ['voluntary-statistics', 'statistics', 'payments', 'contributions', 'payment-claims', 'parking-fees', 'utility', 'utility-statistics'].includes(page)
+  const pageTitle: Record<typeof page, string> = { 'payment-claims': 'Xác nhận thanh toán', 'resident-portal': 'Khoản thu của hộ', 'resident-parking': 'Đăng ký phương tiện', 'parking-fees': 'Quản lý nhà xe', 'parking-statistics': 'Quản lý nhà xe', utility: 'Phí tiện ích', 'utility-statistics': 'Phí tiện ích', parking: 'Quản lý nhà xe', 'parking-requests': 'Duyệt yêu cầu xe', login: 'Đăng nhập', 'create-account': 'Tạo tài khoản', profile: 'Hồ sơ cá nhân', users: 'Quản lý tài khoản', apartments: 'Căn hộ', households: 'Hộ gia đình và nhân khẩu', residence: 'Tạm trú, tạm vắng', changes: 'Biến động nhân khẩu', contributions: 'Đóng góp tự nguyện', payments: 'Phí nội bộ', statistics: 'Phí nội bộ', 'voluntary-statistics': 'Đóng góp tự nguyện', 'household-statistics': 'Thống kê theo hộ', 'time-statistics': 'Thống kê theo thời gian', 'resident-statistics': 'Thống kê dân cư', dashboard: 'Tổng quan' }
+  const collectionActive = ['voluntary-statistics', 'statistics', 'payments', 'contributions', 'payment-claims', 'utility', 'utility-statistics'].includes(page)
+  const canManageParking = account?.roles.some(r => ['ADMIN','MANAGER','PARKING_MANAGER'].includes(r)) ?? false
+  const canReviewParking = account?.roles.some(r => ['ADMIN','PARKING_MANAGER'].includes(r)) ?? false
   const canManageResidents = account?.roles.some(role => role === 'ADMIN' || role === 'MANAGER') ?? false
 
   useEffect(() => {
@@ -69,9 +71,9 @@ function App() {
     return () => window.removeEventListener('bluemoon:unauthenticated', expired)
   }, [account])
 
-  useEffect(() => { api<Account>('/api/account/me').then(a => { setAccount(a); setFullName(a.full_name); setPage(a.roles.includes('RESIDENT') ? 'resident-portal' : 'dashboard') }).catch(() => {}).finally(() => setLoading(false)) }, [])
+  useEffect(() => { api<Account>('/api/account/me').then(a => { setAccount(a); setFullName(a.full_name); setPage(a.roles.includes('RESIDENT') ? 'resident-portal' : a.roles.includes('PARKING_MANAGER') && !a.roles.some(r => r === 'ADMIN' || r === 'MANAGER') ? 'parking' : 'dashboard') }).catch(() => {}).finally(() => setLoading(false)) }, [])
   async function run(action: () => Promise<void>) { if (busy) return; setBusy(true); setError(''); setNotice(''); try { await action() } catch (e) { setError(e instanceof Error ? e.message : 'Không thể kết nối máy chủ.') } finally { setBusy(false) } }
-  async function login(e: FormEvent) { e.preventDefault(); await run(async () => { if (!/^[0-9]{10,15}$/.test(phoneNumber)) throw new Error('Số điện thoại cần gồm 10–15 chữ số.'); const a = await api<Account>('/api/auth/login', 'POST', { phoneNumber, password }); setAccount(a); setFullName(a.full_name); setPassword(''); setPage(a.roles.includes('RESIDENT') ? 'resident-portal' : 'dashboard') }) }
+  async function login(e: FormEvent) { e.preventDefault(); await run(async () => { if (!/^[0-9]{10,15}$/.test(phoneNumber)) throw new Error('Số điện thoại cần gồm 10–15 chữ số.'); const a = await api<Account>('/api/auth/login', 'POST', { phoneNumber, password }); setAccount(a); setFullName(a.full_name); setPassword(''); setPage(a.roles.includes('RESIDENT') ? 'resident-portal' : a.roles.includes('PARKING_MANAGER') && !a.roles.some(r => r === 'ADMIN' || r === 'MANAGER') ? 'parking' : 'dashboard') }) }
   async function logout() { await run(async () => { await api('/api/auth/logout', 'POST'); setAccount(null); setPage('login') }) }
   async function openUsers() { await run(async () => { setUsers(await api<Account[]>('/api/admin/users')); setPage('users') }) }
 
@@ -102,8 +104,10 @@ function App() {
       {canManageResidents && <>
         <section className="sidebar-nav-section" aria-labelledby="nav-overview-title"><h2 id="nav-overview-title" className="sidebar-group-title">Tổng quan &amp; căn hộ</h2>{navItem('dashboard', 'Tổng quan')}{navItem('apartments', 'Căn hộ')}</section>
         <section className="sidebar-nav-section" aria-labelledby="nav-population-title"><h2 id="nav-population-title" className="sidebar-group-title">Quản lý dân cư</h2>{navItem('households', 'Hộ gia đình và nhân khẩu')}{navItem('residence', 'Tạm trú, tạm vắng')}{navItem('changes', 'Biến động nhân khẩu', ['resident-statistics'])}</section>
-        <section className="sidebar-nav-section" aria-labelledby="nav-fees-title"><h2 id="nav-fees-title" className="sidebar-group-title">Quản lý khoản thu</h2>{navItem('payment-claims', 'Xác nhận thanh toán')}{navItem('payments', 'Phí nội bộ', ['statistics'])}{navItem('utility', 'Phí tiện ích', ['parking-fees', 'utility-statistics'])}{navItem('contributions', 'Đóng góp tự nguyện', ['voluntary-statistics'])}</section>
-        <section className="sidebar-nav-section" aria-labelledby="nav-parking-title"><h2 id="nav-parking-title" className="sidebar-group-title">Quản lý nhà xe</h2>{navItem('parking', 'Danh sách phương tiện')}{account.roles.includes('ADMIN') && navItem('parking-requests', 'Duyệt yêu cầu xe')}</section>
+        <section className="sidebar-nav-section" aria-labelledby="nav-fees-title"><h2 id="nav-fees-title" className="sidebar-group-title">Quản lý khoản thu</h2>{navItem('payment-claims', 'Xác nhận thanh toán')}{navItem('payments', 'Phí nội bộ', ['statistics'])}{navItem('utility', 'Phí tiện ích', ['utility-statistics'])}{navItem('contributions', 'Đóng góp tự nguyện', ['voluntary-statistics'])}</section>
+      </>}
+      {canManageParking && <>
+        <section className="sidebar-nav-section" aria-labelledby="nav-parking-title"><h2 id="nav-parking-title" className="sidebar-group-title">Quản lý nhà xe</h2>{navItem('parking', 'Danh sách phương tiện')}{canReviewParking && navItem('parking-requests', 'Duyệt yêu cầu xe')}{navItem('parking-fees', 'Phí gửi xe', ['parking-statistics'])}</section>
       </>}
       {account.roles.includes('ADMIN') && <section className="sidebar-nav-section" aria-labelledby="nav-admin-title"><h2 id="nav-admin-title" className="sidebar-group-title">Quản trị hệ thống</h2><button type="button" className={page === 'users' ? 'nav-item active' : 'nav-item'} aria-current={page === 'users' ? 'page' : undefined} disabled={busy} onClick={openUsers}><Icon name="shield"/><span>Quản lý tài khoản</span></button>{navItem('create-account', 'Tạo tài khoản')}</section>}
     </nav><div className="sidebar-bottom"><span className="sidebar-badge"><Icon name="shield" size={16}/></span><div><strong>BlueMoon v1.0</strong><small>Cổng thông tin quản trị</small></div></div></aside>
@@ -118,8 +122,7 @@ function App() {
         {canManageResidents && page === 'payment-claims' && <PaymentClaimsPage />}
         {canManageResidents && page === 'utility' && <PaymentPage key="utility" category="UTILITY" />}
         {canManageResidents && page === 'utility-statistics' && <PaymentPage key="utility-statistics" category="UTILITY" initialView="statistics" />}
-        {canManageResidents && (page === 'parking' || page === 'parking-requests') && <ParkingWorkspace key={page} initialView={page === 'parking-requests' ? 'requests' : 'vehicles'} onViewChange={view => setPage(view === 'requests' ? 'parking-requests' : 'parking')} canApprove={account.roles.includes('ADMIN')} onOpenFees={() => { setPage('parking-fees'); setError(''); setNotice('') }} />}
-        {canManageResidents && page === 'parking-fees' && <PaymentPage key="utility-parking" category="UTILITY" initialParkingOpen />}
+        {canManageParking && ['parking', 'parking-requests', 'parking-fees', 'parking-statistics'].includes(page) && <ParkingWorkspace key={page} initialView={page === 'parking-requests' ? 'requests' : page === 'parking-fees' || page === 'parking-statistics' ? 'fees' : 'vehicles'} initialFeeView={page === 'parking-statistics' ? 'statistics' : 'current'} onViewChange={view => setPage(view === 'requests' ? 'parking-requests' : view === 'fees' ? 'parking-fees' : 'parking')} canApprove={canReviewParking} />}
         {canManageResidents && page === 'apartments' && <ApartmentWorkspace />}
         {canManageResidents && page === 'households' && <HouseholdPage />}
         {canManageResidents && page === 'residence' && <ResidencePage />}

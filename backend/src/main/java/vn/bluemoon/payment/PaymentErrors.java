@@ -16,7 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.server.ResponseStatusException;
 
-@RestControllerAdvice(assignableTypes = PaymentController.class)
+@RestControllerAdvice(assignableTypes = {PaymentController.class, ParkingFinanceController.class})
 class PaymentErrors {
     @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
     ResponseEntity<Map<String, String>> unauthenticated() {

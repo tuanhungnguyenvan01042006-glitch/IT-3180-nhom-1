@@ -10,7 +10,19 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/parking")
 public class ParkingController {
     private final ParkingService service;
-    public ParkingController(ParkingService service) { this.service=service; }
+    private final ParkingBillingService billing;
+    public ParkingController(ParkingService service,ParkingBillingService billing) { this.service=service; this.billing=billing; }
+    @GetMapping("/rates") public List<Map<String,Object>> rates() { return billing.rates(); }
+    @GetMapping("/batches") public List<ParkingBillingService.Batch> batches() { return billing.list(); }
+    @GetMapping("/batches/{month}") public ParkingBillingService.Detail batch(@PathVariable String month) { return billing.detail(month); }
+    @PostMapping("/batches") @ResponseStatus(HttpStatus.CREATED)
+    public void createBatch(@RequestBody ParkingBillingService.Draft input) { billing.save(null,input); }
+    @PutMapping("/batches/{month}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void editBatch(@PathVariable String month,@RequestBody ParkingBillingService.Draft input) { billing.save(month,input); }
+    @DeleteMapping("/batches/{month}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteBatch(@PathVariable String month) { billing.delete(month); }
+    @PostMapping("/batches/{month}/issue") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void issue(@PathVariable String month,@RequestBody ParkingBillingService.Issue input) { billing.issue(month,input); }
     @GetMapping("/requests")
     public List<Map<String,Object>> requests(java.security.Principal principal) { service.requireAdmin(principal.getName()); return service.registrationRequests(null); }
     @PostMapping("/requests/{id}/decision") @ResponseStatus(HttpStatus.NO_CONTENT)

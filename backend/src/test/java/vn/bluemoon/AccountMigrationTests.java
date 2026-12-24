@@ -63,8 +63,8 @@ class AccountMigrationTests {
         }
         Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(url, user, password).target("28").load().migrate();
         var upgrade = Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(url, user, password).load();
-        assertEquals(1, upgrade.migrate().migrationsExecuted);
-        assertEquals("29", upgrade.info().current().getVersion().getVersion());
+        assertEquals(5, upgrade.migrate().migrationsExecuted);
+        assertEquals("33", upgrade.info().current().getVersion().getVersion());
         try (var connection = DriverManager.getConnection(url, user, password); var sql = connection.createStatement();
              var rows = sql.executeQuery("SELECT id FROM existing_data")) {
             rows.next();

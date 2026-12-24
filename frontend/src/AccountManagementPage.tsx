@@ -3,7 +3,7 @@ import { api, type Account } from './accountApi'
 import ActionDialog from './fees/FeeActionDialog'
 import './fees/fees.css'
 
-const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên', RESIDENT: 'Cư dân' }
+const roleNames: Record<string, string> = { ADMIN: 'Admin', MANAGER: 'Quản trị viên', PARKING_MANAGER: 'Quản lý nhà xe', RESIDENT: 'Cư dân' }
 const statusNames: Record<string, string> = { ACTIVE: 'Hoạt động', PENDING: 'Chờ duyệt', LOCKED: 'Đã dừng hoạt động' }
 export default function AccountManagementPage({ users, selfId, onUpdated }: { users: Account[]; selfId: number; onUpdated: () => Promise<void> }) {
   const [group, setGroup] = useState<'staff' | 'residents'>('staff')
