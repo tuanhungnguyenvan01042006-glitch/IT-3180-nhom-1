@@ -16,6 +16,7 @@
 .households .resident-statistics-page button.primary-button:hover:not(:disabled) { background: #1d4ed8; }
 .residence-list { min-height: 24rem; border-top: 4px solid #2563eb; }
 .residence-list h2 { color: #17365d; }
+.residence-record-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .residence-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin: 1.5rem 0; }
 .residence-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: -0.5rem 0 1rem; color: #52677e; font-size: .875rem; }
 .households .residence-active-filters button { padding: .35rem .65rem; background: #f1f6fd; border-color: #cbdcf5; color: #17365d; }

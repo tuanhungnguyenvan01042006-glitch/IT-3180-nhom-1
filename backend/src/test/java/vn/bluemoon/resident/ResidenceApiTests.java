@@ -21,6 +21,15 @@ class ResidenceApiTests extends ResidentWorkflowTestSupport {
         var body = new HashMap<String, Object>(); body.put("residentId", resident); body.put("type", type);
         body.put("startDate", start); body.put("endDate", end); return body;
     }
+    @Test void activeResidenceMayEndInFutureButCannotBeExtended() throws Exception {
+        var h = activeHousehold(1);
+        var created = ok(201, "POST", "/api/residence-records", registration(h[1], "TEMPORARY_ABSENCE", "2026-12-09", "2026-12-15"));
+        String path = "/api/residence-records/" + created.get("id").asString() + "/end";
+        assertEquals(400, call("POST", path, Map.of("endDate", "2026-12-16", "version", 0)).statusCode());
+        var shortened = ok(200, "POST", path, Map.of("endDate", "2026-12-12", "version", 0));
+        assertEquals("2026-12-12", shortened.get("endDate").asString());
+        assertEquals("ACTIVE", shortened.get("status").asString());
+    }
     @Test void registersBothTypesComputesBoundaryStatusesFiltersAndPreservesHistory() throws Exception {
         var household = activeHousehold(2);
         String resident = household[2];

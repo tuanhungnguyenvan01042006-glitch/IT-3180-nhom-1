@@ -15,7 +15,7 @@ test('residence page initially presents the list with filter and registration di
     assert.match(html, /Bộ lọc cư trú/)
     assert.doesNotMatch(html, /id="residence-type-filter"/)
     assert.match(html, /aria-label="Danh sách cư trú"/)
-    assert.match(html, /Hồ sơ cư trú/)
+    assert.match(html, /Hồ sơ tạm trú, tạm vắng/)
     assert.match(html, /Đăng ký cư trú/)
     assert.doesNotMatch(html, /<label for="registration-household">Hộ gia đình · Căn hộ<\/label>/)
     assert.doesNotMatch(html, /id="registration-resident"/)

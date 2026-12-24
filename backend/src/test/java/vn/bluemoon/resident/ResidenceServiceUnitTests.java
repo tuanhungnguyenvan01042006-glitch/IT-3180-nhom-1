@@ -57,15 +57,28 @@ class ResidenceServiceUnitTests {
     }
 
     @Test
-    void rejectsEndingAnOpenResidenceAfterToday() {
+    void allowsFutureEndForOpenResidence() {
         stubActiveResident();
         var record = new ResidenceRecord(9L, 5L, ResidenceRecord.Type.TEMPORARY_STAY, TODAY, null, null);
+        ReflectionTestUtils.setField(record, "id", 17L);
+        when(records.findById(17L)).thenReturn(Optional.of(record));
+        when(records.findLockedById(17L)).thenReturn(Optional.of(record));
+        var result = service.end(17L, new ResidenceRequests.End(TODAY.plusDays(1), 0));
+        assertEquals(TODAY.plusDays(1), record.getEndDate());
+        assertEquals("ACTIVE", result.status());
+        verify(records).flush();
+    }
+
+    @Test
+    void rejectsExtendingResidencePastExistingEnd() {
+        stubActiveResident();
+        var record = new ResidenceRecord(9L, 5L, ResidenceRecord.Type.TEMPORARY_STAY, TODAY, TODAY.plusDays(2), null);
         when(records.findById(17L)).thenReturn(Optional.of(record));
         when(records.findLockedById(17L)).thenReturn(Optional.of(record));
         var error = assertThrows(ApartmentException.class,
-                () -> service.end(17L, new ResidenceRequests.End(TODAY.plusDays(1), 0)));
+                () -> service.end(17L, new ResidenceRequests.End(TODAY.plusDays(3), 0)));
         assertEquals("endDate", error.fieldErrors().getFirst().field());
-        assertNull(record.getEndDate());
+        assertEquals(TODAY.plusDays(2), record.getEndDate());
         verify(records, never()).flush();
     }
 

@@ -26,7 +26,7 @@ export function validateResidence(draft: ResidenceDraft) {
 }
 export const residenceApi = {
   list: (page: number, filters: Record<string, string>, signal?: AbortSignal) => {
-    const query = new URLSearchParams({ page: String(page), size: '10', sort: 'startDate,desc' })
+    const query = new URLSearchParams({ page: String(page), size: '5', sort: 'startDate,desc' })
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
     return request<ResidencePage>(`/api/residence-records?${query}`, 'GET', undefined, signal)
   },

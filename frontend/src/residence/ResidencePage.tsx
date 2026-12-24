@@ -35,7 +35,13 @@ export default function ResidencePage() {
   const load = useCallback(async (signal?: AbortSignal) => {
     const current = ++sequence.current
     setLoading(true); setError('')
-    try { const result = await residenceApi.list(page, { householdId, residentId, type, status }, signal); if (!signal?.aborted && current === sequence.current) setData(result) }
+    try {
+      const result = await residenceApi.list(page, { householdId, residentId, type, status }, signal)
+      if (!signal?.aborted && current === sequence.current) {
+        if (page > 0 && result.items.length === 0) setPage(Math.max(0, result.totalPages - 1))
+        else setData(result)
+      }
+    }
     catch (cause) { if (!signal?.aborted && current === sequence.current) setError(cause instanceof Error ? cause.message : 'Không tải được hồ sơ.') }
     finally { if (!signal?.aborted && current === sequence.current) setLoading(false) }
   }, [page, householdId, residentId, type, status])
@@ -75,7 +81,7 @@ export default function ResidencePage() {
   return <section className="households" aria-labelledby="residence-title">
     <h1 id="residence-title">Tạm trú, tạm vắng</h1>
     {notice && <p className="success" role="status">{notice}</p>}
-    {error && !registrationOpen && <div className="alert" role="alert">{error} <button onClick={() => void load()} disabled={busy}>Tải lại hồ sơ</button></div>}
+    {error && !registrationOpen && !action && <div className="alert" role="alert">{error} <button onClick={() => void load()} disabled={busy}>Tải lại hồ sơ</button></div>}
     <div className="residence-toolbar">
     <button type="button" className="household-search-button residence-filter-button" aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
@@ -96,22 +102,28 @@ export default function ResidencePage() {
       <button type="button" className="primary" onClick={() => setFilterOpen(false)}>Xong</button>
     </ActionDialog>}
     <section className="household-card residence-list" aria-label="Danh sách cư trú" aria-busy={loading}>
-      <h2>Hồ sơ cư trú · {data?.totalElements ?? 0}</h2>
+      <h2>Hồ sơ tạm trú, tạm vắng · {data?.totalElements ?? 0}</h2>
       {loading ? <p role="status">Đang tải hồ sơ…</p> : <>{data?.items.length === 0 ? <p className="empty">Không có hồ sơ phù hợp.</p> : <ul className="member-list">{data?.items.map(record => <li key={record.id}>
         <div><strong>{types[record.type]} · {record.residentName || `Nhân khẩu ${record.residentId}`}</strong><p>{record.apartmentNumber ? `Căn ${record.apartmentNumber}` : 'Chưa có thông tin căn hộ'} · {record.householdCode || `Hộ #${record.householdId}`}</p><p>{record.startDate} → {record.endDate ?? 'Chưa xác định'} · {statuses[record.status]}</p>
           {record.note && <p>{record.note}</p>}{record.cancelReason && <p>Lý do hủy: {record.cancelReason}</p>}</div>
-        {record.status === 'ACTIVE' && <button disabled={busy} onClick={() => { setAction({ record, type: 'end' }); setEndDate(businessToday()); setFields({}) }}>Kết thúc #{record.id}</button>}
-        {['ACTIVE', 'SCHEDULED'].includes(record.status) && <button disabled={busy} onClick={() => { setAction({ record, type: 'cancel' }); setReason(''); setFields({}) }}>Hủy #{record.id}</button>}
+        {['ACTIVE', 'SCHEDULED'].includes(record.status) && <div className="residence-record-actions">
+          {record.status === 'ACTIVE' && <button type="button" disabled={busy} onClick={() => { setError(''); setAction({ record, type: 'end' }); setEndDate(businessToday()); setFields({}) }}>Kết thúc #{record.id}</button>}
+          <button type="button" disabled={busy} onClick={() => { setError(''); setAction({ record, type: 'cancel' }); setReason(''); setFields({}) }}>Hủy #{record.id}</button>
+        </div>}
       </li>)}</ul>}
       <nav className="pagination" aria-label="Phân trang cư trú"><button disabled={busy || page === 0} onClick={() => setPage(page - 1)}>Trang trước</button><span>{page + 1} / {Math.max(1, data?.totalPages ?? 1)}</span><button disabled={busy || !data || page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Trang sau</button></nav></>}
-      {action && <form className="household-edit" onSubmit={event => {
-        if (!window.confirm(`${action.type === 'end' ? 'Kết thúc' : 'Hủy'} hồ sơ #${action.record.id}?`)) { event.preventDefault(); return }
-        void submit(event, () => action.type === 'end' ? residenceApi.end(action.record, endDate) : residenceApi.cancel(action.record, reason), 'Đã cập nhật hồ sơ cư trú.')
-      }}><h3>{action.type === 'end' ? 'Kết thúc hồ sơ' : 'Hủy hồ sơ'} #{action.record.id}</h3>
-        {action.type === 'end' ? <div className="field"><label htmlFor="residence-end">Ngày kết thúc</label><input id="residence-end" required type="date" min={action.record.startDate} max={businessToday()} value={endDate} onChange={event => setEndDate(event.target.value)} /><p className="field-help">Kết thúc hôm nay vẫn hiệu lực hết ngày hôm nay.</p></div> : <div className="field"><label htmlFor="residence-reason">Lý do hủy</label><textarea id="residence-reason" required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></div>}
-        <button className="primary" disabled={busy}>Xác nhận hồ sơ</button><button type="button" disabled={busy} onClick={() => setAction(null)}>Đóng</button>
-      </form>}
     </section>
+    {action && <ActionDialog title={`${action.type === 'end' ? 'Kết thúc hồ sơ' : 'Hủy hồ sơ'} #${action.record.id}`} busy={busy} onClose={() => { setAction(null); setError(''); setFields({}) }}>
+      <form onSubmit={event => {
+        if (action.type === 'cancel' && !reason.trim()) { event.preventDefault(); setFields({ reason: 'Vui lòng nhập lý do hủy.' }); return }
+        void submit(event, () => action.type === 'end' ? residenceApi.end(action.record, endDate) : residenceApi.cancel(action.record, reason), 'Đã cập nhật hồ sơ cư trú.')
+      }}>
+        <p><strong>{types[action.record.type]} · {action.record.residentName || `Nhân khẩu ${action.record.residentId}`}</strong></p>
+        {error && <p className="alert" role="alert">{error}</p>}
+        {action.type === 'end' ? <div className="field"><label htmlFor="residence-end">Ngày kết thúc</label><input id="residence-end" required type="date" min={action.record.startDate} max={action.record.endDate ?? undefined} value={endDate} disabled={busy} onChange={event => setEndDate(event.target.value)} /><p className="field-help">Hồ sơ còn hiệu lực hết ngày kết thúc{action.record.endDate ? ' và không thể kéo dài quá thời hạn đã đăng ký' : ''}.</p>{fields.endDate && <p className="field-error" role="alert">{fields.endDate}</p>}</div> : <div className="field"><label htmlFor="residence-reason">Lý do hủy</label><textarea id="residence-reason" required maxLength={500} value={reason} disabled={busy} aria-invalid={!!fields.reason} onChange={event => { setReason(event.target.value); setFields({}) }} />{fields.reason && <p className="field-error" role="alert">{fields.reason}</p>}</div>}
+        <div className="form-actions"><button type="button" data-cancel disabled={busy} onClick={() => { setAction(null); setError(''); setFields({}) }}>Đóng</button><button className="primary" disabled={busy}>{busy ? 'Đang xử lý…' : 'Xác nhận hồ sơ'}</button></div>
+      </form>
+    </ActionDialog>}
     {registrationOpen && <ActionDialog title="Đăng ký cư trú" busy={busy} onClose={() => { setRegistrationOpen(false); setError('') }}><form className="residence-form" onSubmit={register} noValidate>
       {error && <p className="alert residence-form-wide" role="alert">{error}</p>}
       <div className="field"><label htmlFor="residence-type">Loại đăng ký</label><select id="residence-type" value={draft.type} disabled={busy} onChange={event => { setDraft({ ...draft, type: event.target.value as Residence['type'] }); setFields({}) }}>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>

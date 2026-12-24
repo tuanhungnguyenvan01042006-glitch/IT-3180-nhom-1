@@ -1,5 +1,10 @@
 # Trạng thái dự án
 
+## Giao diện hồ sơ cư trú
+
+- Danh sách tạm trú, tạm vắng hiển thị 5 hồ sơ mỗi trang; thao tác kết thúc và hủy mở hộp thoại riêng. Đã kiểm tra mở/đóng hộp thoại và chuyển trang trên local; chưa thực hiện xác nhận thay đổi trên dữ liệu demo.
+- Cho phép đặt ngày kết thúc tương lai trong thời hạn đã đăng ký; hồ sơ còn hiệu lực đến hết ngày đó. Backend test cư trú 13/13 trên MySQL riêng và frontend build đạt.
+
 ## Số nhà và tra cứu phương tiện
 
 - Frontend build đạt; ResidentHomeProfileTests trên MySQL riêng đạt: profile/billing cùng số nhà, đếm nhân khẩu đang cư trú và chặn cư dân truy cập danh sách xe quản lý. Chưa kiểm tra trực quan các bộ lọc.

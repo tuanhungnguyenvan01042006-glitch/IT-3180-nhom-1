@@ -1,5 +1,10 @@
 # Nhật ký thay đổi
 
+## Giao diện hồ sơ tạm trú, tạm vắng
+
+- Cho phép chọn ngày kết thúc trong tương lai mà không kéo dài quá thời hạn hồ sơ đã có.
+- Hiển thị 5 hồ sơ mỗi trang; gom thao tác và mở hộp thoại để kết thúc hoặc hủy hồ sơ.
+
 ## Số nhà và tra cứu phương tiện
 
 - Danh sách xe quản lý hiển thị số nhà, trạng thái còn đăng ký/đã dừng theo ngày hiệu lực; lọc kết hợp số nhà, biển số, loại xe và trạng thái. Xe chờ đến tháng hủy vẫn còn đăng ký.

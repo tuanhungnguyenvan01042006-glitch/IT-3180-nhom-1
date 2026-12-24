@@ -111,8 +111,8 @@ public class ResidenceService {
         if (record.statusOn(today) != ResidenceRecord.Status.ACTIVE)
             throw conflict("INVALID_STATE", "Chỉ hồ sơ đang hiệu lực mới được kết thúc.");
         dates(record.getStartDate(), input.endDate());
-        if (input.endDate().isAfter(today) || (record.getEndDate() != null && input.endDate().isAfter(record.getEndDate())))
-            throw ApartmentException.invalid("endDate", "Ngày kết thúc không được sau hôm nay hoặc gia hạn hồ sơ.");
+        if (record.getEndDate() != null && input.endDate().isAfter(record.getEndDate()))
+            throw ApartmentException.invalid("endDate", "Ngày kết thúc không được sau thời hạn đã đăng ký.");
         record.end(input.endDate()); records.flush();
         return view(record);
     }
