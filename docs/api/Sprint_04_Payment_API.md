@@ -1,5 +1,15 @@
 # API thanh toán Sprint 04
 
+## Tách phí gửi xe — 2026-12-24
+
+Các endpoint công nợ, tùy chọn bộ lọc và lịch sử nhận `feeCategory=PARKING` cho PARKING_V2. `UTILITY` nay chỉ điện/nước/Internet; `STANDARD` loại cả bốn loại. Bỏ category giữ tra cứu chung. Nghiệp vụ thanh toán/hủy giao dịch giữ nguyên; khoản xe cũ vẫn cùng ID. [Vòng đời khoản thu xe](Parking_Billing_API.md).
+
+## Cập nhật bộ lọc công nợ — 2026-12-24
+
+- `GET /api/payments/receivables` nhận thêm `status=OUTSTANDING`: tổng thanh toán hiệu lực nhỏ hơn nghĩa vụ, gồm hộ chưa đóng và đóng một phần. Hoạt động cùng scope, bộ lọc và phân trang hiện hữu; không thay đổi trạng thái của từng dòng.
+- Các phần tử `collectionPeriods` trong `/api/payments/receivables/options` bổ sung `feeName`, `feeTypeName` bên cạnh `id`, `periodMonth`. UI hiển thị tên khoản thu · loại phí · tháng, tránh lựa chọn cùng nhãn tháng nhưng khác đợt.
+- Khi chọn một đợt trên UI và trạng thái đang trống, mặc định sang OUTSTANDING. Dòng tổng hợp cộng incompleteCount của ACTIVE/OVERDUE và chỉ hiện số khi cả hai truy vấn thành công; đây là số hộ còn nợ sau khi áp dụng bộ lọc.
+
 > Sau tích hợp vào `sprint03` ngày 2026-12-11: migration thanh toán là V17, điều chỉnh V18, nguồn đóng góp V19; V16 giữ phân loại đóng góp của Sprint 03. Số phiên bản cũ trong tài liệu/báo cáo trước tích hợp là lịch sử nhánh.
 
 ## Cập nhật danh sách theo hạn đóng — 2026-12-11

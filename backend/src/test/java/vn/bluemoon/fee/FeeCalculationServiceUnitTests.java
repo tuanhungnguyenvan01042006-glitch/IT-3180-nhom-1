@@ -19,7 +19,7 @@ import static org.mockito.Mockito.*;
 class FeeCalculationServiceUnitTests {
     private static final long FEE = 7L;
     private static final String PREVIEW_FEE = "SELECT t.mandatory,f.unit_price";
-    private static final String HOUSEHOLDS = "SELECT h.id,h.code,a.area";
+    private static final String HOUSEHOLDS = "SELECT h.id,h.code,o.area_snapshot";
     private static final String INSERT = "INSERT INTO household_fees";
     private static final String PUBLISH = "UPDATE fees SET published=TRUE";
 
@@ -87,9 +87,28 @@ class FeeCalculationServiceUnitTests {
     }
 
     private void stubPublication(boolean mandatory) {
+        when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM fees"), eq(Integer.class), eq(FEE))).thenReturn(0);
         when(jdbc.query(startsWith("SELECT published"), any(RowMapper.class), eq(FEE))).thenReturn(List.of(false));
         when(jdbc.queryForObject(startsWith("SELECT t.mandatory FROM"), eq(Boolean.class), eq(FEE)))
                 .thenReturn(mandatory);
+    }
+
+    @Test
+    void rejectsLegacyDraftWithDeadlineBeforeCollectionMonth() {
+        stubPublication(true);
+        when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM fees"), eq(Integer.class), eq(FEE))).thenReturn(1);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> service.publish(FEE, List.of(row("40.00", "2500.00", "100000.00")))).getStatusCode());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void dueDateMustBeWithinOrAfterCollectionMonthButMayBeHistorical() {
+        var month = java.time.LocalDate.of(2026, 3, 1);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> FeeService.validateDueDate(java.time.LocalDate.of(2026, 1, 31), month)).getStatusCode());
+        assertDoesNotThrow(() -> FeeService.validateDueDate(month, month));
+        assertDoesNotThrow(() -> FeeService.validateDueDate(month.plusMonths(1), month));
     }
 
     private void stubMandatoryPreview(String area, String price) throws Exception {

@@ -9,5 +9,5 @@ public record ReceivableFilterOptions(
         List<TypeOption> feeTypes) {
     public record TypeOption(String id, String name) {}
     public record HouseholdOption(String id, String code, String headName, String apartmentNumber) {}
-    public record PeriodOption(String id, LocalDate periodMonth) {}
+    public record PeriodOption(String id, LocalDate periodMonth, String feeName, String feeTypeName) {}
 }

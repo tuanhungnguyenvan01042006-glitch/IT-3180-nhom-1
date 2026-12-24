@@ -1,5 +1,61 @@
 # Trạng thái dự án
 
+## 2026-12-25 — Bỏ ngày chốt xe, đã thử điền form và phát hành thật trên DB riêng
+
+- Form/DTO/danh sách phí xe bỏ ngày chốt; tên, tháng thu, hạn đóng, mô tả là thông tin tạo/sửa. Backend tự tính xe đăng ký hiệu lực theo tháng thu, không lấy hạn đóng làm mốc; nháp cũ không cần nhập lại. Giữ snapshot/khoản đã phát hành, không migration mới (vẫn V32).
+- Edge kết nối Spring + MySQL thật biệt lập: điền “Phí gửi xe tháng 08/2046”, tháng 2046-08, hạn 2046-08-01, mô tả; tạo nháp 201, phát hành trực tiếp 204; DB ghi 1 nghĩa vụ 1.270.000 đồng, snapshot 1 xe máy × 70.000 + 1 ô tô × 1.200.000. Xe bắt đầu 2046-09 và xe hủy từ 2046-08 không được tính. Đã xem ảnh form desktop/danh sách published mobile. Môi trường thử tự dọn, không tạo công nợ thử trên DB người dùng.
+- 17/17 test MySQL, 42/42 test frontend đạt; build/lint đạt (6 cảnh báo lint hiện hữu); UI fixture xác nhận không trường/ngày chốt trong POST và luồng lỗi/ngày sai/sửa/phát hành vẫn đạt. Test trình duyệt thật tại frontend/tests/parking-billing-live-browser.mjs, chạy qua backend biệt lập cổng 18081 và dữ liệu giả E2E-PARK.
+- Backend local đã nạp bản mới PID 32452, cổng 8080, runtime assessment-build/parking-no-cutoff-runtime. Cần tải lại trang/đăng nhập lại sau restart. Chưa commit/push.
+
+## 2026-12-24 — Phí gửi xe chuyển sang Quản lý nhà xe, đã nạp local
+
+- Theo yêu cầu mới, thay phạm vi trước đây tạm bỏ qua xe: Quản lý nhà xe → Phí gửi xe quản lý nháp, sửa đầy đủ, danh sách năm/tháng, xóa nháp và phát hành trực tiếp có xác nhận ngắn. Published không sửa/xóa. Giữ tính theo xe/đơn giá và đăng ký/duyệt/hủy xe, không áp dụng công thức diện tích hoặc nhập tiền tiện ích.
+- Công nợ/lịch sử/bộ lọc dùng PARKING; UTILITY còn điện/nước/Internet. Tổng quan và thống kê tách phí xe, không tính lặp. [API](api/Parking_Billing_API.md).
+- 17/17 kiểm thử MySQL biệt lập đạt: 4 lifecycle phí xe, 1 nâng cấp V31→V32/lặp migration, 4 đăng ký/hủy xe, 8 tiện ích. Frontend 42/42 đạt; build/lint đạt (còn cảnh báo lint hiện hữu). Edge desktop/mobile kiểm tra chuyển module, ngày sai, sửa tháng/hạn, phát hành trực tiếp, dữ liệu xe thay đổi, bảo vệ published và bộ lọc riêng; hồi quy UI nội bộ/tiện ích đạt, đã xem ảnh desktop/mobile.
+- Local backend PID 25764 cổng 8080, runtime riêng assessment-build/parking-billing-runtime, Flyway V32. Sao lưu trước migration: assessment-build/parking-v31-backup.sql. Đối chiếu trước/sau: household_fees 120/tổng 51.771.000; payments 75/tổng 21.784.500; parking_batches 1; parking_snapshots 20, giữ nguyên. Nháp kiểm tra trực tiếp tạo 201/sửa 204/ngày sai 400/phiên bản sai 409/xóa 204; khoản cũ đọc được và xóa bị chặn 409. Không phát hành khoản giả trên DB người dùng. Cần tải lại trang/đăng nhập lại sau restart. Chưa commit/push.
+
+## 2026-12-24 — Phát hành tiện ích trực tiếp đã chạy trên local
+
+- Bản nháp đã lưu tiền có nút Phát hành ngay trong danh sách, chỉ qua hộp xác nhận ngắn. Không mở màn hình phân bổ/xem trước, không gọi API preview/allocations trong luồng UI mới; sửa tiền ở form tạo/sửa.
+- issue lấy utility_lines đã lưu trong database và kiểm tra draftVersion dưới khóa nguồn, không nhận tiền ghi đè từ client. Chặn thiếu tiền, bản nháp thay đổi và phát hành đồng thời/trùng. Các API cũ giữ tương thích.
+- 42/42 test frontend, 8/8 test tiện ích MySQL biệt lập đạt; build/lint đạt (6 cảnh báo cũ), Edge desktop/mobile xác nhận không có bước/API xem trước hoặc phân bổ. Đã xem ảnh hộp xác nhận trên mobile.
+- Đã build và nạp backend runtime riêng, PID 31060 cổng 8080; Flyway V31, không cần migration. Kiểm tra trực tiếp tạo nháp 1.000 VNĐ trả 201, có draftVersion, endpoint issue từ chối phiên bản sai 409 và nháp thử đã xóa 204/404; không thêm công nợ giả vào DB người dùng. Phát hành thành công/chống trùng được kiểm tra trên DB biệt lập. Cần tải lại trang/đăng nhập lại sau restart. Không thay đổi phần gửi xe.
+
+## 2026-12-24 — Đã nạp backend local mới, hết lỗi thiếu thông tin khi tạo điện
+
+- Tái hiện trực tiếp cổng 8080: cùng payload điện gồm tiền từng hộ, không có reference, trả 400 “Thiếu thông tin bắt buộc”. Backend PID 31204 chạy từ 20:14, schema Invoice không có lines; Vite 5173 đã phục vụ form mới không có ô mã.
+- Đã thay riêng backend bằng JAR mới, PID 28732 tại 8080, giữ profiles apartments,local-demo và database bluemoon_demo. Schema API đã có lines. Cùng yêu cầu trả 201, lưu 1.000 VNĐ/1 hộ, preview 200 có token. Nháp thử đã xóa qua API (204, GET sau đó 404); không phát hành nghĩa vụ giả vào DB người dùng.
+- Flyway xác nhận V31/up to date, không migration mới. Đối chiếu trước/sau: utility_invoices 0, utility_lines 0, household_fees 100, payments 75, migrations 31. Không sửa schema hoặc dữ liệu nghiệp vụ cũ.
+- 7/7 UtilityLifecycleIntegrationTests trên MySQL biệt lập đạt; test bổ sung tạo điện không mã với tiền ngay trong form, preview, publish và tra cứu 2 nghĩa vụ còn nợ thành công. Cần tải lại trang/đăng nhập lại vì backend restart làm hết phiên cũ. Chưa commit/push.
+
+## 2026-12-24 — Tiền VNĐ và bỏ mã khoản thu khỏi giao diện tiện ích
+
+- Form tạo/sửa có vùng nhập Số tiền phải thu (VNĐ) theo từng hộ của đúng dịch vụ. Tải tiền đã lưu khi sửa; metadata và lines lưu cùng transaction. Bỏ mã khỏi form/danh sách/chi tiết/xác nhận; mã nội bộ tương thích schema tự sinh khi không gửi, dữ liệu cũ giữ nguyên.
+- Backend nhận lines tùy chọn cùng POST/PUT, rollback toàn bộ khi tiền sai. Khoản mới phát hành dùng tên dịch vụ/tháng. Không đổi chức năng nhà xe/gửi xe.
+- Build frontend/JAR đạt; 42/42 test frontend và 6/6 UtilityLifecycleIntegrationTests MySQL biệt lập đạt, gồm tạo/sửa có tiền không cần reference và rollback khi lỗi. Edge fixture kiểm tra nhập tiền ngay trên form, sửa/tải lại giữ tiền, không còn ô mã, phát hành và xóa nháp đạt. Đã xem ảnh form. Chưa khởi động lại dịch vụ hoặc commit/push.
+
+## 2026-12-24 — Đồng bộ vòng đời khoản thu tiện ích
+
+- Trên `fix/phi-noi-bo`: tiện ích có tạo bản nháp, danh sách năm/tháng, sửa đủ dịch vụ/tháng/mã/ngày/hạn/mô tả, xóa nháp, lưu phân bổ, xem trước và xác nhận phát hành ngay từ danh sách. Khoản đã phát hành chặn sửa/xóa; điều chỉnh có lý do/audit và không thấp hơn số đã đóng.
+- Theo yêu cầu chủ dự án, mỗi loại điện/nước/Internet lập khoản riêng; bỏ tổng hóa đơn nhà cung cấp/chênh lệch, tự cộng tổng tiền từng hộ của đúng dịch vụ. Không dùng công thức diện tích của phí nội bộ. Đổi dịch vụ/tháng cảnh báo nhập lại phân bổ; trùng kỳ rollback cả dữ liệu nguồn và phân bổ.
+- Header X-Utility-Preview bắt buộc khi phát hành; dữ liệu thay đổi trả 409, UI tải lại nguồn/phân bổ và yêu cầu xem trước lại. Tiền truyền chuỗi thập phân, tên nghĩa vụ kèm mã khoản thu để tra cứu. Không có migration mới hoặc sửa hàng loạt dữ liệu cũ.
+- Xác minh: build frontend/JAR đạt; 42 test frontend đạt; 5 test UtilityLifecycleIntegrationTests trên MySQL biệt lập đạt (gồm tiền lớn chính xác, ba dịch vụ độc lập, hạn sai, rollback kỳ trùng, snapshot cũ, phát hành đồng thời và điều chỉnh dưới tiền đã đóng). 17 test reporting đạt, 1 browser integration có sẵn bỏ qua do thiếu APARTMENTS_UI_DIST. Lint còn 6 cảnh báo cũ ngoài phạm vi sửa.
+- Đã kiểm tra Edge với API fixture ở desktop/mobile: tạo/sửa/xóa, nhập riêng từng hộ, lưu và mở lại sau reload, tổng độc lập, lỗi ngày, snapshot thay đổi, chặn thao tác sửa/xóa nguồn đã phát hành. Hồi quy UI phí nội bộ đạt. Không sửa file nhà xe/gửi xe hoặc nhánh mở phát hành gửi xe trong PaymentPage. Chưa commit/push, chưa khởi động lại dịch vụ ứng dụng.
+
+## 2026-12-24 — Luồng bản nháp trên nhánh fix/phi-noi-bo
+
+- Đã tạo/chuyển sang `fix/phi-noi-bo`, giữ các sửa đổi phí nội bộ từ lượt trước. Danh sách lọc theo năm/tháng thu, mặc định tháng hiện tại; tạo/sửa xong tự chọn đúng kỳ.
+- Nút Tạo bản nháp chỉ lưu nháp và quay về danh sách. Sửa đủ tên/loại phí/tháng/hạn/giá/mô tả, chuyển kỳ trong transaction có chống trùng và rollback. Khoản đã phát hành không có thao tác xóa, API chặn sửa/xóa.
+- Hạn đóng trước tháng thu hiện lỗi cạnh trường khi bấm tạo/sửa, không gửi POST/PUT; backend cũng từ chối trước khi ghi. Không chỉnh sửa dữ liệu ứng dụng cũ tự động.
+- Xác minh: 42/42 test frontend; production build và lint đạt (7 cảnh báo cũ ngoài phạm vi sửa). MySQL 8.4 tạm: 30 test đạt, 1 browser integration có sẵn bỏ qua do thiếu APARTMENTS_UI_DIST; JAR build đạt. Đã kiểm tra sửa đồng thời vào cùng kỳ chỉ một yêu cầu thành công, rollback kỳ trùng, sửa đủ trường, chặn xóa khoản phát hành và không tạo kỳ lỗi.
+- Edge headless với API fixture: bộ lọc năm/tháng, tạo nháp không preview, lỗi tiếng Việt khi ngày sai, sửa đủ trường sau reload, bảo vệ nút xóa, xác nhận lại khi dữ liệu thay đổi và bộ lọc công nợ đạt. Đã xem ảnh desktop/mobile; chưa khởi động lại dịch vụ ứng dụng và chưa commit/push.
+
+## 2026-12-24 — Sửa khoản thu nháp và lọc công nợ
+
+- Danh sách phí nội bộ truy cập được nháp sau tải lại trang; có sửa tên/hạn/giá, xóa để tạo lại cùng loại phí/tháng và mở lại xem trước/phát hành. Bỏ nút tải lại dự tính, tự cập nhật khi mở xem trước hoặc phát hành gặp dữ liệu thay đổi.
+- Chặn hạn trước tháng thu tại backend và form; giữ khả năng sửa/xóa nháp cũ. Bộ lọc công nợ phân biệt đợt bằng tên khoản thu/loại phí/tháng, thêm OUTSTANDING và số hộ còn nợ cho đợt đã chọn.
+- Kiểm tra MySQL 8.4 biệt lập: 28 test đạt, 2 bỏ qua theo cấu hình test có sẵn; build JAR đạt. Frontend: 42/42 test đạt khi chạy tuần tự; production build ở thư mục kiểm tra riêng đạt, lint chỉ có 7 cảnh báo cũ ngoài phạm vi sửa. Trình duyệt Edge với API fixture: mở lại sau reload, sửa/xóa/tạo lại nháp, chặn ngày sai, cập nhật preview 409, phát hành và lọc cả ACTIVE/OVERDUE đạt; đã xem ảnh desktop/mobile. Không thay đổi DB hoặc khởi động lại dịch vụ ứng dụng đang chạy.
+
 ## Số nhà và tra cứu phương tiện
 
 - Frontend build đạt; ResidentHomeProfileTests trên MySQL riêng đạt: profile/billing cùng số nhà, đếm nhân khẩu đang cư trú và chặn cư dân truy cập danh sách xe quản lý. Chưa kiểm tra trực quan các bộ lọc.

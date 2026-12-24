@@ -33,7 +33,11 @@ class UtilityWorkspaceIntegrationTests {
     private LocalDate today=LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
     private long id(String sql,Object... args) { return db.queryForObject(sql,Long.class,args); }
     private JsonNode call(int expected,String method,String path,Object body) throws Exception {
+        return call(expected,method,path,body,null);
+    }
+    private JsonNode call(int expected,String method,String path,Object body,String preview) throws Exception {
         var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path));
+        if (preview != null) builder.header("X-Utility-Preview",preview);
         if (!method.equals("GET")) {
             var csrf=call(200,"GET","/api/auth/csrf",null);
             builder.header(csrf.get("headerName").asString(),csrf.get("token").asString());
@@ -73,8 +77,8 @@ class UtilityWorkspaceIntegrationTests {
             "dueOn",(overdue?today.minusDays(1):today.plusDays(10)).toString(),"total",amount));
         long invoice=created.get("id").asLong();
         var lines=List.of(Map.of("householdId",home,"amount",amount));
-        call(200,"POST","/api/utilities/"+invoice+"/preview",lines);
-        call(204,"POST","/api/utilities/"+invoice+"/publish",lines);
+        var preview=call(200,"POST","/api/utilities/"+invoice+"/preview",lines);
+        call(204,"POST","/api/utilities/"+invoice+"/publish",lines,preview.get("token").asString());
         return id("SELECT hf.id FROM household_fees hf JOIN utility_invoices i ON i.fee_id=hf.fee_id WHERE i.id=? AND hf.household_id=?",invoice,home);
     }
     private JsonNode list(String query) throws Exception {
@@ -89,7 +93,8 @@ class UtilityWorkspaceIntegrationTests {
         utility("WATER",0,"50000",true);
         for(int i=1;i<=4;i++) utility("ELECTRICITY",i,"10000",false);
 
-        assertEquals(2,list("feeCategory=STANDARD&scope=ALL").get("totalElements").asInt());
+        assertEquals(1,list("feeCategory=STANDARD&scope=ALL").get("totalElements").asInt());
+        assertEquals(1,list("feeCategory=PARKING&scope=ALL").get("totalElements").asInt());
         var active=list("feeCategory=UTILITY&scope=ACTIVE&size=5");
         assertEquals(6,active.get("totalElements").asInt());
         assertEquals(6,active.get("incompleteCount").asInt());
@@ -102,9 +107,9 @@ class UtilityWorkspaceIntegrationTests {
         var utilityOptions=call(200,"GET","/api/payments/receivables/options?feeCategory=UTILITY",null);
         var standardOptions=call(200,"GET","/api/payments/receivables/options?feeCategory=STANDARD",null);
         assertEquals(3,utilityOptions.get("feeTypes").size());
-        assertEquals(2,standardOptions.get("feeTypes").size());
+        assertEquals(1,standardOptions.get("feeTypes").size());
         assertEquals(7,utilityOptions.get("collectionPeriods").size());
-        assertEquals(2,standardOptions.get("collectionPeriods").size());
+        assertEquals(1,standardOptions.get("collectionPeriods").size());
 
         call(201,"POST","/api/payments",Map.of("householdFeeId",Long.toString(service),"amount","100000"));
         var payment=call(201,"POST","/api/payments",Map.of("householdFeeId",Long.toString(electricity),"amount","100000"));

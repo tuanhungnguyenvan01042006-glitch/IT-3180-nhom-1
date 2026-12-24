@@ -235,6 +235,89 @@ class ReportingIntegrationTests {
         assertEquals(403,call(manager,"GET","/api/admin/users",null,null,false).statusCode());
     }
 
+    @Test void draftsRemainEditableDeletableAndReleaseTheirCollectionMonth() throws Exception {
+        long before = id("SELECT COUNT(*) FROM collection_periods");
+        Map<String,Object> input = new HashMap<>(Map.of("feeTypeId",type,"name","Draft "+tag,
+                "month","2037-03","dueDate","2037-01-31","unitPrice","2500"));
+        ok(400,"POST","/api/fees",input,null);
+        assertEquals(before,id("SELECT COUNT(*) FROM collection_periods"));
+        input.put("dueDate","2037-03-31");
+        var created = ok(201,"POST","/api/fees",input,null);
+        long draft = created.get("id").asLong();
+        assertFalse(created.get("published").asBoolean());
+        assertEquals(0,id("SELECT COUNT(*) FROM household_fees WHERE fee_id=?",draft));
+        var listed = ok(200,"GET","/api/fees",null,null);
+        boolean found = false;
+        for (var item : listed) if (item.get("id").asLong() == draft) found = true;
+        assertTrue(found);
+        ok(409,"POST","/api/fees",input,null);
+        ok(400,"PUT","/api/fees/"+draft,Map.of("name","Updated","dueDate","2037-01-31"),null);
+        ok(204,"PUT","/api/fees/"+draft,Map.of("name","Updated","dueDate","2037-04-10","unitPrice","2600"),null);
+        assertEquals(LocalDate.of(2037,4,10),jdbc.queryForObject("SELECT due_date FROM fees WHERE id=?",LocalDate.class,draft));
+        // A legacy draft with an invalid deadline must be repairable or removable.
+        jdbc.update("UPDATE fees SET due_date='2037-01-31' WHERE id=?",draft);
+        ok(400,"POST","/api/fees/"+draft+"/publish",List.of(),null);
+        ok(204,"DELETE","/api/fees/"+draft,null,null);
+        assertEquals(0,id("SELECT COUNT(*) FROM mandatory_fee_months WHERE fee_id=?",draft));
+        assertEquals(before,id("SELECT COUNT(*) FROM collection_periods"));
+        long replacement = ok(201,"POST","/api/fees",input,null).get("id").asLong();
+        ok(204,"DELETE","/api/fees/"+replacement,null,null);
+    }
+
+    @Test void draftEditsMoveTypeAndMonthAtomicallyAndProtectPublishedFees() throws Exception {
+        var target = ok(201,"POST","/api/fees/types",Map.of("name","New type "+tag,"unitPrice","5000"),null);
+        long targetType = target.get("id").asLong();
+        var original = Map.of("feeTypeId",type,"name","Original draft "+tag,"month","2037-03","dueDate","2037-03-31","unitPrice","2500");
+        long draft = ok(201,"POST","/api/fees",original,null).get("id").asLong();
+        long occupied = ok(201,"POST","/api/fees",Map.of("feeTypeId",targetType,"name","Occupied","month","2037-05","dueDate","2037-05-31","unitPrice","5000"),null).get("id").asLong();
+        var edit = new HashMap<String,Object>(Map.of("feeTypeId",targetType,"name","Edited draft","month","2037-05","dueDate","2037-05-31","unitPrice","5200","description","Changed description"));
+        ok(409,"PUT","/api/fees/"+draft,edit,null);
+        assertEquals(type,id("SELECT fee_type_id FROM fees WHERE id=?",draft));
+        assertEquals(LocalDate.of(2037,3,1),jdbc.queryForObject("SELECT p.period_month FROM fees f JOIN collection_periods p ON p.id=f.collection_period_id WHERE f.id=?",LocalDate.class,draft));
+        assertEquals(type,id("SELECT fee_type_id FROM mandatory_fee_months WHERE fee_id=?",draft));
+        edit.put("month","2037-04"); edit.put("dueDate","2037-03-31");
+        ok(400,"PUT","/api/fees/"+draft,edit,null);
+        assertEquals(type,id("SELECT fee_type_id FROM fees WHERE id=?",draft));
+        edit.put("dueDate","2037-04-30");
+        ok(204,"PUT","/api/fees/"+draft,edit,null);
+        ok(204,"PUT","/api/fees/"+draft,edit,null);
+        assertEquals(targetType,id("SELECT fee_type_id FROM fees WHERE id=?",draft));
+        assertEquals(targetType,id("SELECT fee_type_id FROM mandatory_fee_months WHERE fee_id=?",draft));
+        assertEquals(LocalDate.of(2037,4,1),jdbc.queryForObject("SELECT period_month FROM mandatory_fee_months WHERE fee_id=?",LocalDate.class,draft));
+        assertEquals(LocalDate.of(2037,4,1),jdbc.queryForObject("SELECT p.period_month FROM fees f JOIN collection_periods p ON p.id=f.collection_period_id WHERE f.id=?",LocalDate.class,draft));
+        assertEquals("Changed description",jdbc.queryForObject("SELECT description FROM fees WHERE id=?",String.class,draft));
+        assertEquals("Edited draft",jdbc.queryForObject("SELECT name FROM fees WHERE id=?",String.class,draft));
+        assertEquals(0,new BigDecimal("5200").compareTo(jdbc.queryForObject("SELECT unit_price FROM fees WHERE id=?",BigDecimal.class,draft)));
+        // Moving a draft frees its original type/month and preserves the occupied destination.
+        long recreated = ok(201,"POST","/api/fees",original,null).get("id").asLong();
+        assertEquals(1,id("SELECT COUNT(*) FROM fees WHERE id=?",occupied));
+        long serviceType = id("SELECT id FROM fee_types WHERE code='SERVICE'");
+        edit.put("feeTypeId",serviceType); edit.put("unitPrice","1");
+        ok(400,"PUT","/api/fees/"+draft,edit,null);
+        assertEquals(targetType,id("SELECT fee_type_id FROM fees WHERE id=?",draft));
+        ok(409,"DELETE","/api/fees/"+fee,null,null);
+        ok(409,"PUT","/api/fees/"+fee,Map.of("name","Cannot edit","month","2038-01"),null);
+        assertEquals(3,id("SELECT COUNT(*) FROM household_fees WHERE fee_id=?",fee));
+        for (long cleanup : List.of(draft,occupied,recreated)) ok(204,"DELETE","/api/fees/"+cleanup,null,null);
+    }
+
+    @Test void simultaneousDraftEditsCannotReserveTheSameTypeAndMonth() throws Exception {
+        long first = ok(201,"POST","/api/fees",Map.of("feeTypeId",type,"name","First","month","2038-01","dueDate","2038-01-31","unitPrice","2500"),null).get("id").asLong();
+        long second = ok(201,"POST","/api/fees",Map.of("feeTypeId",type,"name","Second","month","2038-02","dueDate","2038-02-28","unitPrice","2500"),null).get("id").asLong();
+        var edit = Map.of("feeTypeId",type,"name","Concurrent edit","month","2038-03","dueDate","2038-03-31","unitPrice","2500");
+        var gate = new java.util.concurrent.CountDownLatch(1);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> { gate.await(); return call(manager,"PUT","/api/fees/"+first,edit,null,true).statusCode(); });
+            var b = pool.submit(() -> { gate.await(); return call(manager,"PUT","/api/fees/"+second,edit,null,true).statusCode(); });
+            gate.countDown();
+            assertEquals(Set.of(204,409),Set.of(a.get(20,TimeUnit.SECONDS),b.get(20,TimeUnit.SECONDS)));
+        }
+        assertEquals(1,id("SELECT COUNT(*) FROM mandatory_fee_months WHERE fee_type_id=? AND period_month='2038-03-01'",type));
+        assertEquals(2,id("SELECT COUNT(*) FROM mandatory_fee_months WHERE fee_id IN (?,?)",first,second));
+        assertEquals(0,id("SELECT COUNT(*) FROM household_fees WHERE fee_id IN (?,?)",first,second));
+        for (long cleanup : List.of(first,second)) ok(204,"DELETE","/api/fees/"+cleanup,null,null);
+    }
+
     @Test void receivablesUseDeadlinesAndSortBeforePagination() throws Exception {
         var today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         jdbc.update("UPDATE fees SET due_date=? WHERE id=?", today, fee);
@@ -258,6 +341,17 @@ class ReportingIntegrationTests {
         assertEquals(0,ok(200,"GET",query+"&status=PAID",null,null).get("incompleteCount").asInt());
         assertEquals(1,ok(200,"GET",query+"&status=UNPAID",null,null).get("incompleteCount").asInt());
         assertEquals(1,ok(200,"GET",query+"&status=PARTIALLY_PAID",null,null).get("incompleteCount").asInt());
+        var outstanding = ok(200,"GET",query+"&status=OUTSTANDING&size=1",null,null);
+        assertEquals(2,outstanding.get("totalElements").asInt());
+        assertEquals(2,outstanding.get("incompleteCount").asInt());
+        var filterOptions = ok(200,"GET","/api/payments/receivables/options",null,null);
+        boolean foundPeriod = false;
+        for (var option : filterOptions.get("collectionPeriods")) if (option.get("id").asLong() == period) {
+            foundPeriod = true;
+            assertEquals("Khoản "+tag, option.get("feeName").asString());
+            assertEquals("Phí "+tag, option.get("feeTypeName").asString());
+        }
+        assertTrue(foundPeriod);
         var noResults=ok(200,"GET",query+"&search=NO_MATCH_FOR_RECEIVABLES",null,null);
         assertEquals(0,noResults.get("totalElements").asInt());
         assertEquals(0,noResults.get("incompleteCount").asInt());
@@ -269,6 +363,7 @@ class ReportingIntegrationTests {
         jdbc.update("UPDATE fees SET due_date=? WHERE id=?",today.minusDays(1),fee);
         assertEquals(0,ok(200,"GET",query,null,null).get("totalElements").asInt());
         assertEquals(2,ok(200,"GET",query+"&scope=OVERDUE",null,null).get("totalElements").asInt());
+        assertEquals(2,ok(200,"GET",query+"&scope=OVERDUE&status=OUTSTANDING",null,null).get("incompleteCount").asInt());
         assertEquals(3,ok(200,"GET",query+"&scope=ALL",null,null).get("totalElements").asInt());
         jdbc.update("UPDATE fees SET due_date=? WHERE id=?",today.plusDays(1),fee);
         assertEquals(3,ok(200,"GET",query,null,null).get("totalElements").asInt());

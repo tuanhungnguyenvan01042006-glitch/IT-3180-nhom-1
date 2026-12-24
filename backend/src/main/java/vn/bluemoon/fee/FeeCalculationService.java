@@ -36,7 +36,9 @@ public class FeeCalculationService {
             jdbc.update("UPDATE fees SET published=TRUE WHERE id=?",feeId);
             return;
         }
-        if(expected==null || expected.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Cần xem trước danh sách hộ đang hoạt động.");
+        Integer invalidDates = jdbc.queryForObject("SELECT COUNT(*) FROM fees f JOIN collection_periods p ON p.id=f.collection_period_id WHERE f.id=? AND (f.due_date IS NULL OR p.period_month IS NULL OR f.due_date<p.period_month)", Integer.class, feeId);
+        if (!Integer.valueOf(0).equals(invalidDates)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Hạn đóng không được trước tháng thu. Hãy sửa bản nháp trước khi phát hành.");
+        if(expected==null || expected.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Cần xem trước danh sách hộ theo tháng thu.");
         var actual=preview(feeId);
         if(!actual.equals(expected)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Dữ liệu đã thay đổi; hãy xem trước lại.");
         for(var row:actual) jdbc.update("INSERT INTO household_fees(fee_id,household_id,area_snapshot,unit_price_snapshot,amount) VALUES (?,?,?,?,?)",

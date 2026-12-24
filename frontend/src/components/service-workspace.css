@@ -25,9 +25,6 @@
 .service-tabs small { margin-top: 5px; font-size: .75rem; color: #53647c; }
 .service-panel-body .form-stack { max-width: 440px; }
 .service-panel-body .primary-button { align-self: start; margin-top: 12px; }
-.claim-image { display: block; max-width: 100%; max-height: 55vh; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; }
-.claim-metrics { padding: 0 24px; }
-.claim-hint { padding: 0 24px; }
 @media (max-width: 600px) {
   .service-workspace .page-heading { align-items: flex-start; flex-direction: column; }
   .service-panel-head, .service-panel-body { padding: 16px; }
@@ -43,11 +40,6 @@
 .parking-spaces .form-card { margin: 0; padding: 24px; }
 .parking-spaces h2, .parking-spaces p { margin: 0 0 8px; }
 .parking-spaces small { color: var(--muted, #64748b); }
-.claim-status { display: inline-flex; align-items: center; border-radius: 20px; padding: 6px 10px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
-.claim-status-green { background: #e9f8ef; color: #188656; }
-.claim-status-amber { background: #fff3e5; color: #a45b11; }
-.claim-status-blue { background: #eef4ff; color: #365fba; }
-.claim-status-red { background: #fff0ef; color: #a52e2e; }
 .parking-list-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; }
 .parking-vehicle-count { display: inline-block; margin-left: 12px; font-size: .875rem; font-weight: 400; color: #53647c; }
 .parking-list-heading .parking-search { width: min(280px, 100%); margin: 0; }

@@ -18,10 +18,17 @@ public class UtilityController {
     public Map<String,Long> create(@RequestBody UtilityService.Invoice in) { return Map.of("id",service.save(null,in)); }
     @PutMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void update(@PathVariable long id,@RequestBody UtilityService.Invoice in) { service.save(id,in); }
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id) { service.delete(id); }
+    @PostMapping("/{id}/issue") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void issue(@PathVariable long id,@RequestBody UtilityService.Issue input) { service.issue(id,input); }
+    @PutMapping("/{id}/allocations") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void allocations(@PathVariable long id,@RequestBody List<UtilityService.Line> lines) { service.saveAllocations(id,lines); }
     @PostMapping("/{id}/preview") public UtilityService.Preview preview(@PathVariable long id,
             @RequestBody List<UtilityService.Line> lines) { return service.preview(id,lines); }
     @PostMapping("/{id}/publish") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void publish(@PathVariable long id,@RequestBody List<UtilityService.Line> lines) { service.publish(id,lines); }
+    public void publish(@PathVariable long id,@RequestBody List<UtilityService.Line> lines,
+            @RequestHeader(value="X-Utility-Preview",required=false) String preview) { service.publish(id,lines,preview); }
     @PostMapping("/{id}/households/{household}/adjust") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void adjust(@PathVariable long id,@PathVariable long household,
             @RequestBody UtilityService.Adjustment input, Principal principal) {

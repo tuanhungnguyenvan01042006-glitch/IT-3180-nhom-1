@@ -68,9 +68,6 @@ class ParkingCancellationTests extends ResidentWorkflowTestSupport {
         assertNull(jdbc.queryForObject("SELECT ends_on FROM parking_vehicles WHERE id=?",LocalDate.class,vehicle));
         assertEquals("PENDING",jdbc.queryForObject("SELECT status FROM parking_registration_requests WHERE id=?",String.class,id));
         jdbc.update("UPDATE payments SET status='CANCELLED' WHERE household_fee_id=?",hf);
-        jdbc.update("INSERT INTO payment_claims(household_fee_id,submitted_by,amount,image_type,image_data) VALUES (?,?,10000,'image/png',?)",hf,actor,new byte[]{1});
-        assertThrows(ResponseStatusException.class,()->parking.decide(admin,id,new ParkingService.Decision(true,"")));
-        jdbc.update("UPDATE payment_claims SET status='REJECTED' WHERE household_fee_id=?",hf);
         parking.decide(admin,id,new ParkingService.Decision(true,""));
         assertEquals(month().plusMonths(1),jdbc.queryForObject("SELECT ends_on FROM parking_vehicles WHERE id=?",LocalDate.class,vehicle));
     }

@@ -1,5 +1,54 @@
 # Nhật ký thay đổi
 
+## 2026-12-25 — Khoản thu gửi xe không cần ngày chốt
+
+- Bỏ ngày chốt khỏi form tạo/sửa, danh sách và DTO khoản thu xe. Tự xác định xe tính phí theo tháng thu; xe đã hủy từ tháng thu hoặc bắt đầu tháng sau không bị tính nhầm.
+- Tạo nháp/phát hành không yêu cầu trường ẩn; hạn đóng có thể từ đầu tháng thu. Giữ bảo vệ khoản đã phát hành và dữ liệu tài chính cũ, không thêm migration.
+
+## 2026-12-24 — Chuyển khoản thu gửi xe sang Quản lý nhà xe
+
+- Quản lý nhà xe → Phí gửi xe có tạo bản nháp khoản thu, danh sách năm/tháng, sửa toàn bộ thông tin/tháng/ngày chốt/hạn đóng, xóa nháp và phát hành trực tiếp tại danh sách. Khoản đã phát hành chặn sửa/xóa.
+- Giữ tính tiền theo số xe đăng ký và đơn giá xe máy/ô tô. Kiểm tra ngày, kỳ trùng, thay đổi xe/đơn giá trong lúc xác nhận và phát hành đồng thời bằng transaction/khóa.
+- Tách công nợ, lịch sử, thống kê và thẻ tổng quan phí xe khỏi tiện ích; bỏ nút phát hành xe trong tiện ích. Migration V32 bổ sung metadata bản nháp, giữ nghĩa vụ/thanh toán/snapshot cũ và nghiệp vụ đăng ký/hủy xe.
+
+## 2026-12-24 — Phát hành tiện ích trực tiếp từ bản nháp đã lưu
+
+- Nút Phát hành nằm ngay trong danh sách khoản thu; bỏ bước giao diện phân bổ/xem trước sau khi tạo nháp. Tiền được nhập và lưu ở form tạo/sửa.
+- Endpoint issue lấy tiền đã lưu trong database, kiểm tra phiên bản bản nháp và phát hành trong cùng transaction. Giữ xác nhận ngắn, kiểm tra hạn/hộ/số tiền, chống nhấn lặp và từ chối dữ liệu đã thay đổi.
+
+## 2026-12-24 — Sửa lệch phiên bản ứng dụng local khi tạo nháp điện
+
+- Tái hiện lỗi 400 “Thiếu thông tin bắt buộc” trên backend cũ chạy từ 20:14: giao diện đã bỏ mã và gửi lines nhưng backend vẫn dùng Invoice cũ bắt buộc mã.
+- Đã nạp backend JAR mới tại cổng 8080, giữ nguyên database bluemoon_demo. Tạo nháp không mã và xem trước trực tiếp trả 201/200; nháp thử được xóa. Flyway xác nhận V31, không migration mới; số bản ghi nghĩa vụ/thanh toán giữ nguyên.
+
+## 2026-12-24 — Nhập tiền VNĐ ngay trong bản nháp tiện ích
+
+- Form tạo/sửa tiện ích có ô Số tiền phải thu (VNĐ) theo từng hộ, lưu cùng thông tin nháp trong một transaction; lỗi tiền làm rollback toàn bộ.
+- Bỏ trường và nhãn mã khoản thu khỏi form, danh sách, chi tiết, xác nhận xóa. Không còn bắt buộc gửi reference; mã nội bộ được tự tạo để tương thích schema, giữ nguyên dữ liệu cũ. Khoản phát hành mới hiển thị tên dịch vụ/tháng.
+
+## 2026-12-24 — Đồng bộ luồng phí tiện ích, giữ riêng từng dịch vụ
+
+- Điện, nước, Internet có đợt thu riêng cho từng dịch vụ/tháng: tạo bản nháp, danh sách năm/tháng, sửa đủ thông tin, xóa nháp, phân bổ/xem trước/xác nhận phát hành tại danh sách. Khoản đã phát hành chặn sửa/xóa.
+- Theo yêu cầu mới, bỏ nhập tổng hóa đơn nhà cung cấp và đối chiếu chênh lệch; tổng mỗi đợt tự cộng từ tiền từng hộ thuộc đúng dịch vụ. Tiện ích tiếp tục tính theo số tiền từng hộ, không dùng đơn giá diện tích của phí nội bộ.
+- Lưu được phân bổ để mở lại sau; đổi dịch vụ/tháng có cảnh báo nhập lại phân bổ. Kiểm tra hạn đóng ở form/backend, giữ nguyên dữ liệu khi sửa bị trùng kỳ.
+- Xác nhận phát hành cần token từ bản xem trước để chặn dữ liệu cũ; lưu snapshot và công nợ trong transaction, chặn phát hành đồng thời/trùng. Tên nghĩa vụ kèm mã khoản thu để tra cứu; tiền trả chuỗi thập phân chính xác.
+- Giữ luồng điều chỉnh tiện ích có lý do/lịch sử và kiểm tra số đã đóng. Không thay đổi chức năng phát hành phí gửi xe hoặc module nhà xe.
+
+## 2026-12-24 — Hoàn thiện bản nháp phí nội bộ trên fix/phi-noi-bo
+
+- Thống nhất tên nút mở form, tiêu đề và nút lưu thành “Tạo bản nháp khoản thu”; hướng dẫn rõ thao tác sửa tháng thu/hạn đóng và phát hành ngay trong Danh sách khoản thu.
+- Danh sách khoản thu chỉ lọc theo năm và tháng thu, mặc định tháng hiện tại; có thể xem tất cả tháng trong một năm. Sau khi tạo/sửa, chuyển đến đúng kỳ của khoản thu vừa lưu.
+- Đổi “Lưu và xem trước” thành “Tạo bản nháp”; lưu xong trở về danh sách, xem trước/phát hành là thao tác riêng.
+- Bản nháp sửa được tên, loại phí nội bộ, tháng thu, hạn đóng, đơn giá và mô tả. Chuyển loại phí/tháng cập nhật kỳ và ràng buộc chống trùng trong cùng transaction; nếu trùng thì giữ nguyên bản nháp cũ.
+- Bấm tạo/sửa với hạn đóng trước tháng thu hiển thị lỗi tiếng Việt cạnh trường và không gửi yêu cầu lưu. Backend tiếp tục từ chối dữ liệu này, không tạo kỳ/nháp lỗi. Khoản đã phát hành không có nút xóa và API từ chối sửa/xóa.
+
+## 2026-12-24 — Khoản thu nháp và lọc công nợ phí nội bộ
+
+- Danh sách khoản thu hiển thị cả bản nháp và các khoản đã phát hành; bản nháp có thể sửa tên/hạn đóng/đơn giá, xóa hoặc mở lại xem trước sau khi tải lại trang. Xóa nháp giải phóng loại phí/tháng để tạo lại.
+- Bỏ nút “Tải lại dự tính”; tính lại danh sách hộ khi mở xem trước, tự cập nhật bản xem trước khi phát hành gặp dữ liệu đã thay đổi và yêu cầu xác nhận lại.
+- Chặn hạn đóng trước tháng thu ở tạo, sửa và phát hành. Bản nháp cũ nhập sai vẫn sửa/xóa được.
+- Bộ lọc công nợ hiển thị tên khoản thu, loại phí và tháng; thêm trạng thái “Còn nợ” gồm chưa đóng và đóng một phần, kèm số hộ còn nợ theo đợt ở cả hai phạm vi còn hạn/trễ hạn.
+
 ## Số nhà và tra cứu phương tiện
 
 - Danh sách xe quản lý hiển thị số nhà, trạng thái còn đăng ký/đã dừng theo ngày hiệu lực; lọc kết hợp số nhà, biển số, loại xe và trạng thái. Xe chờ đến tháng hủy vẫn còn đăng ký.

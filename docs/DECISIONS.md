@@ -1,5 +1,49 @@
 # Quyết định dự án
 
+## 2026-12-25 — Bỏ ngày chốt trên khoản thu gửi xe
+
+- Theo yêu cầu chủ dự án, form và DTO tạo/sửa chỉ có tên, tháng thu, hạn đóng, mô tả. Hạn đóng chỉ cần không trước tháng thu; bỏ điều kiện ngày chốt, kể cả bản nháp đã lưu trước đó.
+- Xe đăng ký/hủy có hiệu lực theo tháng, nên dùng đầu tháng thu làm mốc nội bộ để xác định số xe; không dùng hạn đóng để thay thế ngày chốt. Giữ nguyên tính tiền theo số xe/đơn giá, snapshot và khoản cũ đã phát hành. Không cần migration mới hoặc xóa cột cũ đang phục vụ API tương thích.
+
+## 2026-12-24 — Quản lý khoản thu gửi xe thuộc nhà xe
+
+- Yêu cầu mới thay giới hạn tạm bỏ qua nhà xe ở phase tiện ích trước: chuyển toàn bộ UI phát hành, công nợ, lịch sử và thống kê phí xe vào Quản lý nhà xe; tiện ích chỉ còn điện/nước/Internet.
+- Đồng bộ vòng đời nháp → sửa/xóa → xác nhận phát hành trực tiếp với các module phí khác, giữ riêng cách xác định tiền theo xe đăng ký và đơn giá xe máy/ô tô. Không nhập tiền hộ thủ công hoặc dùng diện tích cho xe.
+- Mở rộng parking_batches bằng V32, fee_id null là nháp. Khóa chung với đăng ký/duyệt/hủy và kiểm tra phiên bản để phát hành đúng dữ liệu đã xác nhận. Giữ ID nghĩa vụ/snapshot/thanh toán và điều chỉnh xe hiện hữu; category PARKING tách hiển thị, không di chuyển hoặc tạo lại giao dịch. [API](api/Parking_Billing_API.md).
+
+## 2026-12-24 — Bỏ bước xem trước/phân bổ sau khi tạo nháp tiện ích
+
+- Theo yêu cầu mới, người dùng tạo/sửa và nhập tiền cùng form, sau đó phát hành ngay từ danh sách. Giữ hộp xác nhận ngắn về dịch vụ/tháng/tổng tiền, không có bước nhập lại hoặc màn hình xem trước.
+- issue đọc tiền đã lưu từ nguồn riêng tiện ích, không nhận số tiền từ client. draftVersion từ GET detail kiểm tra nhất quán dưới khóa nguồn trong transaction SERIALIZABLE, đồng thời tái sử dụng kiểm tra nghiệp vụ và chống phát hành trùng. Thay đổi ở phiên khác cần kiểm tra danh sách và xác nhận lại, không tự phát hành phiên bản mới.
+
+## 2026-12-24 — Nhập tiền tại form và bỏ mã khoản thu tiện ích
+
+- Theo yêu cầu bổ sung, đưa tiền theo hộ (VNĐ) vào ngay form tạo/sửa. Body Invoice nhận lines tùy chọn, metadata và tiền được lưu/rollback cùng transaction, vẫn giữ endpoint phân bổ riêng để sửa tiếp từ danh sách.
+- Bỏ mã khỏi UI; reference chỉ là dữ liệu tương thích nội bộ, tự sinh khi thiếu ở POST và giữ mã cũ khi bỏ qua ở PUT. Không xóa cột/mã cũ hoặc sửa tên khoản đã phát hành. Nghĩa vụ mới lấy tên dịch vụ và tháng, không kèm mã.
+
+## 2026-12-24 — Tiện ích theo từng dịch vụ, không đối chiếu hóa đơn nhà cung cấp
+
+- Yêu cầu hiện tại: đồng bộ cách thao tác với phí nội bộ nhưng giữ xử lý tiền riêng. Mỗi đợt chỉ là ELECTRICITY, WATER hoặc INTERNET cho một tháng; giữ unique(service_type,period_month), không gộp ba dịch vụ hoặc áp dụng đơn giá diện tích.
+- Theo trao đổi với chủ dự án (“bỏ cái nghiệp vụ đấy đi”, “riêng từng loại ... mỗi loại sẽ tạo khoản thu riêng”), bỏ nhập tổng hóa đơn và nghiệp vụ đối chiếu chênh lệch. Tổng đợt tính bằng số tiền các hộ của chính dịch vụ đó. total_amount hiện hữu được dùng làm tổng dẫn xuất; total gửi từ client cũ được bỏ qua. Dữ liệu đã có không bị sửa hàng loạt.
+- Tiếp tục dùng utility_invoices/utility_lines riêng, không chuyển tiện ích sang FeeService AREA. utility_lines được lưu khi nháp để mở lại sau; đổi dịch vụ/tháng xóa phân bổ cũ trong cùng transaction với cập nhật, UI báo rõ để nhập lại. Nếu đụng kỳ thì rollback cả thay đổi và phân bổ.
+- Preview trả số tiền thập phân chuỗi và fingerprint của thông tin/tiền từng hộ/phân bổ đã lưu. Publish bắt buộc X-Utility-Preview hợp lệ, tính lại dưới khóa invoice và transaction SERIALIZABLE; dữ liệu khác trả 409 để xem lại. Fingerprint chỉ kiểm tra phiên bản, không thay thế phân quyền.
+- Khoản đã phát hành khóa sửa/xóa nguồn; điều chỉnh tiền từng hộ tiếp tục là luồng riêng có lý do/audit, không thấp hơn số đã đóng. Tổng hiển thị lấy từ nghĩa vụ hiệu lực để số cũ/điều chỉnh không lệch báo cáo.
+- Không đổi schema/migration. Không chỉnh sửa luồng phát hành phí gửi xe, nhà xe hoặc phân loại phí gửi xe trong các trang dùng chung ở phase này.
+
+## 2026-12-24 — Luồng tạo nháp và sửa kỳ phí nội bộ (thay thế luồng Lưu và xem trước)
+
+- Yêu cầu hiện hành trên nhánh `fix/phi-noi-bo`: “Tạo bản nháp” chỉ lưu bản nháp rồi mở danh sách tại năm/tháng vừa tạo; xem trước và phát hành riêng từ danh sách. Danh sách lọc theo năm/tháng, không theo trạng thái nháp/còn hạn.
+- Bản nháp phí nội bộ được đổi đầy đủ loại phí, tên, tháng thu, hạn đóng, giá và mô tả. Chỉ nhận loại bắt buộc AREA đang sử dụng; SERVICE giữ giới hạn giá hiện hữu. Không sửa loại phí trong danh mục từ form khoản thu.
+- Sửa loại phí/tháng phải cập nhật fees, collection_periods và mandatory_fee_months trong một transaction READ_COMMITTED; khóa các loại phí theo ID trước khi khóa khoản thu, xác minh loại phí ban đầu chưa đổi. Xung đột kỳ trả 409 và rollback toàn bộ, không chiếm kỳ mới hoặc mất kỳ cũ. Khoản đã phát hành bị chặn sửa/xóa tại backend.
+- Form cho handler xử lý thông báo hạn đóng trước tháng thu khi người dùng bấm tạo/sửa; các ràng buộc bắt buộc còn lại vẫn được kiểm tra qua reportValidity. Backend kiểm tra ngày trước khi ghi dữ liệu. Không tự sửa hoặc xóa dữ liệu cũ.
+
+## 2026-12-24 — Quản lý nháp phí nội bộ và hạn đóng
+
+- “Lưu và xem trước” tiếp tục lưu bản nháp, giữ ràng buộc duy nhất loại phí/tháng. Bản nháp phải truy cập được qua Danh sách khoản thu để sửa, xóa hoặc phát hành sau; chỉ phát hành mới tạo nghĩa vụ. Không tự xóa bản nháp khi đóng hộp thoại.
+- Theo yêu cầu xử lý khoản tháng 3 nhưng hạn tháng 1: hạn đóng không được trước ngày đầu tháng thu. Áp dụng ở tạo, sửa và phát hành, kể cả bản nháp cũ; vẫn cho nhập kỳ lịch sử với hạn hợp lệ so với tháng thu để lập khoản thu bổ sung. Không tự điều chỉnh hạn đóng của dữ liệu cũ.
+- Danh sách hộ dựa trên lượt cư trú theo tháng và diện tích snapshot hiện hữu. Mỗi lần mở xem trước truy vấn lại; nếu phát hành gặp 409 thì cập nhật dữ liệu và yêu cầu người dùng kiểm tra, xác nhận lại. Không tự phát hành với số tiền mới.
+- Lọc công nợ theo đợt dùng collectionPeriodId hiện hữu, hiển thị thêm tên khoản thu/loại phí để phân biệt nhiều đợt cùng tháng. Số hộ chỉ dùng khi chọn một đợt: cộng incompleteCount của hai phạm vi ngày không giao nhau, có áp dụng các bộ lọc hiện tại; một nghĩa vụ duy nhất trên mỗi hộ/khoản thu.
+
 ## Yêu cầu hủy đăng ký xe theo tháng
 
 - Cư dân gửi yêu cầu hủy cho xe của hộ, kể cả xe chưa đến tháng bắt đầu; Admin duyệt/từ chối. Không cho gửi trùng yêu cầu chờ của một xe. Đơn hủy mặc định từ tháng kế tiếp tháng gửi, tháng hiệu lực không tính phí xe đó.
