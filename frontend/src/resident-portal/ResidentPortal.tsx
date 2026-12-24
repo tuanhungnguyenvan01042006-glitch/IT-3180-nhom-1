@@ -6,7 +6,7 @@ import '../components/service-workspace.css'
 
 type Invoice = { id: number; name: string; type: string; period: string | null; dueDate: string | null; amount: string; paid: string; remaining: string; status: string }
 type Receipt = { invoiceId: number; amount: string; recordedAt: string; status: string }
-type Portal = { householdCode: string; invoices: Invoice[]; receipts: Receipt[] }
+type Portal = { householdCode: string; apartmentNumber: string | null; invoices: Invoice[]; receipts: Receipt[] }
 type Claim = { id: number; household_fee_id: number; amount: number; status: string; review_note: string | null }
 const money = (value: string) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(value))
 const date = (value: string | null) => value ? value.slice(0, 10).split('-').reverse().join('/') : 'Chưa có'
@@ -66,7 +66,7 @@ export default function ResidentPortal() {
     {data && data.invoices.some(i => Number(i.remaining) > 0 && i.dueDate && i.dueDate >= today()) &&
       <p className="form-notice" role="status">Hộ có khoản cần đóng trong thời hạn. Xem chi tiết để gửi minh chứng.</p>}
     {!data && !error && <p role="status">Đang tải hóa đơn…</p>}
-    {data && <section className="form-card service-panel"><div className="service-panel-head"><h2>Hộ {data.householdCode}</h2><p>Các khoản thu đã được quản lý phát hành.</p></div>
+    {data && <section className="form-card service-panel"><div className="service-panel-head"><h2>Căn hộ {data.apartmentNumber || 'Chưa cập nhật số nhà'}</h2><p>Các khoản thu đã được quản lý phát hành.</p></div>
       {!data.invoices.length ? <div className="empty-state">Chưa có khoản thu được phát hành cho hộ.</div> : <div className="table-wrap"><table>
         <thead><tr><th>Khoản thu</th><th>Kỳ</th><th>Hạn đóng</th><th>Phải đóng</th><th>Đã đóng</th><th>Còn lại</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
         <tbody>{data.invoices.map(i => <tr key={i.id}><td><strong>{i.name}</strong><br/><small>{i.type}</small></td><td>{date(i.period)}</td><td>{date(i.dueDate)}</td>

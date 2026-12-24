@@ -1,5 +1,31 @@
 # Quyết định dự án
 
+## Yêu cầu hủy đăng ký xe theo tháng
+
+- Cư dân gửi yêu cầu hủy cho xe của hộ, kể cả xe chưa đến tháng bắt đầu; Admin duyệt/từ chối. Không cho gửi trùng yêu cầu chờ của một xe. Đơn hủy mặc định từ tháng kế tiếp tháng gửi, tháng hiệu lực không tính phí xe đó.
+- Admin chỉ duyệt khi tháng hiệu lực còn ở tương lai. Đơn quá hạn cần từ chối để cư dân gửi lại, tránh thay đổi phí tháng đang diễn ra. Giữ nguyên phí trước tháng hủy.
+- Duyệt hủy và hiệu chỉnh các kỳ tương lai chưa thanh toán chạy trong cùng transaction với khóa dùng chung khi phát hành phí. Lưu snapshot số xe và audit STOP; chặn khi hóa đơn bị ảnh hưởng có thanh toán hiệu lực (kể cả một phần) hoặc yêu cầu xác nhận thanh toán đang chờ.
+- Bảo toàn hóa đơn đã phát hành; khoản phí gửi xe giảm về 0 không xuất hiện trong danh sách đóng tiền của cư dân. Các xe khác vẫn được tính phí bình thường.
+- Migration V31 thêm loại yêu cầu REGISTER/CANCEL; ngày lập đơn dùng created_at hiện có. Bảng cư dân bỏ cột hộ/căn hộ, bổ sung loại yêu cầu, ngày lập đơn; bảng Admin thể hiện cùng thông tin để xét duyệt.
+
+
+## Tạm trú ngoài hộ và thống kê dân cư trên main
+
+- Mang chức năng tạm trú ngoài hộ từ `v2.1.1` sang main bằng migration V30, giữ nguyên V28 đăng ký xe và V29 giới hạn đăng nhập. Người tạm trú lưu riêng, không tạo nhân khẩu; ngày cuối vẫn hiệu lực, sau đó trạng thái được tính là đã kết thúc.
+- Database đã dùng V28 tạm trú của `v2.1.1` không nâng cấp trực tiếp theo chuỗi main vì trùng số phiên bản với V28 đăng ký xe; phải có kế hoạch chuyển dữ liệu riêng và giữ bản sao lưu.
+- Chủ hộ ban đầu được tổng hợp theo tháng chuyển đến của lượt cư trú đầu; tháng giao khoảng lọc được tính do không biết ngày cụ thể. Không tạo sự kiện lịch sử giả; không đếm trùng người đã có sự kiện ADD. Dữ liệu lịch sử phụ thuộc chất lượng lượt cư trú đầu.
+
+## Hợp nhất hai chuỗi migration
+
+- Chuỗi V20–V28 của v2.1 đã được dùng trên cơ sở dữ liệu local; giữ nguyên tên và checksum các migration này. Migration account_login_attempts từ main được đánh số V29.
+- Kiểm tra nâng cấp từ V28 lên V29 và database mới. Database từng chạy V20__account_login_attempts của main cũ thuộc một lịch sử Flyway khác; cần kế hoạch chuyển đổi riêng trước khi dùng bản hợp nhất, không tự sửa flyway_schema_history hoặc bật repair trên database đó. Không thay đổi database đang chạy local trong thao tác merge.
+
+
+## Bảo vệ đăng nhập và cấu hình HTTPS — 2026-12-17
+
+- Tối đa năm lần thử mỗi cửa sổ 15 phút. Tài khoản đã đăng ký dùng bộ đếm trên hàng `users` trong MySQL với khóa hàng, dùng chung giữa các backend trỏ tới cùng DB. Chỉ số chưa đăng ký dùng tối đa 10.000 mục RAM mỗi tiến trình và giải phóng mục hết hạn. Đăng nhập thành công đặt lại cửa sổ tài khoản, hết lượt trả HTTP 429 và giữ trạng thái do Admin quản lý. Chính sách ingress và hành vi nhiều replica chưa được xác minh ở staging.
+- Môi trường HTTPS bật `apartments,production`. Profile production dùng cookie Secure, tắt Swagger/OpenAPI và chặn bootstrap demo. Cấu hình phiên chỉ nhận cookie.
+
 ## Thay tài khoản đại diện đã dừng
 
 - Cho phép cấp tài khoản cư dân thay thế khi tài khoản đại diện cũ đã LOCKED. Chuyển liên kết đại diện hiện tại trong cùng transaction; giữ tài khoản cũ bị khóa và vai trò. Tạo thất bại khôi phục liên kết cũ. Tên đăng nhập và điện thoại vẫn phải duy nhất.

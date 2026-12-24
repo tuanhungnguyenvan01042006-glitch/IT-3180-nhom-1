@@ -72,3 +72,11 @@
 .parking-fees-link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; background: transparent; border: 0; color: #1d4ed8; font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
 .parking-fees-link:hover { text-decoration: underline; }
 .parking-fees-link:focus-visible { outline: 2px solid #527a9d; outline-offset: 4px; }
+
+.parking-filters { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(120px, 1fr) minmax(120px, 1fr) minmax(140px, 1fr) auto; align-items: end; gap: 16px; margin-top: 24px; }
+.parking-list-heading .parking-filters .field { display: grid; align-content: start; gap: 8px; margin: 0; min-width: 0; width: auto; font-size: .875rem; }
+.parking-filters input, .parking-filters select { width: 100%; height: 44px; min-height: 44px; box-sizing: border-box; }
+.parking-filters .parking-clear-filters { align-self: end; justify-self: end; width: auto; height: 44px; min-height: 44px; padding: 8px 12px; white-space: nowrap; font-size: .8125rem; }
+@media (max-width: 1200px) { .parking-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } .parking-filters .parking-clear-filters { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .parking-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@media (max-width: 420px) { .parking-filters { grid-template-columns: minmax(0, 1fr); } }

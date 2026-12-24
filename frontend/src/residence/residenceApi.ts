@@ -1,12 +1,13 @@
 import { request } from '../api.ts'
 
 export type Residence = {
-  id: string; residentId: string; residentName: string | null; householdId: string; type: 'TEMPORARY_STAY' | 'TEMPORARY_ABSENCE'
+  id: string; residentId: string | null; residentName: string | null; householdId: string; householdCode: string | null; apartmentNumber: string | null; type: 'TEMPORARY_STAY' | 'TEMPORARY_ABSENCE'
   startDate: string; endDate: string | null; status: 'SCHEDULED' | 'ACTIVE' | 'ENDED' | 'CANCELLED'
   note: string | null; cancelledAt: string | null; cancelReason: string | null; version: number
 }
 export type ResidencePage = { items: Residence[]; page: number; size: number; totalElements: number; totalPages: number }
 export type ResidenceDraft = { residentId: string; type: Residence['type']; startDate: string; endDate: string; note: string }
+export type GuestDraft = { householdId: string; fullName: string; dateOfBirth: string; identityNumber: string; startDate: string; endDate: string; note: string }
 export function businessToday() {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
   return `${parts.find(p => p.type === 'year')!.value}-${parts.find(p => p.type === 'month')!.value}-${parts.find(p => p.type === 'day')!.value}`
@@ -25,11 +26,12 @@ export function validateResidence(draft: ResidenceDraft) {
 }
 export const residenceApi = {
   list: (page: number, filters: Record<string, string>, signal?: AbortSignal) => {
-    const query = new URLSearchParams({ page: String(page), size: '10', sort: 'startDate,desc' })
+    const query = new URLSearchParams({ page: String(page), size: '5', sort: 'startDate,desc' })
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
     return request<ResidencePage>(`/api/residence-records?${query}`, 'GET', undefined, signal)
   },
   create: (draft: ResidenceDraft) => request<Residence>('/api/residence-records', 'POST', { ...draft, endDate: draft.endDate || null, note: draft.note.trim() || null }),
+  createGuest: (draft: GuestDraft) => request<Residence>('/api/residence-records/guests', 'POST', { ...draft, fullName: draft.fullName.trim(), identityNumber: draft.identityNumber.trim(), note: draft.note.trim() || null }),
   end: (record: Residence, endDate: string) => request<Residence>(`/api/residence-records/${record.id}/end`, 'POST', { endDate, version: record.version }),
   cancel: (record: Residence, reason: string) => request<Residence>(`/api/residence-records/${record.id}/cancel`, 'POST', { reason: reason.trim(), version: record.version }),
 }

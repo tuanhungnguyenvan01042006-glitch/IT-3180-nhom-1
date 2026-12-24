@@ -3,15 +3,18 @@ import { ApiError } from '../api'
 import type { Apartment } from '../apartments/apartmentApi'
 import {
   householdApi, validateHouseholdDraft, validateResidentDraft,
-  type Household, type HouseholdDraft, type HouseholdPage as Page,
+  type Household, type HouseholdDraft, type HouseholdFilters, type HouseholdPage as Page,
   type Resident, type ResidentDraft,
 } from './householdApi'
 import './households.css'
 import ResidentPanel, { type ResidentStep } from './ResidentPanel'
 import HouseholdWorkspace from './HouseholdWorkspace'
-import ActionDialog from '../fees/FeeActionDialog'
+import HouseholdCreateDialog from './HouseholdCreateDialog'
+import HouseholdList from './HouseholdList'
+import HouseholdSearchDialog from './HouseholdSearchDialog'
 import { memberRelationships, relationshipLabels } from './relationshipLabels'
-import { changeApi, expectedVersions, PendingChange } from '../changes/changeApi'
+import { changeApi, PendingChange, expectedVersions } from '../changes/changeApi'
+import { createHouseholdCloseCommand } from './householdPageModel'
 
 const emptyHousehold: HouseholdDraft = { apartmentId: '', note: '' }
 const emptyResident: ResidentDraft = {
@@ -32,7 +35,7 @@ export default function HouseholdPage() {
   const [data, setData] = useState<Page | null>(null)
   const [apartments, setApartments] = useState<Apartment[]>([])
   const [page, setPage] = useState(0)
-  const [filters, setFilters] = useState({ code: '', headName: '', apartmentCode: '', status: '' })
+  const [filters, setFilters] = useState<HouseholdFilters>({ code: '', headName: '', apartmentCode: '', status: '' })
   const [filterDraft, setFilterDraft] = useState(filters)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -207,10 +210,8 @@ export default function HouseholdPage() {
     if (!closeReason.trim()) { setFormError('Nhập lý do ngừng hoạt động hộ.'); return }
     submitting.current = true; setBusy(true); setFormError('')
     try {
-      const effectiveOn = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
-      const body = { effectiveOn, endMonth, reason: closeReason.trim(), expectedVersions: expectedVersions([household], members) }
-      const signature = JSON.stringify({ id: household.id, body })
-      const command = await pendingClose.current.prepare(signature, async () => ({ path: `/api/households/${household.id}/close`, body }))
+      const request = createHouseholdCloseCommand(household, members, closeReason, new Date(), endMonth)
+      const command = await pendingClose.current.prepare(request.signature, async () => ({ path: request.path, body: request.body }))
       await changeApi.execute(command.path, command.body, command.key)
       pendingClose.current.clear(); setCloseOpen(false); setCloseReason('')
       setNotice('Ngưng hoạt động hộ thành công. Dữ liệu và lịch sử được giữ lại.')
@@ -264,58 +265,21 @@ export default function HouseholdPage() {
       </div>
     </div>
     {notice && !selectedId && <div className="success household-toast" role="status"><span>{notice}</span><button type="button" aria-label="Ẩn thông báo" onClick={() => setNotice('')}>×</button></div>}
-    {searchOpen && <ActionDialog title="Tra cứu hộ gia đình" busy={busy} onClose={() => setSearchOpen(false)}>
-    <form id="household-search" onSubmit={event => { event.preventDefault(); setPage(0); setFilters({ ...filterDraft }); setSearchOpen(false) }}>
-      {([['code', 'Mã hộ'], ['headName', 'Tên chủ hộ'], ['apartmentCode', 'Số căn hộ']] as const).map(([key, label]) =>
-        <div className="field" key={key}><label htmlFor={`search-${key}`}>{label}</label><input id={`search-${key}`} maxLength={120}
-          value={filterDraft[key]} onChange={event => setFilterDraft({ ...filterDraft, [key]: event.target.value })} /></div>)}
-      <div className="field"><label htmlFor="search-status">Trạng thái hộ</label><select id="search-status" value={filterDraft.status}
-        onChange={event => setFilterDraft({ ...filterDraft, status: event.target.value })}><option value="">Tất cả</option>
-        <option value="DRAFT">Bản nháp</option><option value="ACTIVE">Đang hoạt động</option><option value="INACTIVE">Ngừng sử dụng</option></select></div>
-      <div className="form-actions"><button className="primary" disabled={busy}>Tìm kiếm</button><button type="button" disabled={busy} onClick={() => {
-        const empty = { code: '', headName: '', apartmentCode: '', status: '' }; setFilterDraft(empty); setFilters(empty); setPage(0)
-      }}>Xóa bộ lọc</button></div>
-    </form></ActionDialog>}
+    {searchOpen && <HouseholdSearchDialog busy={busy} filterDraft={filterDraft} setFilterDraft={setFilterDraft}
+      onClose={() => setSearchOpen(false)}
+      onApply={() => { setPage(0); setFilters({ ...filterDraft }); setSearchOpen(false) }}
+      onClear={() => {
+        const empty: HouseholdFilters = { code: '', headName: '', apartmentCode: '', status: '' }
+        setFilterDraft(empty); setFilters(empty); setPage(0)
+      }} />}
     {error && <div className="alert" role="alert"><p>{error}</p><button onClick={() => void load()}>Thử lại</button></div>}
-    <div className="household-grid">
-      <section className="household-card" aria-label="Danh sách hộ gia đình" aria-busy={loading}>
-        <div className="card-heading"><h2>Danh sách hộ</h2><span>{data?.totalElements ?? 0} hộ</span></div>
-        {loading ? <p role="status">Đang tải danh sách…</p> : !error && data?.items.length === 0 ? <p className="empty">Chưa có hộ gia đình.</p> : !error && <>
-          <div className="table-scroll"><table><thead><tr><th scope="col">Mã hộ</th><th scope="col">Căn hộ</th><th scope="col">Trạng thái</th><th scope="col">Chủ hộ</th><th scope="col">Thao tác</th></tr></thead>
-            <tbody>{data?.items.map(value => <tr key={value.id}>
-              <th scope="row">{value.code}</th><td>{value.apartmentCode ?? apartmentCode(value.apartmentId)}</td>
-              <td><span className={`badge ${value.status.toLowerCase()}`}>{value.status === 'ACTIVE' ? 'Đang hoạt động' : value.status === 'DRAFT' ? 'Bản nháp' : 'Ngừng sử dụng'}</span></td>
-              <td>{value.headName ?? (value.headResidentId ? 'Đã gán' : 'Chưa gán')}</td>
-              <td><button onClick={() => chooseHousehold(value.id)} disabled={busy}>Quản lý</button></td>
-            </tr>)}</tbody></table></div>
-          <nav className="pagination" aria-label="Phân trang hộ"><button onClick={() => setPage(page - 1)} disabled={page === 0 || busy}>Trang trước</button>
-            <span>Trang {page + 1} / {Math.max(1, data?.totalPages ?? 1)}</span>
-            <button onClick={() => setPage(page + 1)} disabled={!data || page + 1 >= data.totalPages || busy}>Trang sau</button></nav>
-        </>}
-      </section>
+    <div className="household-grid household-list-grid">
+      <HouseholdList data={data} apartments={apartments} page={page} loading={loading} error={error} busy={busy}
+        onPageChange={setPage} onManage={chooseHousehold} />
 
-      {createOpen && <ActionDialog title="Thêm hộ gia đình" busy={busy} onClose={() => setCreateOpen(false)}>
-        <form onSubmit={createHousehold} noValidate>
-          {formError && <p className="alert" role="alert">{formError}</p>}
-          <div className="field"><label htmlFor="start-month">Tháng chuyển đến</label><input id="start-month" type="month" required value={startMonth} max={today().slice(0, 7)} onChange={event => setStartMonth(event.target.value)} /></div>
-          <div className="field"><label htmlFor="household-apartment">Căn hộ đang sử dụng</label><select id="household-apartment" value={householdDraft.apartmentId}
-            aria-invalid={!!fields.apartmentId} aria-describedby={fields.apartmentId ? 'household-apartment-error' : undefined}
-            onChange={event => setHouseholdDraft({ ...householdDraft, apartmentId: event.target.value })}>
-            <option value="">Chọn căn hộ</option>{apartments.map(value => <option key={value.id} value={value.id}>{value.apartmentNumber ?? 'Chưa cập nhật'}</option>)}</select>
-            {fields.apartmentId && <p className="field-error" id="household-apartment-error">{fields.apartmentId}</p>}</div>
-          <div className="field"><label htmlFor="household-note">Ghi chú (không bắt buộc)</label><textarea id="household-note" maxLength={500}
-            value={householdDraft.note} aria-invalid={!!fields.note}
-            onChange={event => setHouseholdDraft({ ...householdDraft, note: event.target.value })} />
-            {fields.note && <p className="field-error">{fields.note}</p>}</div>
-          <h3>Thông tin chủ hộ (bắt buộc)</h3>
-          <div className="field"><label htmlFor="head-name">Họ và tên</label><input id="head-name" value={headDraft.fullName} aria-invalid={!!fields.fullName} onChange={event => setHeadDraft({ ...headDraft, fullName: event.target.value })} />{fields.fullName && <p className="field-error">{fields.fullName}</p>}</div>
-          <div className="field"><label htmlFor="head-dob">Ngày sinh</label><input id="head-dob" type="date" max={today()} value={headDraft.dateOfBirth} aria-invalid={!!fields.dateOfBirth} onChange={event => setHeadDraft({ ...headDraft, dateOfBirth: event.target.value })} />{fields.dateOfBirth && <p className="field-error">{fields.dateOfBirth}</p>}</div>
-          <div className="field"><label htmlFor="head-gender">Giới tính</label><select id="head-gender" value={headDraft.gender} onChange={event => setHeadDraft({ ...headDraft, gender: event.target.value as ResidentDraft['gender'] })}><option value="UNSPECIFIED">Chưa xác định</option><option value="FEMALE">Nữ</option><option value="MALE">Nam</option><option value="OTHER">Khác</option></select></div>
-          <div className="field"><label htmlFor="head-identity">CCCD chủ hộ (bắt buộc)</label><input id="head-identity" inputMode="numeric" maxLength={12} required value={headDraft.identityNumber} aria-invalid={!!fields.identityNumber} onChange={event => setHeadDraft({ ...headDraft, identityNumber: event.target.value })} />{fields.identityNumber && <p className="field-error">{fields.identityNumber}</p>}</div>
-          <p className="field-help">Các nhân khẩu khác có thể thêm sau tại mục Quản lý.</p>
-          <div className="form-actions"><button className="primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Thêm hộ'}</button></div>
-        </form>
-      </ActionDialog>}
+      {createOpen && <HouseholdCreateDialog busy={busy} apartments={apartments} householdDraft={householdDraft}
+        setHouseholdDraft={setHouseholdDraft} headDraft={headDraft} setHeadDraft={setHeadDraft} fields={fields}
+        formError={formError} startMonth={startMonth} onStartMonthChange={setStartMonth} today={today()} onClose={() => setCreateOpen(false)} onSubmit={createHousehold} />}
 
       {selectedId && <HouseholdWorkspace title={household ? `Hộ ${household.code} · Căn ${apartmentCode(household.apartmentId)}` : 'Thông tin hộ gia đình'} step={stepTitle} busy={busy || memberBusy} onBack={backToHousehold} onClose={closeWorkspace}>
         {notice && !stepTitle && <p className="success" role="status">{notice}</p>}

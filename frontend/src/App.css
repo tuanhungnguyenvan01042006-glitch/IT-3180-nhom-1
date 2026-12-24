@@ -234,3 +234,6 @@ input[readonly] { background: #f8fafc; color: #6d7c90; }
 .create-account-fields small { color: var(--text-muted, #64748b); font-size: .75rem; font-weight: 400; }
 .create-account-actions { border-top: 1px solid var(--border, #e2e8f0); padding-top: 24px; margin-top: 8px; }
 @media (max-width: 640px) { .create-account-grid { grid-template-columns: 1fr; } .create-account-card { padding: 16px; } }
+
+.profile-home { padding: 24px; margin-bottom: 24px; }
+.profile-home h2 { margin-top: 0; font-size: 1.25rem; }

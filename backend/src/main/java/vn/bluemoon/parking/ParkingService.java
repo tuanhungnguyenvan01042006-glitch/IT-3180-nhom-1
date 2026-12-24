@@ -27,15 +27,15 @@ public class ParkingService {
     private ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
     public List<Map<String,Object>> vehicles(String plate, Long household, String type) {
         return db.query("""
-            SELECT v.id,v.household_id,h.code,v.plate,v.vehicle_type,v.starts_on,v.ends_on,v.version
-            FROM parking_vehicles v JOIN households h ON h.id=v.household_id
+            SELECT v.id,v.household_id,h.code,v.plate,v.vehicle_type,v.starts_on,v.ends_on,v.version,a.apartment_number
+            FROM parking_vehicles v JOIN households h ON h.id=v.household_id JOIN apartments a ON a.id=h.apartment_id
             WHERE v.plate LIKE ? AND (? IS NULL OR v.household_id=?) AND (? IS NULL OR v.vehicle_type=?)
             ORDER BY v.id DESC
             """, (rs,n) -> {
                 Map<String,Object> m = new LinkedHashMap<>();
                 m.put("id",rs.getLong(1)); m.put("householdId",rs.getLong(2)); m.put("householdCode",rs.getString(3));
                 m.put("plate",rs.getString(4)); m.put("type",rs.getString(5)); m.put("startsOn",rs.getString(6));
-                m.put("endsOn",rs.getString(7)); m.put("version",rs.getLong(8)); return m;
+                m.put("endsOn",rs.getString(7)); m.put("version",rs.getLong(8)); m.put("apartmentNumber",rs.getString(9)); return m;
             }, "%"+(plate == null ? "" : plate.trim().toUpperCase(Locale.ROOT))+"%", household,household,type,type);
     }
     private LocalDate today() { return LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")); }
@@ -97,9 +97,9 @@ public class ParkingService {
             WHERE (? IS NULL OR r.household_id=?) ORDER BY r.id DESC
             """,(rs,n)-> {
                 Map<String,Object> m=new LinkedHashMap<>();
-                for(String key:List.of("household_code","apartment_number","requester_name","plate","vehicle_type","status","reason")) m.put(key,rs.getString(key));
+                for(String key:List.of("household_code","apartment_number","requester_name","plate","vehicle_type","status","reason","request_kind")) m.put(key,rs.getString(key));
                 m.put("id",rs.getLong("id")); m.put("start_month",rs.getString("start_month").substring(0,7));
-                m.put("created_at",rs.getString("created_at")); return m;
+                m.put("created_at",rs.getTimestamp("created_at").toInstant().toString()); return m;
             },home,home);
     }
     public void requireAdmin(String username) {
@@ -119,7 +119,11 @@ public class ParkingService {
         String reason=decision.reason()==null?"":decision.reason().trim();
         if(reason.length()>500 || (!decision.approve() && reason.isEmpty())) throw bad("Nhập lý do từ chối, tối đa 500 ký tự.");
         long actor=db.queryForObject("SELECT id FROM users WHERE username=?",Long.class,username);
-        if(decision.approve()) {
+        if(decision.approve() && "CANCEL".equals(row.get("request_kind"))) {
+            LocalDate end=((java.sql.Date)row.get("start_month")).toLocalDate();
+            if(end.isBefore(today().withDayOfMonth(1).plusMonths(1))) throw conflict("Tháng hủy đã đến. Hãy từ chối và yêu cầu cư dân lập đơn mới cho tháng sau.");
+            cancelVehicle(((Number)row.get("household_id")).longValue(), ((Number)row.get("vehicle_id")).longValue(), end, actor);
+        } else if(decision.approve()) {
             long home=((Number)row.get("household_id")).longValue();
             LocalDate start=((java.sql.Date)row.get("start_month")).toLocalDate();
             if(start.isBefore(today().withDayOfMonth(1))) throw conflict("Tháng đăng ký đã qua. Vui lòng yêu cầu cư dân gửi lại.");
@@ -141,17 +145,27 @@ public class ParkingService {
     public void stop(String username,long vehicle) {
         lockParking();
         long home=household(username);
+        var vehicles=db.queryForList("SELECT * FROM parking_vehicles WHERE id=? AND household_id=? FOR UPDATE",vehicle,home);
+        if(vehicles.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy xe của hộ.");
+        if(vehicles.getFirst().get("ends_on")!=null) throw conflict("Xe đã có lịch hủy đăng ký.");
+        if(!db.queryForList("SELECT id FROM parking_registration_requests WHERE vehicle_id=? AND request_kind='CANCEL' AND status='PENDING'",vehicle).isEmpty()) throw conflict("Xe đã có yêu cầu hủy đang chờ duyệt.");
+        long actor=db.queryForObject("SELECT id FROM users WHERE username=?",Long.class,username);
+        var v=vehicles.getFirst();
+        db.update("""
+            INSERT INTO parking_registration_requests(household_id,requested_by,plate,vehicle_type,start_month,household_code,apartment_number,vehicle_id,request_kind)
+            SELECT h.id,?,?,?,?,h.code,a.apartment_number,?,'CANCEL' FROM households h JOIN apartments a ON a.id=h.apartment_id WHERE h.id=?
+            """,actor,v.get("plate"),v.get("vehicle_type"),today().withDayOfMonth(1).plusMonths(1),vehicle,home);
+    }
+    private void cancelVehicle(long home,long vehicle,LocalDate end,long actor) {
         var rows=db.query("""
             SELECT vehicle_type,starts_on,ends_on FROM parking_vehicles WHERE id=? AND household_id=? FOR UPDATE
             """,(rs,n)->new Object[]{rs.getString(1),rs.getObject(2,LocalDate.class),rs.getObject(3,LocalDate.class)},vehicle,home);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Không tìm thấy xe của hộ.");
         var row=rows.getFirst();
-        var day=today();
-        if (row[2]!=null || ((LocalDate)row[1]).isAfter(day)) throw conflict("Xe đã ngừng hoặc chưa bắt đầu đăng ký.");
-        long actor=db.queryForObject("SELECT id FROM users WHERE username=?",Long.class,username);
+        if (row[2]!=null) throw conflict("Xe đã có lịch hủy đăng ký.");
         String type=(String)row[0];
         // The current month's charge stays unchanged. Correct any already published future months.
-        for (var batch : batches(day.withDayOfMonth(1).plusMonths(1))) {
+        for (var batch : batches(end)) {
             var cutoff=db.queryForObject("""
                 SELECT LEAST(b.cutoff_date,COALESCE(f.due_date,b.cutoff_date))
                 FROM parking_batches b JOIN fees f ON f.id=b.fee_id WHERE b.fee_id=?
@@ -169,7 +183,8 @@ public class ParkingService {
             if (snapshots.isEmpty() || ((Number)snapshots.getFirst().get("vehicle_count")).intValue()<=0) continue;
             var next=old.subtract((BigDecimal)snapshots.getFirst().get("unit_price"));
             var paid=db.queryForObject("SELECT COALESCE(SUM(amount),0) FROM payments WHERE household_fee_id=? AND status<>'CANCELLED'",BigDecimal.class,hf);
-            if (next.signum()<0 || paid.compareTo(next)>0) throw conflict("Kỳ thu tương lai đã được thanh toán. Vui lòng liên hệ quản lý để điều chỉnh.");
+            if (!db.queryForList("SELECT id FROM payment_claims WHERE household_fee_id=? AND status='PENDING'",Long.class,hf).isEmpty()) throw conflict("Hóa đơn có yêu cầu thanh toán chờ duyệt. Quản lý cần xử lý trước khi duyệt hủy.");
+            if (next.signum()<0 || paid.signum()>0) throw conflict("Kỳ thu tương lai đã được thanh toán. Vui lòng liên hệ quản lý để điều chỉnh.");
             db.update("UPDATE parking_snapshots SET vehicle_count=vehicle_count-1 WHERE household_fee_id=? AND vehicle_type=?",hf,type);
             db.update("UPDATE household_fees SET amount=? WHERE id=?",next,hf);
             db.update("""
@@ -177,7 +192,7 @@ public class ParkingService {
                 VALUES (?,?,?,'STOP',?,?)
                 """,hf,vehicle,actor,old,next);
         }
-        db.update("UPDATE parking_vehicles SET ends_on=?,active_plate=NULL,version=version+1 WHERE id=?",day,vehicle);
+        db.update("UPDATE parking_vehicles SET ends_on=?,active_plate=NULL,version=version+1 WHERE id=?",end,vehicle);
     }
     private List<Batch> batches(LocalDate from) {
         return db.query("""

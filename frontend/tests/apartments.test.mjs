@@ -58,9 +58,9 @@ test('network failure and invalid success response are errors', async () => {
     await assert.rejects(request('/api/apartments'), error => error.code === 'INVALID_RESPONSE')
   } finally { globalThis.fetch = oldFetch }
 })
-test('deactivation accepts empty 204 without hard delete semantics in the UI', async () => {
+test('maintenance sends the selected apartment version without deletion', async () => {
   const oldFetch = globalThis.fetch
-  globalThis.fetch = async path => path === '/api/auth/csrf' ? new Response(JSON.stringify({ token: 'test', headerName: 'X-CSRF-TOKEN' })) : new Response(null, { status: 204 })
-  try { assert.equal(await apartmentApi.deactivate({ id: '1', version: 0 }), undefined) }
+  globalThis.fetch = async (path, init) => { if (path === '/api/auth/csrf') return new Response(JSON.stringify({ token: 'test', headerName: 'X-CSRF-TOKEN' })); assert.equal(path, '/api/apartments/1/maintenance?expectedVersion=0'); assert.equal(init.method, 'POST'); return new Response(null, { status: 204 }) }
+  try { assert.equal(await apartmentApi.maintenance({ id: '1', version: 0 }), undefined) }
   finally { globalThis.fetch = oldFetch }
 })

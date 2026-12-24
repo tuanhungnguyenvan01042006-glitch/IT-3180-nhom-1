@@ -4,7 +4,9 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.net.CookieManager;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.*;
+import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -200,7 +202,16 @@ class ReportingIntegrationTests {
                 "/api/statistics/reports/debts.xlsx","/api/statistics/reports/contributions.xlsx","/api/statistics/reports/residents.xlsx")) {
             assertEquals(401,call(anonymous,"GET",path,null,null,false).statusCode(),path);
             assertEquals(401,call(noRole,"GET",path,null,null,false).statusCode(),path);
-            assertEquals(200,call(admin,"GET",path,null,null,false).statusCode(),path);
+            for (HttpClient authorized : List.of(admin, manager)) {
+                var report = call(authorized, "GET", path, null, null, false);
+                assertEquals(200, report.statusCode(), path);
+                if (path.contains("/reports/")) {
+                    assertEquals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            report.headers().firstValue("Content-Type").orElse(""), path);
+                    assertArrayEquals(new byte[] {'P', 'K'},
+                            java.util.Arrays.copyOf(report.body(), 2), path);
+                }
+            }
         }
         for(String path:List.of("/api/statistics/fees?feeTypeId=-1","/api/statistics/fees?mandatory=yes","/api/statistics/fees?mandatory=true&mandatory=false",
                 "/api/statistics/time?from=2033-02-01&to=2033-01-01","/api/statistics/time?from=bad&to=2033-01-01",
@@ -209,6 +220,15 @@ class ReportingIntegrationTests {
             assertEquals(400,call(manager,"GET",path,null,null,false).statusCode(),path);
         long v=voluntary(true);
         assertEquals(403,call(manager,"POST","/api/payments/contributions",contribution(v,"1"),UUID.randomUUID().toString(),false).statusCode());
+        long paymentsBeforeBadCsrf = id("SELECT COUNT(*) FROM payments");
+        var invalidCsrf = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/payments/contributions"))
+                .header("Content-Type", "application/json")
+                .header("X-CSRF-TOKEN", "forged-token")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(contribution(v, "1"))))
+                .build();
+        assertEquals(403, manager.send(invalidCsrf, HttpResponse.BodyHandlers.ofByteArray()).statusCode());
+        assertEquals(paymentsBeforeBadCsrf, id("SELECT COUNT(*) FROM payments"));
         var adminProfile=json.readTree(call(admin,"GET","/api/account/me",null,null,false).body());
         jdbc.update("DELETE FROM user_roles WHERE user_id=?",adminProfile.get("id").asLong());
         assertEquals(401,call(admin,"GET","/api/statistics/fees",null,null,false).statusCode());
@@ -272,6 +292,15 @@ class ReportingIntegrationTests {
     }
 
     @Test void mandatoryPaymentsAndAdjustmentsStillRespectOutstandingDebt() throws Exception {
+        long paymentsBeforeUnknownObligation = id("SELECT COUNT(*) FROM payments");
+        long adjustmentsBeforeUnknownObligation = id("SELECT COUNT(*) FROM payment_adjustments");
+        var unknownObligation = call(manager, "POST", "/api/payments",
+                Map.of("householdFeeId", Long.toString(Long.MAX_VALUE), "amount", "25"),
+                UUID.randomUUID().toString(), true);
+        assertEquals(404, unknownObligation.statusCode());
+        assertEquals(paymentsBeforeUnknownObligation, id("SELECT COUNT(*) FROM payments"));
+        assertEquals(adjustmentsBeforeUnknownObligation, id("SELECT COUNT(*) FROM payment_adjustments"));
+
         String key=UUID.randomUUID().toString();
         var body=Map.of("householdFeeId",Long.toString(obligation[0]),"amount","25");
         var payment=ok(201,"POST","/api/payments",body,key);
@@ -282,6 +311,29 @@ class ReportingIntegrationTests {
         ok(200,"POST","/api/payments/history/"+payment.get("id").asString()+"/cancel",Map.of("reason","Hủy đối chiếu"),null);
         money("50",households.report(household[0],fee).totals().amountCollected());
         assertEquals(2,id("SELECT COUNT(*) FROM payment_adjustments WHERE payment_id=?",payment.get("id").asLong()));
+    }
+
+    @Test void concurrentMandatoryPaymentsCannotExceedRemainingDebt() throws Exception {
+        var token = json.readTree(call(manager, "GET", "/api/auth/csrf", null, null, false).body());
+        var body = json.writeValueAsString(Map.of("householdFeeId", Long.toString(obligation[0]), "amount", "40.00"));
+        var endpoint = URI.create("http://127.0.0.1:" + port + "/api/payments");
+        var requests = new ArrayList<java.util.concurrent.CompletableFuture<HttpResponse<String>>>();
+        for (int i = 0; i < 2; i++) {
+            var request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(20))
+                    .header(token.get("headerName").asString(), token.get("token").asString())
+                    .header("Idempotency-Key", UUID.randomUUID().toString())
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            requests.add(manager.sendAsync(request, HttpResponse.BodyHandlers.ofString()));
+        }
+        var first = requests.get(0).get(30, TimeUnit.SECONDS);
+        var second = requests.get(1).get(30, TimeUnit.SECONDS);
+        assertEquals(List.of(201, 409), java.util.stream.Stream.of(first, second)
+                .map(HttpResponse::statusCode).sorted().toList(), () -> first.body() + "\n" + second.body());
+        assertEquals(1, id("SELECT COUNT(*) FROM payments WHERE household_fee_id=? AND amount=40.00", obligation[0]));
+        var totals = households.report(household[0], fee).totals();
+        money("90.00", totals.amountCollected());
+        money("10.00", totals.amountOutstanding());
     }
 
     @Test void voluntaryReceiptsHaveNoDebtAndPreserveAdjustmentHistory() throws Exception {
@@ -362,6 +414,7 @@ class ReportingIntegrationTests {
         jdbc.update("UPDATE household_fees SET amount=9007199254740993.01 WHERE id=?",obligation[0]);
         var response=call(manager,"GET","/api/statistics/reports/debts.xlsx?householdId="+household[0]+"&feeId="+fee,null,null,false);
         assertEquals(200,response.statusCode()); assertTrue(response.headers().firstValue("Content-Disposition").orElse("").contains("attachment"));
+        assertTrue(response.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(response.body()))) {
             var sheet=book.getSheetAt(0); assertEquals(2,sheet.getLastRowNum());
             assertEquals("9007199254740993.01",sheet.getRow(2).getCell(7).getStringCellValue());
@@ -369,6 +422,78 @@ class ReportingIntegrationTests {
         }
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(exports.debtReport("%_needle",household[0],fee,null,null,null,null)))) { assertEquals(2,book.getSheetAt(0).getLastRowNum()); }
         try(var book=new XSSFWorkbook(new ByteArrayInputStream(exports.debtReport(null,null,null,type,null,"UNPAID",null)))) { assertEquals(2,book.getSheetAt(0).getLastRowNum()); }
+    }
+
+    @Test void searchAndExportFiltersTreatSqlPayloadAsLiteral() throws Exception {
+        long obligationsBefore = id("SELECT COUNT(*) FROM household_fees");
+        long paymentsBefore = id("SELECT COUNT(*) FROM payments");
+        for (String payload : List.of("' OR 1=1 --", "%' OR 1=1 --")) {
+            String search = URLEncoder.encode(payload, StandardCharsets.UTF_8);
+            var debts = call(manager, "GET", "/api/statistics/reports/debts.xlsx?search=" + search,
+                    null, null, false);
+            assertEquals(200, debts.statusCode());
+            try (var book = new XSSFWorkbook(new ByteArrayInputStream(debts.body()))) {
+                assertEquals(1, book.getSheetAt(0).getLastRowNum(), "Search must remain a literal filter");
+            }
+
+            var residentsReport = call(manager, "GET", "/api/statistics/reports/residents.xlsx?search=" + search,
+                    null, null, false);
+            assertEquals(200, residentsReport.statusCode());
+            try (var book = new XSSFWorkbook(new ByteArrayInputStream(residentsReport.body()))) {
+                for (var sheet : book) assertEquals(1, sheet.getLastRowNum(), "Search must remain a literal filter");
+            }
+
+            var receivables = ok(200, "GET", "/api/payments/receivables?collectionPeriodId=" + period
+                    + "&search=" + search, null, null);
+            assertEquals(0, receivables.get("totalElements").asInt());
+        }
+        assertEquals(400, call(manager, "GET", "/api/statistics/reports/debts.xlsx?feeId=1%20OR%201%3D1",
+                null, null, false).statusCode());
+        assertEquals(400, call(manager, "GET", "/api/statistics/reports/residents.xlsx?householdId=1%20OR%201%3D1",
+                null, null, false).statusCode());
+        assertEquals(obligationsBefore, id("SELECT COUNT(*) FROM household_fees"));
+        assertEquals(paymentsBefore, id("SELECT COUNT(*) FROM payments"));
+    }
+
+    @Test void excelFormulaInjectionIsNeutralizedAcrossAllExports() throws Exception {
+        long campaign = voluntary(true);
+        ok(201, "POST", "/api/payments/contributions", contribution(campaign, "1"),
+                UUID.randomUUID().toString());
+        long campaignPeriod = id("SELECT collection_period_id FROM fees WHERE id=?", campaign);
+        var formulaInputs = List.of(
+                Map.entry("=1+1", "'=1+1"),
+                Map.entry("+1+1", "'+1+1"),
+                Map.entry("-1+1", "'-1+1"),
+                Map.entry("@SUM(A1:A2)", "'@SUM(A1:A2)"),
+                Map.entry("\t=2+2", "'=2+2"),
+                Map.entry("=3\r\n+3", "'=3  +3"));
+        for (var input : formulaInputs) {
+            jdbc.update("UPDATE residents SET full_name=? WHERE id=?", input.getKey(), resident[0]);
+            String suffix = "householdId=" + household[0];
+            var debt = call(manager, "GET", "/api/statistics/reports/debts.xlsx?" + suffix + "&feeId=" + fee,
+                    null, null, false);
+            var contributionReport = call(manager, "GET", "/api/statistics/reports/contributions.xlsx?mandatory=false"
+                    + "&collectionPeriodId=" + campaignPeriod + "&householdId=" + household[0], null, null, false);
+            var residentReport = call(manager, "GET", "/api/statistics/reports/residents.xlsx?" + suffix,
+                    null, null, false);
+            for (var response : List.of(debt, contributionReport, residentReport)) assertEquals(200, response.statusCode());
+
+            try (var book = new XSSFWorkbook(new ByteArrayInputStream(debt.body()))) {
+                var cell = book.getSheetAt(0).getRow(2).getCell(1);
+                assertEquals(org.apache.poi.ss.usermodel.CellType.STRING, cell.getCellType());
+                assertEquals(input.getValue(), cell.getStringCellValue());
+            }
+            try (var book = new XSSFWorkbook(new ByteArrayInputStream(contributionReport.body()))) {
+                var cell = book.getSheetAt(0).getRow(2).getCell(2);
+                assertEquals(org.apache.poi.ss.usermodel.CellType.STRING, cell.getCellType());
+                assertEquals(input.getValue(), cell.getStringCellValue());
+            }
+            try (var book = new XSSFWorkbook(new ByteArrayInputStream(residentReport.body()))) {
+                var cell = book.getSheetAt(0).getRow(2).getCell(2);
+                assertEquals(org.apache.poi.ss.usermodel.CellType.STRING, cell.getCellType());
+                assertEquals(input.getValue(), cell.getStringCellValue());
+            }
+        }
     }
 
     @Test void residentExportUsesOneCurrentRecordAndOmitsIdentityNumbers() throws Exception {
@@ -390,23 +515,67 @@ class ReportingIntegrationTests {
     @Test
     @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="APARTMENTS_UI_DIST",matches=".+")
     void browserStatisticsAndContributionWorkflow() throws Exception {
+        // Other reporting tests leave published fees in January 2033 in the shared test schema.
+        String mandatoryMonth = "2097-07";
+        jdbc.update("UPDATE collection_periods SET period_month=? WHERE id=?", mandatoryMonth + "-01", period);
+        jdbc.update("UPDATE fees SET due_date=? WHERE id=?", mandatoryMonth + "-31", fee);
         long v=voluntary(true);
         long voluntaryPeriod=id("SELECT collection_period_id FROM fees WHERE id=?",v);
-        ok(201,"POST","/api/payments/contributions",contribution(v,"123.45"),UUID.randomUUID().toString());
-        jdbc.update("UPDATE payments SET recorded_at=UTC_TIMESTAMP(6) WHERE household_fee_id IN (?,?,?)",obligation[0],obligation[1],obligation[2]);
+        var contribution = ok(201,"POST","/api/payments/contributions",contribution(v,"123.45"),UUID.randomUUID().toString());
+        String cashFlowDay = "2033-01-15";
+        assertEquals(1, jdbc.update("UPDATE payments SET recorded_at=? WHERE id=?",
+                cashFlowDay + " 05:00:00", contribution.get("id").asLong()));
         String phone=jdbc.queryForObject("SELECT phone_number FROM users WHERE id=?",String.class,actor);
         var folder=java.nio.file.Path.of("target/statistics-browser").toAbsolutePath();
         java.nio.file.Files.createDirectories(folder);
+        java.nio.file.Files.deleteIfExists(folder.resolve("blue-moon-cong-no.xlsx"));
         java.nio.file.Files.deleteIfExists(folder.resolve("blue-moon-dong-gop.xlsx"));
+        java.nio.file.Files.deleteIfExists(folder.resolve("blue-moon-nhan-khau.xlsx"));
         var log=folder.resolve("browser.log");
         var pb=new ProcessBuilder("node","../frontend/tests/statistics-browser.mjs","http://127.0.0.1:"+port,
                 System.getenv("APARTMENTS_UI_DIST"),folder.toString()).redirectErrorStream(true).redirectOutput(log.toFile());
         pb.environment().put("BLUEMOON_BROWSER_ACCOUNTS",json.writeValueAsString(Map.of("manager",Map.of("phoneNumber",phone,"password","test-password"))));
-        pb.environment().put("BLUEMOON_STATISTICS_FIXTURE",json.writeValueAsString(Map.of("householdId",Long.toString(household[0]),"feeTypeId",Long.toString(type),"voluntaryPeriodId",Long.toString(voluntaryPeriod))));
+        pb.environment().put("BLUEMOON_STATISTICS_FIXTURE",json.writeValueAsString(Map.of(
+                "householdId", Long.toString(household[0]), "householdCode", tag + "0",
+                "feeTypeId", Long.toString(type), "mandatoryPeriodId", Long.toString(period),
+                "mandatoryMonth", mandatoryMonth, "voluntaryPeriodId", Long.toString(voluntaryPeriod),
+                "cashFlowDay", cashFlowDay)));
         var process=pb.start();
         try {
             assertTrue(process.waitFor(120,TimeUnit.SECONDS),"Browser timeout");
             assertEquals(0,process.exitValue(),java.nio.file.Files.readString(log));
         } finally { if(process.isAlive()) process.destroyForcibly(); }
+        try (var book = new XSSFWorkbook(folder.resolve("blue-moon-cong-no.xlsx").toFile())) {
+            var sheet = book.getSheetAt(0);
+            assertEquals(4, sheet.getLastRowNum(), "The selected month and fee type contain three household obligations");
+            assertEquals(tag + "0", sheet.getRow(2).getCell(0).getStringCellValue());
+            assertEquals("Khoản " + tag, sheet.getRow(2).getCell(3).getStringCellValue());
+            money("100", sheet.getRow(2).getCell(7).getStringCellValue());
+            money("50", sheet.getRow(2).getCell(8).getStringCellValue());
+            money("50", sheet.getRow(2).getCell(9).getStringCellValue());
+            assertEquals("Thanh toán một phần", sheet.getRow(2).getCell(10).getStringCellValue());
+            assertEquals(tag + "1", sheet.getRow(3).getCell(0).getStringCellValue());
+            money("100", sheet.getRow(3).getCell(7).getStringCellValue());
+            money("100", sheet.getRow(3).getCell(8).getStringCellValue());
+            assertEquals("Đã thanh toán đủ", sheet.getRow(3).getCell(10).getStringCellValue());
+            assertEquals(tag + "2", sheet.getRow(4).getCell(0).getStringCellValue());
+            money("100", sheet.getRow(4).getCell(7).getStringCellValue());
+            money("0", sheet.getRow(4).getCell(8).getStringCellValue());
+            assertEquals("Chưa thanh toán", sheet.getRow(4).getCell(10).getStringCellValue());
+        }
+        try (var book = new XSSFWorkbook(folder.resolve("blue-moon-dong-gop.xlsx").toFile())) {
+            var sheet = book.getSheetAt(0);
+            assertEquals(2, sheet.getLastRowNum(), "The filtered report contains only the selected household");
+            assertEquals(tag + "0", sheet.getRow(2).getCell(0).getStringCellValue());
+            money("123.45", sheet.getRow(2).getCell(4).getStringCellValue());
+        }
+        try (var book = new XSSFWorkbook(folder.resolve("blue-moon-nhan-khau.xlsx").toFile())) {
+            var formatter = new org.apache.poi.ss.usermodel.DataFormatter();
+            var cells = java.util.stream.StreamSupport.stream(book.getSheetAt(0).spliterator(), false)
+                    .flatMap(row -> java.util.stream.StreamSupport.stream(row.spliterator(), false))
+                    .map(formatter::formatCellValue).toList();
+            assertTrue(cells.contains("Cư dân " + tag + "0"), "The downloaded workbook includes the fixture resident");
+            assertFalse(cells.stream().anyMatch(cell -> cell.contains("CCCD")), "The workbook must not expose identity numbers");
+        }
     }
 }

@@ -5,6 +5,8 @@
 .overview-type-link[aria-pressed='true'] { background: #e8f0ff; border-color: #a6c4ff; color: #1744a2; }
 .overview-type-link:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
 .overview-period-button { min-height: 48px; }
+.overview-export { display: grid; justify-items: end; gap: 6px; max-width: 360px; }
+.overview-export p { margin: 0; color: #53647c; font-size: .875rem; line-height: 1.5; text-align: right; }
 .overview-chart { display: flex; align-items: center; flex-wrap: wrap; gap: 32px; margin-top: 24px; }
 .overview-donut { width: 220px; height: 220px; border-radius: 50%; display: grid; place-items: center; }
 .overview-donut > div { width: 150px; height: 150px; background: white; border-radius: 50%; display: grid; align-content: center; text-align: center; }
@@ -29,6 +31,10 @@
 .annual-chart-legend i { width: 10px; height: 10px; border-radius: 50%; }
 .annual-chart-details { margin-top: 16px; color: #17365d; }
 .annual-chart-details summary { cursor: pointer; }
+@media (max-width: 600px) {
+  .overview-export { justify-items: start; }
+  .overview-export p { text-align: left; }
+}
 .internal-fee-overview { gap: 16px; }
 .internal-overview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .internal-overview-toolbar h2 { margin: 0; font-size: 1.25rem; }

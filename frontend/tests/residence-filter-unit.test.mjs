@@ -14,6 +14,7 @@ test('residence list sends selected filters, page and abort signal together', as
     await residenceApi.list(2, { householdId: '11', residentId: '12', type: 'TEMPORARY_STAY', status: 'ACTIVE' }, controller.signal)
     const query = new URL(request.url, 'http://localhost').searchParams
     assert.equal(query.get('page'), '2')
+    assert.equal(query.get('size'), '5')
     assert.equal(query.get('householdId'), '11')
     assert.equal(query.get('residentId'), '12')
     assert.equal(query.get('type'), 'TEMPORARY_STAY')

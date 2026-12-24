@@ -1,5 +1,75 @@
 # Trạng thái dự án
 
+## Giao diện hồ sơ cư trú
+
+- Danh sách tạm trú, tạm vắng hiển thị 5 hồ sơ mỗi trang; thao tác kết thúc và hủy mở hộp thoại riêng. Đã kiểm tra mở/đóng hộp thoại và chuyển trang trên local; chưa thực hiện xác nhận thay đổi trên dữ liệu demo.
+- Cho phép đặt ngày kết thúc tương lai trong thời hạn đã đăng ký; hồ sơ còn hiệu lực đến hết ngày đó. Backend test cư trú 13/13 trên MySQL riêng và frontend build đạt.
+
+## Số nhà và tra cứu phương tiện
+
+- Frontend build đạt; ResidentHomeProfileTests trên MySQL riêng đạt: profile/billing cùng số nhà, đếm nhân khẩu đang cư trú và chặn cư dân truy cập danh sách xe quản lý. Chưa kiểm tra trực quan các bộ lọc.
+
+- Danh sách xe quản lý hiển thị số nhà, trạng thái còn đăng ký/đã dừng theo ngày hiệu lực; lọc kết hợp số nhà, biển số, loại xe và trạng thái. Xe chờ đến tháng hủy vẫn còn đăng ký.
+- Khoản thu cư dân hiển thị số nhà thay mã hộ. Hồ sơ trả thông tin căn hộ/mã căn hộ/mã hộ/số thành viên đang cư trú từ liên kết của chính tài khoản, chỉ xem.
+
+## Yêu cầu hủy đăng ký xe theo tháng
+
+- Xác minh: frontend build và 42 test đạt; 4 test ParkingCancellationTests/ParkingRequestTests trên MySQL riêng đạt, không bỏ qua. Đã kiểm tra phí hiện tại, phí tương lai đã phát hành, thanh toán một phần, claim chờ duyệt, quyền sở hữu, gửi đồng thời, đơn quá tháng và danh sách hóa đơn cư dân. Chưa chạy toàn bộ backend suite hoặc kiểm tra trực quan trên trình duyệt.
+
+- Cư dân gửi yêu cầu hủy cho xe của hộ, kể cả xe chưa đến tháng bắt đầu; Admin duyệt/từ chối. Không cho gửi trùng yêu cầu chờ của một xe. Đơn hủy mặc định từ tháng kế tiếp tháng gửi, tháng hiệu lực không tính phí xe đó.
+- Admin chỉ duyệt khi tháng hiệu lực còn ở tương lai. Đơn quá hạn cần từ chối để cư dân gửi lại, tránh thay đổi phí tháng đang diễn ra. Giữ nguyên phí trước tháng hủy.
+- Duyệt hủy và hiệu chỉnh các kỳ tương lai chưa thanh toán chạy trong cùng transaction với khóa dùng chung khi phát hành phí. Lưu snapshot số xe và audit STOP; chặn khi hóa đơn bị ảnh hưởng có thanh toán hiệu lực (kể cả một phần) hoặc yêu cầu xác nhận thanh toán đang chờ.
+- Bảo toàn hóa đơn đã phát hành; khoản phí gửi xe giảm về 0 không xuất hiện trong danh sách đóng tiền của cư dân. Các xe khác vẫn được tính phí bình thường.
+- Migration V31 thêm loại yêu cầu REGISTER/CANCEL; ngày lập đơn dùng created_at hiện có. Bảng cư dân bỏ cột hộ/căn hộ, bổ sung loại yêu cầu, ngày lập đơn; bảng Admin thể hiện cùng thông tin để xét duyệt.
+
+
+## Chuyển điều chỉnh cư dân từ v2.1.1 sang main
+
+- Đã chuyển giao diện danh sách hộ, đăng ký tạm trú ngoài hộ và thống kê cư dân sang nền main; giữ các refactor và phân quyền hiện tại. Migration tạm trú được đặt V30 sau V28/V29 hiện có.
+- Frontend build, lint và 42/42 test đạt; lint còn cảnh báo có sẵn. MySQL test riêng: 15/15 test cư trú, phân quyền, đồng thời và thống kê đạt; migration sạch V1–V30 thành công. Chưa chạy toàn bộ regression backend.
+- Database demo main đã được sao lưu và nâng cấp từ V29 lên V30; đã đối chiếu còn 5 căn hộ, 3 hộ và thống kê hộ chuyển đến tháng 01/2025. Đã kiểm tra giao diện các mục hộ, cư trú và thống kê trên trình duyệt. Bước tiếp theo: tiếp tục chỉnh theo yêu cầu.
+- Database từng áp dụng V28 tạm trú của nhánh `v2.1.1` không tương thích trực tiếp với chuỗi migration main (V28 đăng ký xe); cần kế hoạch chuyển dữ liệu riêng, không tự repair hoặc xóa dữ liệu.
+- Trang cư trú hiển thị căn hộ, mã hộ và các bộ lọc đang áp dụng. Đã kiểm tra giao diện local, 42 kiểm thử frontend và 12 kiểm thử backend cư trú liên quan; backend demo đã khởi động lại.
+- Chưa triển khai yêu cầu bỏ hoàn toàn trạng thái hộ bản nháp và chuyển dữ liệu nháp cũ; hệ thống vẫn hỗ trợ trạng thái này.
+
+## Hợp nhất v2.1 vào main local
+
+- Hợp nhất các commit v2.1 đến f69ae7b với main 368d758, giữ bảo vệ đăng nhập/refactor từ 6d81287 và nghiệp vụ V2. Đã xử lý 10 file xung đột cùng các điểm không tương thích tự merge không phát hiện.
+- Giữ component hộ/thanh toán đã tách, bổ sung tháng cư trú vào component/model; giữ xuất công nợ Excel và phân nhóm phí trong giao diện thống kê V2.
+- V20 nhà xe giữ nguyên; migration giới hạn đăng nhập chuyển thành V29. Kiểm tra nâng cấp V28 → V29 và database mới đạt trên MySQL riêng. Database từng dùng V20 login của main cũ cần chuyển đổi riêng theo DECISIONS.md.
+- Frontend production build, 42 test và lint đạt (6 cảnh báo có sẵn). Backend đóng gói JAR thành công; 45 test đạt trong 11 lớp kiểm tra, 1 test trình duyệt bỏ qua do thiếu APARTMENTS_UI_DIST. Một fixture unit test thiếu ID đã sửa và chạy lại đạt. Chưa kiểm tra trực quan giao diện và chưa chạy toàn bộ backend suite.
+- Chỉ merge local, không push main; không thay đổi database hoặc dịch vụ local đang chạy từ worktree v2.1. Thư mục outputs/ chưa theo dõi được giữ ngoài commit.
+
+
+## Final Review limiter đăng nhập — 2026-12-17
+
+- AUTH-04 xác nhận map đầy làm đăng nhập đúng nhận 429. V20 lưu giới hạn của tài khoản trên hàng `users` trong MySQL. Map giới hạn 10.000 số chưa đăng ký giải phóng mục hết hạn khi được truy cập. [Báo cáo sửa lỗi](BUG_FIX_REPORT.md)
+- Hồi quy cuối đạt 170/170 backend, 34/34 frontend và 16/16 kịch bản nghiệp vụ qua Edge trên MySQL 8.4.13 cô lập. Không bỏ qua ca nào. Maven `verify`, frontend lint/build và `git diff --check` đạt. **GO cho commit/push nhánh feature để review.** [Báo cáo hồi quy](REGRESSION_TEST_REPORT.md)
+- Demo chỉ dùng với database local có thể bỏ sau khi thử. Ca production xác nhận không có bootstrap bean hoặc tài khoản mẫu dù bật cùng profile `local-demo`. [Session/CSRF](SESSION_CSRF_TEST_REPORT.md)
+- **NO-GO production** khi còn chờ xác minh HTTPS/proxy, bảo vệ DB/backup, quét dependency đầy đủ, quyết định về SD-06, rủi ro cố ý làm tài khoản hết lượt và sign-off. [Tổng kết Final Review](FINAL_TESTING_SUMMARY.md)
+
+## Bảo mật và hồi quy v1.0 — 2026-12-17
+
+- Nhánh `feature/codex-current` đã chạy hồi quy trên MySQL 8.4.13 cô lập và Edge headless: 167/167 backend, 4 ca browser gồm 16 kịch bản nghiệp vụ và ca XSS, 34/34 frontend. Maven `verify`, frontend lint và build đều PASS, 0 SKIP. [Báo cáo hồi quy](REGRESSION_TEST_REPORT.md)
+- Đã giới hạn đăng nhập sai, cấu hình Secure Cookie cho profile production, nâng Tomcat 11.0.30 và sửa hai test browser lỗi khi chạy chung dữ liệu fixture. [Sửa lỗi](BUG_FIX_REPORT.md) · [Dữ liệu nhạy cảm](SENSITIVE_DATA_TEST_REPORT.md) · [Dependency và cấu hình](DEPENDENCY_SECURITY_TEST_REPORT.md)
+- **NO-GO cho production.** Còn kiểm chứng HTTPS/proxy và bảo vệ DB/backup trên staging, quét dependency đầy đủ, quyết định về tín hiệu đăng ký trùng và sign-off nghiệp vụ. [Tổng kết sáu nhóm bảo mật](FINAL_TESTING_SUMMARY.md) · [Backlog Sprint 06](planning/sprints/Sprint_06_Backlog.md)
+
+## Acceptance Testing v1.0 — 2026-12-17
+
+- Xử lý US28: nút xuất có sẵn ở component không được mount, còn màn “Thu phí bắt buộc” thực tế chưa có nút; selector test ban đầu đúng. Đã bổ sung nút gọi API Excel hiện có trên màn thực tế, giữ bộ lọc kỳ/loại phí và phân quyền backend. Build/lint/frontend test 6/6 PASS; hai test MySQL cô lập (browser tải Excel và kiểm tra quyền API) đều PASS, Apache POI xác minh workbook đủ ba dòng và số tiền/trạng thái chính xác. E2E tổng hợp 16/16 PASS; chưa phải sign-off. [Báo cáo Acceptance Testing](ACCEPTANCE_TEST_REPORT.md)
+
+## System/E2E Testing v1.0 — cập nhật 2026-12-17
+
+- Lượt đầy đủ trước đạt 15/15; lượt MySQL/Edge có mục tiêu chạy lại E2E-12–16, thêm xác minh Excel công nợ tải từ UI và đọc bằng Apache POI; tổng bằng chứng hiện có 16/16. [Báo cáo System/E2E](E2E_TEST_REPORT.md)
+
+## Integration Testing v1.0 — 2026-12-16
+
+- Lượt cuối trên `feature/codex-current` có 107 PASS, 0 FAIL, 1 conditional SKIPPED; ca browser có điều kiện chạy riêng sau đó PASS. Frontend đạt 21 ca với `fetch` giả lập. [Báo cáo Integration Testing](INTEGRATION_TEST_REPORT.md)
+
+## Unit Testing v1.0 — 2026-12-16
+
+- S06-T05 đã chạy trên nhánh feature/codex-current. Backend đạt 68/68, frontend đạt 12/12. Kiểm tra kiểu TypeScript đạt. Integration đã hoàn thành theo [báo cáo Integration Testing](INTEGRATION_TEST_REPORT.md). [Báo cáo Unit Testing](UNIT_TEST_REPORT.md)
+
 ## Thay tài khoản đại diện đã dừng
 
 - Cho phép cấp tài khoản cư dân thay thế khi tài khoản đại diện cũ đã LOCKED. Chuyển liên kết đại diện hiện tại trong cùng transaction; giữ tài khoản cũ bị khóa và vai trò. Tạo thất bại khôi phục liên kết cũ. Tên đăng nhập và điện thoại vẫn phải duy nhất.
@@ -383,6 +453,4 @@ Cập nhật lần cuối: 2026-12-09.
 
 ## Bước tiếp theo
 
-- Review US01–US04, kiểm thử luồng giao diện trên trình duyệt và migration V2/V3 với MySQL từ schema sạch và phiên bản trước; thống nhất quyền cho các module nghiệp vụ và quy trình bootstrap Admin trước khi vận hành.
-- Cấp quyền Project, thống nhất thành viên theo kế hoạch phân công và gán issue cho nhóm; xác minh khởi động cục bộ với MySQL khi môi trường sẵn sàng.
-- Xem [backlog Sprint 01](planning/sprints/Sprint_01_Backlog.md) để triển khai EP02 và kiểm thử chung.
+- Hoàn tất các kiểm tra Sprint 06 còn thiếu: security chuyên biệt, hiệu năng/truy vấn, production deployment, backup/restore và UAT/sign-off.

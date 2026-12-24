@@ -37,11 +37,17 @@ class AccountMigrationTests {
         }
         Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(dataSource).load().migrate();
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement();
-             var rows = sql.executeQuery("SELECT status, auth_version, phone_number FROM users WHERE username = 'existing'")) {
+             var rows = sql.executeQuery("""
+                     SELECT status, auth_version, phone_number, login_attempt_count, login_window_generation, login_window_expires_at
+                     FROM users WHERE username = 'existing'
+                     """)) {
             rows.next();
             assertEquals("PENDING", rows.getString(1));
             assertEquals(0, rows.getLong(2));
             assertNull(rows.getString(3));
+            assertEquals(0, rows.getInt(4));
+            assertEquals(0, rows.getLong(5));
+            assertNull(rows.getTimestamp(6));
         }
         dataSource.destroy();
     }
@@ -55,7 +61,10 @@ class AccountMigrationTests {
             sql.execute("CREATE TABLE existing_data (id INT PRIMARY KEY)");
             sql.execute("INSERT INTO existing_data VALUES (42)");
         }
-        Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(url, user, password).load().migrate();
+        Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(url, user, password).target("28").load().migrate();
+        var upgrade = Flyway.configure().locations("classpath:db/migration", "classpath:db/apartments").dataSource(url, user, password).load();
+        assertEquals(1, upgrade.migrate().migrationsExecuted);
+        assertEquals("29", upgrade.info().current().getVersion().getVersion());
         try (var connection = DriverManager.getConnection(url, user, password); var sql = connection.createStatement();
              var rows = sql.executeQuery("SELECT id FROM existing_data")) {
             rows.next();

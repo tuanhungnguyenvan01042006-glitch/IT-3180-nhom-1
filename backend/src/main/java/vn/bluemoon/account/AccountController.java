@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -19,27 +21,70 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api")
 class AccountController {
+    private static final Pattern PHONE_NUMBER = Pattern.compile("[0-9]{10,15}");
+    private static final String LOGIN_REJECTED = "Thông tin đăng nhập không hợp lệ hoặc tài khoản chưa được cấp quyền.";
     private final JdbcTemplate jdbc;
+    private final LoginAttemptLimiter unknownLoginAttempts;
+    private final AccountLoginAttempts accountLoginAttempts;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-    AccountController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final String dummyHash = encoder.encode(UUID.randomUUID().toString());
+
+    AccountController(JdbcTemplate jdbc, LoginAttemptLimiter unknownLoginAttempts, AccountLoginAttempts accountLoginAttempts) {
+        this.jdbc = jdbc;
+        this.unknownLoginAttempts = unknownLoginAttempts;
+        this.accountLoginAttempts = accountLoginAttempts;
+    }
 
     record Login(@NotBlank @Size(max=15) String phoneNumber, @NotBlank @Size(max=72) String password) { @Override public String toString() { return "Login[redacted]"; } }
     record Profile(@NotBlank @Size(max=100) String fullName) {}
     record PasswordChange(@NotBlank @Size(max=72) String currentPassword, @NotBlank @Size(min=8, max=72) String newPassword) { @Override public String toString() { return "PasswordChange[redacted]"; } }
     record AdminUpdate(@NotBlank String status, List<String> roles, Long householdId) {}
-    record Credentials(long id, String username, String hash, String status, long version) {}
+    record Credentials(long id, String username, String hash, String status, long version) {
+        @Override public String toString() { return "Credentials[redacted]"; }
+    }
 
     @GetMapping("/auth/csrf") Map<String, String> csrf(CsrfToken token) { return Map.of("token", token.getToken(), "headerName", token.getHeaderName()); }
 
     @PostMapping("/auth/login")
     Map<String, Object> login(@Valid @RequestBody Login input, HttpServletRequest req) {
-        var found = jdbc.query("SELECT id, username, password_hash, status, auth_version FROM users WHERE phone_number = ?", (rs,n) -> new Credentials(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getLong(5)), input.phoneNumber());
-        if (found.isEmpty() || input.password().getBytes(StandardCharsets.UTF_8).length > 72 || !encoder.matches(input.password(), found.get(0).hash()) || !found.get(0).status().equals("ACTIVE") || roles(found.get(0).id()).isEmpty()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không hợp lệ hoặc tài khoản chưa được cấp quyền.");
+        String phoneNumber = input.phoneNumber();
+        if (!PHONE_NUMBER.matcher(phoneNumber).matches()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, LOGIN_REJECTED);
+        }
+        var found = jdbc.query("SELECT id, username, password_hash, status, auth_version FROM users WHERE phone_number = ?",
+                (rs, n) -> new Credentials(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getLong(5)),
+                phoneNumber);
+        var credentials = found.isEmpty() ? null : found.getFirst();
+        Long accountWindow = credentials == null ? null : accountLoginAttempts.reserve(credentials.id());
+        boolean allowed = credentials == null ? unknownLoginAttempts.reserve(phoneNumber) : accountWindow != null;
+        if (!allowed) {
+            throw throttled();
+        }
+        if (input.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw rejectedLogin();
+        }
+        boolean matches = encoder.matches(input.password(), credentials == null ? dummyHash : credentials.hash());
+        if (!matches || credentials == null || !credentials.status().equals("ACTIVE") || roles(credentials.id()).isEmpty()) {
+            throw rejectedLogin();
+        }
+        var account = profile(credentials.username());
+        accountLoginAttempts.succeeded(credentials.id(), accountWindow);
         var session = req.getSession(true);
         req.changeSessionId();
-        session.setAttribute(AccountSecurity.USER_ID, found.get(0).id());
-        session.setAttribute(AccountSecurity.VERSION, found.get(0).version());
-        return profile(found.get(0).username());
+        session.setAttribute(AccountSecurity.USER_ID, credentials.id());
+        session.setAttribute(AccountSecurity.VERSION, credentials.version());
+        return account;
+    }
+
+    private ResponseStatusException rejectedLogin() {
+        // During saturation, keep failure statuses uniform for known and unknown numbers.
+        if (unknownLoginAttempts.isFull()) return throttled();
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, LOGIN_REJECTED);
+    }
+
+    private ResponseStatusException throttled() {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                "Đăng nhập quá nhiều lần. Vui lòng thử lại sau.");
     }
 
     @PostMapping("/auth/logout") void logout(HttpServletRequest req) { var session = req.getSession(false); if (session != null) session.invalidate(); }
@@ -119,6 +164,8 @@ class AccountController {
         }, username);
         if (result == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         result.put("roles", roles(((Number) result.get("id")).longValue()));
+        var homes = jdbc.queryForList("SELECT a.apartment_number AS apartmentNumber,a.code AS apartmentCode,h.code AS householdCode,(SELECT COUNT(*) FROM residents r WHERE r.household_id=h.id AND r.status='ACTIVE') AS memberCount FROM resident_account_households l JOIN households h ON h.id=l.household_id JOIN apartments a ON a.id=h.apartment_id WHERE l.user_id=?", result.get("id"));
+        result.put("home",homes.isEmpty()?null:homes.getFirst());
         return result;
     }
     private Map<String,Object> accountRow(java.sql.ResultSet rs) throws java.sql.SQLException {

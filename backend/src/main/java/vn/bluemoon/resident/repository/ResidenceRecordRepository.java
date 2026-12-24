@@ -17,6 +17,11 @@ public interface ResidenceRecordRepository extends JpaRepository<ResidenceRecord
         and (:endDate is null or r.startDate <= :endDate) and (r.endDate is null or r.endDate >= :startDate)
         """)
     long countOverlapping(long residentId, LocalDate startDate, LocalDate endDate);
+    @Query("""
+        select count(r) from ResidenceRecord r where r.guestId = :guestId and r.cancelledAt is null
+        and r.startDate <= :endDate and (r.endDate is null or r.endDate >= :startDate)
+        """)
+    long countGuestOverlapping(long guestId, LocalDate startDate, LocalDate endDate);
     @Query("select count(r) from ResidenceRecord r where r.residentId = :residentId and r.cancelledAt is null and (r.endDate is null or r.endDate >= :today)")
     long countUnfinished(long residentId, LocalDate today);
     @Lock(LockModeType.PESSIMISTIC_WRITE)

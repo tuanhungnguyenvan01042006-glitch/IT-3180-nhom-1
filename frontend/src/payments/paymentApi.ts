@@ -1,4 +1,4 @@
-import { request } from '../api'
+import { request } from '../api.ts'
 export type PaymentFeeCategory = 'STANDARD' | 'UTILITY'
 
 export type Receivable = {
@@ -161,6 +161,10 @@ export function formatPeriod(value: string | null): string {
   if (!value) return 'Đợt đóng góp'
   const [year, month] = value.slice(0, 7).split('-')
   return `${month}/${year}`
+}
+
+export function formatRecordedAt(value: string): string {
+  return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 }
 
 export function paymentStatusLabel(status: Receivable['status']): string {

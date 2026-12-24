@@ -4,7 +4,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
-test('residence page initially presents an accessible filter and registration beside the list', async () => {
+test('residence page initially presents the list with filter and registration dialog controls', async () => {
   const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
   try {
     const { default: ResidencePage } = await server.ssrLoadModule('/src/residence/ResidencePage.tsx')
@@ -15,9 +15,11 @@ test('residence page initially presents an accessible filter and registration be
     assert.match(html, /Bộ lọc cư trú/)
     assert.doesNotMatch(html, /id="residence-type-filter"/)
     assert.match(html, /aria-label="Danh sách cư trú"/)
-    assert.match(html, /Hồ sơ cư trú/)
+    assert.match(html, /Hồ sơ tạm trú, tạm vắng/)
     assert.match(html, /Đăng ký cư trú/)
-    assert.match(html, /Chọn hộ và nhân khẩu trong bộ lọc để đăng ký/)
-    assert.match(html, /disabled=""[^>]*>Đăng ký cư trú/)
+    assert.doesNotMatch(html, /<label for="registration-household">Hộ gia đình · Căn hộ<\/label>/)
+    assert.doesNotMatch(html, /id="registration-resident"/)
+    assert.doesNotMatch(html, /<label for="guest-fullName">Họ và tên<\/label>/)
+    assert.doesNotMatch(html, /<label for="guest-identityNumber">CCCD<\/label>/)
   } finally { await server.close() }
 })

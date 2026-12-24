@@ -117,18 +117,17 @@ export default function ResidentStatisticsPage() {
     }
   }
 
-  const displayedChanges = currentChangeTypes(report?.changesByType ?? [])
-  const totalChangeCount = displayedChanges.reduce((sum, item) => sum + item.count, 0)
-  const maximumChangeCount = Math.max(...displayedChanges.map(item => item.count), 0)
-  const genderItems = (report?.genderDistribution ?? []).filter(item => item.category === 'MALE' || item.category === 'FEMALE')
-  const excludedGenderCount = (report?.genderDistribution ?? []).filter(item => item.category !== 'MALE' && item.category !== 'FEMALE').reduce((sum, item) => sum + item.count, 0)
+  const changes = currentChangeTypes(report?.changesByType ?? [])
+  const displayedChanges = [
+    { type: 'ADD', label: 'Thêm nhân khẩu', count: changes.find(item => item.type === 'ADD')?.count ?? 0 },
+    { type: 'MOVE_OUT', label: 'Chuyển đi', count: changes.find(item => item.type === 'MOVE_OUT')?.count ?? 0 },
+  ]
 
   return <section className="resident-statistics-page">
     <div className="page-heading">
       <div>
         <p className="eyebrow">BÁO CÁO DÂN CƯ</p>
-        <h1>Thống kê dân cư</h1>
-        <p>Tổng hợp tình hình cư trú hiện tại và biến động nhân khẩu.</p>
+        <h2>Thống kê dân cư</h2>
       </div>
       <button className="primary-button" type="button" disabled={exportBusy} onClick={() => void exportResidents()}>
         {exportBusy ? 'Đang xuất...' : 'Xuất báo cáo nhân khẩu'}
@@ -160,11 +159,6 @@ export default function ResidentStatisticsPage() {
     {!report && !loading && error && <p className="resident-statistics-state">Không có số liệu để hiển thị do không tải được báo cáo.</p>}
 
     {report && <>
-      <p className="resident-statistics-as-of" role="note">
-        Quy mô, giới tính, độ tuổi và tình trạng cư trú được tính tại ngày {formatDate(report.asOfDate)}.
-        Bộ lọc thời gian chỉ áp dụng cho biến động nhân khẩu.
-      </p>
-
       <div className="resident-statistics-metrics">
         <article><span>Hộ gia đình đang hoạt động</span><strong>{report.totals.households.toLocaleString('vi-VN')}</strong></article>
         <article><span>Cư dân hiện tại</span><strong>{report.totals.residents.toLocaleString('vi-VN')}</strong></article>
@@ -174,33 +168,20 @@ export default function ResidentStatisticsPage() {
 
       {loading && <p className="resident-statistics-loading" role="status">Đang cập nhật số liệu biến động...</p>}
 
-      <div className="resident-statistics-chart-grid">
-        <DistributionChart title="Phân bố giới tính" description={`Tỷ lệ tính trên cư dân Nam và Nữ thuộc hộ đang hoạt động.${excludedGenderCount ? ` Không tính ${excludedGenderCount.toLocaleString('vi-VN')} cư dân thuộc nhóm giới tính khác hoặc chưa xác định.` : ''}`} items={genderItems} centerLabel="nam và nữ" />
-        <DistributionChart title="Phân bố độ tuổi" description="Tuổi tròn tại ngày thống kê, chia theo nhóm để theo dõi cơ cấu cư dân." items={report.ageDistribution} />
-      </div>
-
       <section className="form-card resident-statistics-changes">
         <div className="list-heading">
           <div>
             <h2>Biến động nhân khẩu</h2>
-            <p>{formatDate(applied.fromDate)} – {formatDate(applied.toDate)} · {totalChangeCount.toLocaleString('vi-VN')} lượt thuộc hai loại hiển thị</p>
+            <p>{formatDate(applied.fromDate)} – {formatDate(applied.toDate)}</p>
           </div>
         </div>
         {loading ? <p className="resident-statistics-state" role="status">Đang tải số liệu biến động...</p>
-          : totalChangeCount === 0 ? <p className="resident-statistics-state">Không có biến động thuộc hai loại hiển thị trong khoảng thời gian đã chọn.</p>
-            : <div className="resident-statistics-bars" role="list" aria-label="Biến động nhân khẩu theo loại">
-              {displayedChanges.map(item => <div className="resident-statistics-bar-row" key={item.type} role="listitem">
-                <span className="resident-statistics-bar-label">{item.label}</span>
-                <div className="resident-statistics-track" aria-hidden="true">
-                  <span className="resident-statistics-bar resident-statistics-bar-amber" style={{ width: `${(item.count / maximumChangeCount) * 100}%` }} />
-                </div>
-                <strong className="resident-statistics-bar-count">{item.count.toLocaleString('vi-VN')}</strong>
-              </div>)}
-            </div>}
-        <p className="resident-statistics-footnote">
-          Mỗi lượt là một dòng biến động nhân khẩu theo loại; thao tác ảnh hưởng nhiều người có thể tạo nhiều lượt.
-          Số liệu không bao gồm tên hoặc thông tin giấy tờ cá nhân.
-        </p>
+          : <div className="resident-change-metrics" role="list" aria-label="Biến động nhân khẩu theo loại">
+            {displayedChanges.map(item => <article className={`resident-change-metric ${item.type === 'ADD' ? 'resident-change-add' : 'resident-change-move'}`} key={item.type} role="listitem">
+              <span>{item.label}</span>
+              <strong>{item.count.toLocaleString('vi-VN')}</strong>
+            </article>)}
+          </div>}
       </section>
     </>}
   </section>

@@ -58,6 +58,7 @@ public class ResidentStatisticsService {
         for (ResidentCategoryCount count : changeCounts) {
             changes.put(ResidentChange.Type.valueOf(count.category()), count.count());
         }
+        changes.merge(ResidentChange.Type.ADD, repository.countInitialHouseholdHeads(fromDate, toDate), Long::sum);
         List<ResidentStatisticsReport.ChangeTypeCount> changesByType = Arrays.stream(ResidentChange.Type.values())
                 .map(type -> new ResidentStatisticsReport.ChangeTypeCount(
                         type.name(), CHANGE_LABELS.get(type), changes.getOrDefault(type, 0L)))

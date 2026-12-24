@@ -1,5 +1,65 @@
 # Nhật ký thay đổi
 
+## Giao diện hồ sơ tạm trú, tạm vắng
+
+- Cho phép chọn ngày kết thúc trong tương lai mà không kéo dài quá thời hạn hồ sơ đã có.
+- Hiển thị 5 hồ sơ mỗi trang; gom thao tác và mở hộp thoại để kết thúc hoặc hủy hồ sơ.
+
+## Số nhà và tra cứu phương tiện
+
+- Danh sách xe quản lý hiển thị số nhà, trạng thái còn đăng ký/đã dừng theo ngày hiệu lực; lọc kết hợp số nhà, biển số, loại xe và trạng thái. Xe chờ đến tháng hủy vẫn còn đăng ký.
+- Khoản thu cư dân hiển thị số nhà thay mã hộ. Hồ sơ trả thông tin căn hộ/mã căn hộ/mã hộ/số thành viên đang cư trú từ liên kết của chính tài khoản, chỉ xem.
+
+## Yêu cầu hủy đăng ký xe theo tháng
+
+- Cư dân gửi yêu cầu hủy cho xe của hộ, kể cả xe chưa đến tháng bắt đầu; Admin duyệt/từ chối. Không cho gửi trùng yêu cầu chờ của một xe. Đơn hủy mặc định từ tháng kế tiếp tháng gửi, tháng hiệu lực không tính phí xe đó.
+- Admin chỉ duyệt khi tháng hiệu lực còn ở tương lai. Đơn quá hạn cần từ chối để cư dân gửi lại, tránh thay đổi phí tháng đang diễn ra. Giữ nguyên phí trước tháng hủy.
+- Duyệt hủy và hiệu chỉnh các kỳ tương lai chưa thanh toán chạy trong cùng transaction với khóa dùng chung khi phát hành phí. Lưu snapshot số xe và audit STOP; chặn khi hóa đơn bị ảnh hưởng có thanh toán hiệu lực (kể cả một phần) hoặc yêu cầu xác nhận thanh toán đang chờ.
+- Bảo toàn hóa đơn đã phát hành; khoản phí gửi xe giảm về 0 không xuất hiện trong danh sách đóng tiền của cư dân. Các xe khác vẫn được tính phí bình thường.
+- Migration V31 thêm loại yêu cầu REGISTER/CANCEL; ngày lập đơn dùng created_at hiện có. Bảng cư dân bỏ cột hộ/căn hộ, bổ sung loại yêu cầu, ngày lập đơn; bảng Admin thể hiện cùng thông tin để xét duyệt.
+
+
+## Quản lý dân cư trên main
+
+- Mở rộng danh sách hộ; tổ chức lịch sử biến động và thống kê dân cư thành hai mục trong cùng trang.
+- Cho phép đăng ký tạm trú người ngoài hộ bằng hồ sơ riêng, tính trạng thái theo hạn và lọc hồ sơ theo hộ; migration V30 tiếp nối chuỗi main.
+- Chuyển đăng ký cư trú vào hộp thoại, ưu tiên danh sách hồ sơ và bộ lọc trên trang cư trú.
+- Hiển thị căn hộ trên hồ sơ cư trú và các bộ lọc đang áp dụng.
+- Thống kê bổ sung chủ hộ ban đầu theo tháng chuyển đến và tránh đếm trùng sự kiện thêm nhân khẩu.
+
+## Hợp nhất v2.1 vào main local
+
+- Kết hợp bảo vệ đăng nhập và refactor component/báo cáo của main với tài khoản cư dân, lịch sử căn hộ, phí tiện ích và duyệt xe của v2.1.
+- Giữ tháng chuyển đến/chuyển đi khi dùng component hộ gia đình đã tách; giữ phân loại phí và giao diện hóa đơn khi dùng component thanh toán đã tách.
+- Chuyển migration giới hạn đăng nhập sang V29 để tránh trùng V20 của nhà xe.
+
+
+## 2026-12-17 — Final Review limiter đăng nhập
+
+- Dùng hàng tài khoản MySQL để giữ số lượt đăng nhập qua các phiên và qua khởi động lại. Tách ngân sách bộ nhớ của số chưa đăng ký để tài khoản hợp lệ vẫn đăng nhập được khi map đạt sức chứa.
+- Thêm hồi quy sức chứa, đồng thời, hết hạn và kiểm tra production không tạo tài khoản demo. [Báo cáo sửa lỗi](docs/BUG_FIX_REPORT.md) · [Hồi quy](docs/REGRESSION_TEST_REPORT.md)
+
+## 2026-12-17 — Bảo mật và hồi quy v1.0
+
+- Giới hạn đăng nhập sai liên tiếp theo số điện thoại. Profile production bật Secure Cookie và tắt Swagger/OpenAPI, bootstrap demo. Cập nhật Tomcat nhúng lên 11.0.30. [Báo cáo sửa lỗi](docs/BUG_FIX_REPORT.md)
+- Ổn định hai ca browser khi chạy chung bộ MySQL, bổ sung kiểm tra cache và nội dung dữ liệu nhạy cảm. [Tổng kết kiểm thử](docs/FINAL_TESTING_SUMMARY.md)
+
+## 2026-12-17 — Xuất Excel công nợ trên thống kê phí bắt buộc
+
+- Thêm nút xuất công nợ vào màn thống kê đang được mount; gọi API hiện có với loại phí và kỳ tháng đang chọn. Vô hiệu hóa ở chế độ năm vì endpoint chỉ hỗ trợ một kỳ thu. Kiểm tra Edge tải file và Apache POI xác minh dữ liệu trên MySQL cô lập.
+
+## 2026-12-16 — System/E2E Testing v1.0
+
+- Cập nhật các kịch bản trình duyệt theo luồng tạo hộ có chủ hộ và điều hướng hiện tại. Bổ sung các bước kiểm tra thanh toán, biên nhận, công nợ và nội dung Excel tải từ giao diện. [Báo cáo System/E2E](docs/E2E_TEST_REPORT.md)
+
+## 2026-12-16 — Integration Testing v1.0
+
+- Mở rộng runner MySQL cô lập cho các fixture migration và tạo hộ. Bổ sung ca hai yêu cầu thanh toán bắt buộc đồng thời và ghi nhận kết quả tích hợp backend/frontend. [Báo cáo Integration Testing](docs/INTEGRATION_TEST_REPORT.md)
+
+## 2026-12-16 — Unit Testing v1.0
+
+- Bổ sung 41 ca unit test backend và 6 ca frontend cho khoản thu, thanh toán, dân cư, đăng ký và thống kê. [Báo cáo Unit Testing](docs/UNIT_TEST_REPORT.md)
+
 ## Thay tài khoản đại diện đã dừng
 
 - Cho phép cấp tài khoản cư dân thay thế khi tài khoản đại diện cũ đã LOCKED. Chuyển liên kết đại diện hiện tại trong cùng transaction; giữ tài khoản cũ bị khóa và vai trò. Tạo thất bại khôi phục liên kết cũ. Tên đăng nhập và điện thoại vẫn phải duy nhất.
