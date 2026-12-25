@@ -39,7 +39,7 @@ public class ParkingService {
             }, "%"+(plate == null ? "" : plate.trim().toUpperCase(Locale.ROOT))+"%", household,household,type,type);
     }
     private LocalDate today() { return LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")); }
-    private void lockParking() {
+    void lockParking() {
         // All registrations and publications take these locks in the same order.
         db.queryForList("SELECT vehicle_type FROM parking_rates ORDER BY vehicle_type FOR UPDATE", String.class);
     }
@@ -103,8 +103,8 @@ public class ParkingService {
             },home,home);
     }
     public void requireAdmin(String username) {
-        Integer count=db.queryForObject("SELECT COUNT(*) FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.username=? AND u.status='ACTIVE' AND r.name='ADMIN'",Integer.class,username);
-        if(count==null || count==0) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Chỉ Admin được duyệt đăng ký xe.");
+        Integer count=db.queryForObject("SELECT COUNT(*) FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.username=? AND u.status='ACTIVE' AND r.name IN ('ADMIN','PARKING_MANAGER')",Integer.class,username);
+        if(count==null || count==0) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Chỉ Admin hoặc Quản lý nhà xe được duyệt yêu cầu xe.");
     }
     public record Decision(boolean approve,String reason) {}
     @Transactional(isolation=Isolation.READ_COMMITTED)
@@ -183,7 +183,6 @@ public class ParkingService {
             if (snapshots.isEmpty() || ((Number)snapshots.getFirst().get("vehicle_count")).intValue()<=0) continue;
             var next=old.subtract((BigDecimal)snapshots.getFirst().get("unit_price"));
             var paid=db.queryForObject("SELECT COALESCE(SUM(amount),0) FROM payments WHERE household_fee_id=? AND status<>'CANCELLED'",BigDecimal.class,hf);
-            if (!db.queryForList("SELECT id FROM payment_claims WHERE household_fee_id=? AND status='PENDING'",Long.class,hf).isEmpty()) throw conflict("Hóa đơn có yêu cầu thanh toán chờ duyệt. Quản lý cần xử lý trước khi duyệt hủy.");
             if (next.signum()<0 || paid.signum()>0) throw conflict("Kỳ thu tương lai đã được thanh toán. Vui lòng liên hệ quản lý để điều chỉnh.");
             db.update("UPDATE parking_snapshots SET vehicle_count=vehicle_count-1 WHERE household_fee_id=? AND vehicle_type=?",hf,type);
             db.update("UPDATE household_fees SET amount=? WHERE id=?",next,hf);
@@ -257,14 +256,20 @@ public class ParkingService {
         var r=input.request;
         var actual=preview(r);
         if (actual.isEmpty() || !actual.equals(input.expected)) throw conflict("Dữ liệu đã đổi hoặc không có xe. Hãy xem trước lại.");
+        publishLocked(r,actual,false,"Phí gửi xe "+r.month,null);
+    }
+    // Caller holds the parking rate locks and source batch lock in the publication transaction.
+    void publishLocked(Request r,List<Line> actual,boolean reserved,String name,String description) {
         LocalDate month=YearMonth.parse(r.month).atDay(1);
-        try { db.update("INSERT INTO parking_batches(period_month,cutoff_date) VALUES (?,?)",month,r.cutoff); }
-        catch (DataIntegrityViolationException e) { throw conflict("Kỳ gửi xe đã phát hành."); }
+        if(!reserved) {
+            try { db.update("INSERT INTO parking_batches(period_month,cutoff_date,due_date,name,description) VALUES (?,?,?,?,?)",month,r.cutoff,r.dueDate,name,description); }
+            catch (DataIntegrityViolationException e) { throw conflict("Kỳ gửi xe đã có bản nháp hoặc đã phát hành."); }
+        }
         var types=db.queryForList("SELECT id FROM fee_types WHERE code='PARKING_V2'",Long.class);
         if (types.isEmpty()) throw conflict("Thiếu cấu hình phí gửi xe.");
         long period=insert("INSERT INTO collection_periods(period_month) VALUES (?)",month);
-        long fee=insert("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,published) VALUES (?,?,?,?,TRUE)",
-            types.getFirst(),period,"Phí gửi xe "+r.month,r.dueDate);
+        long fee=insert("INSERT INTO fees(fee_type_id,collection_period_id,name,due_date,description,published) VALUES (?,?,?,?,?,TRUE)",
+            types.getFirst(),period,name,r.dueDate,description);
         db.update("INSERT INTO mandatory_fee_months(fee_type_id,period_month,fee_id) VALUES (?,?,?)",types.getFirst(),month,fee);
         for (Line line : actual) {
             // Legacy area columns are zero for non-area charges. Detailed basis lives in parking_snapshots.
@@ -273,7 +278,7 @@ public class ParkingService {
             db.update("INSERT INTO parking_snapshots VALUES (?,?,?,?)",hf,"MOTORBIKE",line.bikes,new BigDecimal(line.bikeRate));
             db.update("INSERT INTO parking_snapshots VALUES (?,?,?,?)",hf,"CAR",line.cars,new BigDecimal(line.carRate));
         }
-        db.update("UPDATE parking_batches SET fee_id=? WHERE period_month=?",fee,month);
+        db.update("UPDATE parking_batches SET fee_id=?,cutoff_date=? WHERE period_month=?",fee,r.cutoff,month);
     }
     private long insert(String sql,Object... args) {
         var key=new GeneratedKeyHolder();

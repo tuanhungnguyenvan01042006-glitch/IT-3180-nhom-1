@@ -63,7 +63,7 @@ export default function MandatoryOverview({ embedded = false, category = 'STANDA
     Promise.all([feeStatisticsApi.report({ mandatory: 'true', feeTypeId: '', collectionPeriodId: '' }, controller.signal), householdStatisticsApi.options(controller.signal), request<Array<{id: number; code: string}>>('/api/fees/types', 'GET', undefined, controller.signal)])
       .then(async ([report, options, feeTypes]) => {
         const utilityCodes = new Set(['ELECTRICITY_V2', 'WATER_V2', 'INTERNET_V2', 'PARKING_V2'])
-        const internalTypeIds = new Set(feeTypes.filter(type => category === 'UTILITY' ? utilityCodes.has(type.code) : !utilityCodes.has(type.code)).map(type => String(type.id)))
+        const internalTypeIds = new Set(feeTypes.filter(type => category === 'UTILITY' ? utilityCodes.has(type.code) && type.code !== 'PARKING_V2' : !utilityCodes.has(type.code)).map(type => String(type.id)))
         const households: HouseholdStatisticsReport[] = []
         for (let i = 0; i < options.households.length; i += 8) {
           households.push(...await Promise.all(options.households.slice(i, i + 8).map(item => householdStatisticsApi.report(item.id, '', controller.signal))))

@@ -16,7 +16,7 @@
 ## Quy tắc nghiệp vụ và dữ liệu
 
 - Tài khoản đăng ký phải chờ Admin kích hoạt và cấp quyền; chỉ tài khoản được phép mới truy cập chức năng. Kiểm tra quyền tại backend, kể cả khi frontend đã bảo vệ route.
-- Hệ thống chỉ hỗ trợ `ADMIN` (Admin) và `MANAGER` (Quản trị viên). Quản trị viên thực hiện các nghiệp vụ khoản thu, tính phí, thanh toán và thống kê; không tạo lại vai trò Kế toán. Quản lý tài khoản vẫn dành cho Admin.
+- Ngoài các vai trò hiện hữu, yêu cầu ngày 2026-12-25 bổ sung `PARKING_MANAGER` (Quản lý nhà xe): duyệt yêu cầu xe và quản lý khoản thu, công nợ, thanh toán, lịch sử, thống kê gửi xe. Vai trò này chỉ được dùng dữ liệu nhà xe; không được mở quyền chung cho API phí nội bộ/tiện ích, dân cư hoặc tài khoản. Quản lý tài khoản vẫn dành cho Admin; không tạo lại vai trò Kế toán.
 - Phân biệt tính bắt buộc/tự nguyện với cách xác định số tiền. Đóng góp tự nguyện không tạo công nợ bắt buộc.
 - Phí theo diện tích được tính từ diện tích căn hộ và đơn giá; lưu diện tích và đơn giá tại thời điểm phát hành để bảo toàn căn cứ tính phí. Đơn giá dịch vụ cấu hình trong khoảng 2.500–16.500 đồng/m²/tháng; phí quản lý mặc định dự kiến 7.000 đồng/m²/tháng theo kế hoạch.
 - Dùng `BigDecimal` và `DECIMAL` cho tiền và phép tính liên quan; không dùng số thực dấu phẩy động cho tiền. Xác nhận khoản thu và ghi nhận thanh toán bằng transaction, ngăn trùng kỳ thu, request trùng và tranh chấp đồng thời.

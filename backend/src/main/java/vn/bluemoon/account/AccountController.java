@@ -136,7 +136,7 @@ class AccountController {
     }
     @PutMapping("/admin/users/{id}") @Transactional
     void updateUser(@PathVariable long id, @Valid @RequestBody AdminUpdate input, Principal principal) {
-        if (!List.of("PENDING", "ACTIVE", "LOCKED").contains(input.status()) || input.roles() == null || input.roles().stream().anyMatch(r -> r == null || !List.of("ADMIN", "MANAGER", "RESIDENT").contains(r)) || input.roles().stream().distinct().count() != input.roles().size() || (input.status().equals("ACTIVE") && input.roles().isEmpty())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái hoặc vai trò không hợp lệ.");
+        if (!List.of("PENDING", "ACTIVE", "LOCKED").contains(input.status()) || input.roles() == null || input.roles().stream().anyMatch(r -> r == null || !List.of("ADMIN", "MANAGER", "PARKING_MANAGER", "RESIDENT").contains(r)) || input.roles().stream().distinct().count() != input.roles().size() || (input.status().equals("ACTIVE") && input.roles().isEmpty())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái hoặc vai trò không hợp lệ.");
         boolean resident = input.roles().contains("RESIDENT");
         if ((resident && (input.roles().size() != 1 || input.householdId() == null)) || (!resident && input.householdId() != null))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản cư dân phải được liên kết với một hộ duy nhất.");

@@ -1,4 +1,4 @@
--- Schema tham chieu main e64ba2d, dong bo den Flyway V31.
+-- Schema tham chieu dong bo den Flyway V34.
 -- Chi khoi tao database moi; database ung dung hien huu nang cap bang Flyway.
 -- Nhom bang va use case: xem docs/Nhom_Bang_Va_Use_Case.md
 
@@ -168,6 +168,9 @@ CREATE TABLE `parking_batches` (
   `period_month` date NOT NULL,
   `cutoff_date` date NOT NULL,
   `fee_id` bigint DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `name` varchar(160) DEFAULT NULL,
+  `description` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`period_month`),
   UNIQUE KEY `fee_id` (`fee_id`),
   CONSTRAINT `parking_batches_ibfk_1` FOREIGN KEY (`fee_id`) REFERENCES `fees` (`id`)
@@ -290,39 +293,6 @@ CREATE TABLE `payment_adjustments` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `payment_claims` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `household_fee_id` bigint DEFAULT NULL,
-  `submitted_by` bigint NOT NULL,
-  `amount` decimal(19,2) NOT NULL,
-  `image_type` varchar(20) NOT NULL,
-  `image_data` mediumblob NOT NULL,
-  `status` varchar(12) NOT NULL DEFAULT 'PENDING',
-  `submitted_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `reviewed_by` bigint DEFAULT NULL,
-  `reviewed_at` datetime(6) DEFAULT NULL,
-  `review_note` varchar(500) DEFAULT NULL,
-  `payment_id` bigint DEFAULT NULL,
-  `voluntary_fee_id` bigint DEFAULT NULL,
-  `voluntary_household_id` bigint DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `payment_id` (`payment_id`),
-  KEY `fk_claim_submitter` (`submitted_by`),
-  KEY `fk_claim_reviewer` (`reviewed_by`),
-  KEY `ix_claim_fee_status` (`household_fee_id`,`status`),
-  KEY `ix_claim_status_date` (`status`,`submitted_at`),
-  KEY `fk_claim_voluntary_household` (`voluntary_household_id`),
-  KEY `ix_claim_voluntary` (`voluntary_fee_id`,`voluntary_household_id`,`status`),
-  CONSTRAINT `fk_claim_fee` FOREIGN KEY (`household_fee_id`) REFERENCES `household_fees` (`id`),
-  CONSTRAINT `fk_claim_payment` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`),
-  CONSTRAINT `fk_claim_reviewer` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`),
-  CONSTRAINT `fk_claim_submitter` FOREIGN KEY (`submitted_by`) REFERENCES `users` (`id`),
-  CONSTRAINT `fk_claim_voluntary_fee` FOREIGN KEY (`voluntary_fee_id`) REFERENCES `fees` (`id`),
-  CONSTRAINT `fk_claim_voluntary_household` FOREIGN KEY (`voluntary_household_id`) REFERENCES `households` (`id`),
-  CONSTRAINT `ck_claim_amount` CHECK ((`amount` > 0)),
-  CONSTRAINT `ck_claim_source` CHECK ((((`household_fee_id` is not null) and (`voluntary_fee_id` is null) and (`voluntary_household_id` is null)) or ((`household_fee_id` is null) and (`voluntary_fee_id` is not null) and (`voluntary_household_id` is not null)))),
-  CONSTRAINT `ck_claim_status` CHECK ((`status` in (_utf8mb4'PENDING',_utf8mb4'APPROVED',_utf8mb4'REJECTED')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;

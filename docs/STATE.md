@@ -1,5 +1,19 @@
 # Trạng thái dự án
 
+## 2026-12-25 — Đã gỡ xác nhận thanh toán trên local
+
+- Nhánh refactor/remove-payment-confirmation tách từ nhánh nhà xe. Đã xóa giao diện quản lý xác nhận, form/ảnh của cư dân (bắt buộc và tự nguyện), API/backend và bảng bằng V34. Hóa đơn, thu tiền trực tiếp, lịch sử/biên nhận, audit và quyền nhà xe giữ nguyên.
+- 41 test backend nhánh + 14 test hồi quy bản cũ và 43 test frontend đạt; build/lint đạt với cảnh báo hiện hữu. Đã kiểm tra Edge desktop/mobile và nhà xe end-to-end trên backend/MySQL thật không còn bảng cũ.
+- Hai bản local 5173/8080 và 5174/8082 đã cập nhật; database bluemoon_demo V34, bảng xác nhận không còn. Sao lưu trước thay đổi và đối chiếu toàn bộ payments/payment_adjustments/household_fees trùng khớp. 140 nghĩa vụ và 79 thanh toán giữ nguyên. Cần tải lại trang/đăng nhập lại. [Chi tiết](Payment_Confirmation_Removal.md). Chưa push thay đổi gỡ module.
+
+## 2026-12-25 — Nhánh feature/quan-ly-nha-xe
+
+- Checkout riêng garage-worktree từ origin/main e954631; giữ nguyên thay đổi chưa commit ở fix/phi-noi-bo. Chỉ tách tính năng nhà xe và tích hợp tài khoản/thanh toán/thống kê liên quan; backend/frontend phí nội bộ và tiện ích giữ mã main.
+- PARKING_MANAGER có màn hình danh sách xe, duyệt đăng ký/hủy và phí gửi xe; đăng nhập vào nhà xe. Admin tạo tài khoản chọn Quản lý nhà xe. Backend chặn module khác; API tài chính riêng buộc PARKING_V2, kể cả khi đoán ID hoặc sửa query.
+- Nháp phí xe không ngày chốt: tên, tháng, hạn đóng, mô tả; sửa/xóa nháp, chặn ngày sai/trùng kỳ, phát hành từ danh sách và khóa khoản đã phát hành. Công nợ/thu tiền/lịch sử/biên nhận/điều chỉnh/hủy dùng transaction và audit hiện hữu. Thống kê năm/tháng và Excel chỉ dữ liệu gửi xe.
+- Migration V32 thêm metadata nháp, V33 thêm vai trò; không sửa migration cũ hoặc tự cấp quyền cho tài khoản đang có. [API và cách kiểm thử](api/Parking_Billing_API.md).
+- Xác minh: 26/26 test backend MySQL biệt lập (vai trò, cấp tài khoản, API bị cấm, đoán ID phí khác, thu/điều chỉnh/hủy, Excel, migration, đăng ký/hủy xe), 43/43 test frontend, build/lint đạt (7 cảnh báo lint hiện hữu). Edge fixture kiểm tra nháp/ngày sai/dữ liệu thay đổi; Edge + Spring/MySQL thật với PARKING_MANAGER kiểm tra sidebar riêng, tạo/phát hành 1.270.000 đồng, thu 100.000, xem biên nhận, điều chỉnh 200.000, hủy và thống kê trở về chưa đóng; không truy cập được tiện ích. Đã xem ảnh desktop/mobile. Môi trường thử riêng tự dọn; không thay đổi DB/runtime local người dùng trong lượt tách nhánh này.
+
 ## Số nhà và tra cứu phương tiện
 
 - Frontend build đạt; ResidentHomeProfileTests trên MySQL riêng đạt: profile/billing cùng số nhà, đếm nhân khẩu đang cư trú và chặn cư dân truy cập danh sách xe quản lý. Chưa kiểm tra trực quan các bộ lọc.

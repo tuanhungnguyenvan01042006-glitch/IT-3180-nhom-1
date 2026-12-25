@@ -1,5 +1,18 @@
 # Nhật ký thay đổi
 
+## 2026-12-25 — Gỡ module xác nhận thanh toán
+
+- Xóa menu/màn hình quản lý duyệt thanh toán, luồng cư dân gửi ảnh cho khoản bắt buộc và đóng góp, API và CSS tương ứng.
+- Migration V34 xóa bảng yêu cầu/ảnh; bỏ phụ thuộc khỏi hóa đơn cư dân và hủy xe. Giữ nguyên công nợ, tiền đã thu và audit; cư dân tiếp tục tra cứu lịch sử.
+- Đã sao lưu và cập nhật cả hai bản local, đối chiếu dữ liệu tài chính trước/sau trùng khớp. [Phạm vi và kiểm chứng](docs/Payment_Confirmation_Removal.md).
+
+## 2026-12-25 — Nhánh riêng quản lý nhà xe và vai trò chuyên trách
+
+- Chuyển phí gửi xe vào Quản lý nhà xe: nháp, sửa/xóa, danh sách năm/tháng, phát hành trực tiếp, công nợ, thu tiền, lịch sử/biên nhận và thống kê/Excel. Tiền theo xe đăng ký hiệu lực trong tháng; không nhập ngày chốt. Khoản đã phát hành không sửa/xóa.
+- V32 lưu metadata bản nháp; V33 thêm PARKING_MANAGER. Admin cấp vai trò qua màn hình tạo tài khoản. Tài khoản nhà xe đăng nhập vào danh sách xe, được duyệt đăng ký/hủy, chỉ thấy nhà xe và hồ sơ của mình.
+- API tài chính nhà xe buộc phạm vi PARKING_V2 và kiểm tra ID nghĩa vụ/giao dịch; chặn đổi nhóm phí, đọc/ghi khoản khác hoặc xuất báo cáo chung. Dùng lại transaction/audit thanh toán hiện hữu.
+- Nhánh từ main chỉ chứa thay đổi nhà xe và các điểm tích hợp cần thiết; không mang theo sửa đổi nháp/phân bổ phí nội bộ hay điện/nước/Internet ở nhánh fix/phi-noi-bo.
+
 ## Số nhà và tra cứu phương tiện
 
 - Danh sách xe quản lý hiển thị số nhà, trạng thái còn đăng ký/đã dừng theo ngày hiệu lực; lọc kết hợp số nhà, biển số, loại xe và trạng thái. Xe chờ đến tháng hủy vẫn còn đăng ký.

@@ -16,8 +16,8 @@ class AdminAccountService {
     @Transactional
     public long create(RegistrationRequest account, String role, Long householdId, Long residentId) {
         boolean resident = "RESIDENT".equals(role);
-        if ((!resident && !"MANAGER".equals(role)) || resident != (householdId != null))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chọn Quản lý hoặc Cư dân; chỉ tài khoản cư dân cần mã hộ gia đình.");
+        if ((!resident && !"MANAGER".equals(role) && !"PARKING_MANAGER".equals(role)) || resident != (householdId != null))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chọn Quản lý, Quản lý nhà xe hoặc Cư dân; chỉ tài khoản cư dân cần mã hộ gia đình.");
         if (resident != (residentId != null))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản cư dân phải chọn thành viên trong hộ gia đình.");
         if (resident) {

@@ -1,5 +1,18 @@
 # Quyết định dự án
 
+## 2026-12-25 — Loại bỏ luồng gửi ảnh và duyệt thanh toán
+
+- Theo yêu cầu chủ dự án, bỏ toàn bộ module xác nhận thanh toán ở frontend, backend, database và luồng gửi minh chứng của cư dân, bao gồm đóng góp tự nguyện.
+- Thu tiền trực tiếp qua module tương ứng và lịch sử tài chính vẫn hoạt động. Cổng cư dân chỉ tra cứu hóa đơn/đóng góp; ngày ghi nhận trong payments là căn cứ trạng thái đúng/quá hạn. Bỏ chặn hủy xe theo yêu cầu thanh toán chờ duyệt, vẫn chặn khoản tương lai có tiền đã thu.
+- Xóa bảng payment_claims bằng V34 sau sao lưu, giữ migration cũ bất biến và giữ các giao dịch đã được duyệt thành thanh toán trước đây. Không chuyển yêu cầu chưa duyệt thành tiền đã thu. [Kiểm chứng](Payment_Confirmation_Removal.md).
+
+## 2026-12-25 — Vai trò nhà xe và phạm vi nhánh chuyên biệt
+
+- Chủ dự án xác nhận thêm PARKING_MANAGER: duyệt đăng ký/hủy xe; tạo/sửa/xóa nháp, phát hành, thu tiền, điều chỉnh/hủy giao dịch có lý do, xem lịch sử/biên nhận/thống kê/Excel gửi xe. Không có quyền quản lý dân cư, tài khoản, phí nội bộ hoặc tiện ích.
+- Giữ module khác như main cho vai trò hiện hữu. Nhánh feature/quan-ly-nha-xe chỉ chứa thay đổi nhà xe, phân quyền và tích hợp cần thiết; giữ riêng sửa đổi nội bộ/tiện ích chưa commit ở checkout cũ.
+- Không cấp PARKING_MANAGER quyền vào API thanh toán/thống kê chung. Facade /api/parking/finance tái sử dụng giao dịch hiện hữu, buộc PARKING_V2 và kiểm tra ID trên server. API preview/publish cũ chỉ giữ cho ADMIN/MANAGER; vai trò mới dùng nháp/phát hành trực tiếp.
+- Mốc xe nội bộ là đầu tháng thu phù hợp hiệu lực đăng ký/hủy theo tháng; không nhập ngày chốt, không dùng hạn đóng để chọn xe. Giữ lịch sử nghĩa vụ/snapshot/thanh toán, khóa và điều chỉnh đăng ký/hủy hiện hữu. V32 metadata bản nháp; V33 chỉ thêm vai trò, không tự cấp cho tài khoản thật.
+
 ## Yêu cầu hủy đăng ký xe theo tháng
 
 - Cư dân gửi yêu cầu hủy cho xe của hộ, kể cả xe chưa đến tháng bắt đầu; Admin duyệt/từ chối. Không cho gửi trùng yêu cầu chờ của một xe. Đơn hủy mặc định từ tháng kế tiếp tháng gửi, tháng hiệu lực không tính phí xe đó.
