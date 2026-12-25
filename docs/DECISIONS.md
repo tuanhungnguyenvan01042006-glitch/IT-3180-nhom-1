@@ -1,5 +1,10 @@
 # Quyết định dự án
 
+## Khởi tạo tài khoản bàn giao
+
+- Theo yêu cầu bàn giao, tùy chọn khởi tạo tạo bốn vai trò với thông tin đăng nhập do môi trường cung cấp và một hộ/cư dân mẫu. Chỉ chạy khi được bật trên database chưa có tài khoản, căn hộ hoặc hộ; toàn bộ được ghi trong một transaction.
+- Dữ liệu mẫu tham gia thống kê và các nghiệp vụ thông thường, do đó người triển khai cần xử lý trước khi vận hành thực tế. Không dùng mật khẩu demo cho khách hàng. Xem [hướng dẫn](Khoi_Tao_Tai_Khoan.md).
+
 ## 2026-12-25 — Loại bỏ luồng gửi ảnh và duyệt thanh toán
 
 - Theo yêu cầu chủ dự án, bỏ toàn bộ module xác nhận thanh toán ở frontend, backend, database và luồng gửi minh chứng của cư dân, bao gồm đóng góp tự nguyện.

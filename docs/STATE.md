@@ -1,5 +1,11 @@
 # Trạng thái dự án
 
+## Khởi tạo tài khoản lần đầu
+
+- Thêm tùy chọn tạo ADMIN, MANAGER, PARKING_MANAGER, RESIDENT và hộ mẫu trên database trống; cấu hình và giới hạn tại [hướng dẫn](Khoi_Tao_Tai_Khoan.md).
+- `docker compose config --quiet` đạt. Build backend trong Docker thất bại do chứng chỉ Maven Central; đã chạy MySQL Docker riêng và backend/frontend build local, xác nhận cả bốn tài khoản đăng nhập qua API HTTP 200. Chưa kiểm tra trên trình duyệt hoặc chạy đủ ba dịch vụ trong Compose.
+- Kiểm thử H2 riêng cho tạo đủ tài khoản, chạy lại, dữ liệu hiện có và rollback; chưa kiểm tra đăng nhập qua trình duyệt.
+
 ## 2026-12-25 — Đã gỡ xác nhận thanh toán trên local
 
 - Nhánh refactor/remove-payment-confirmation tách từ nhánh nhà xe. Đã xóa giao diện quản lý xác nhận, form/ảnh của cư dân (bắt buộc và tự nguyện), API/backend và bảng bằng V34. Hóa đơn, thu tiền trực tiếp, lịch sử/biên nhận, audit và quyền nhà xe giữ nguyên.

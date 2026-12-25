@@ -1,0 +1,56 @@
+services:
+  mysql:
+    image: mysql:8.4
+    env_file:
+      - path: ./local-data/bootstrap-accounts.env
+        format: raw
+    environment:
+      MYSQL_DATABASE: bluemoon
+      MYSQL_USER: bluemoon
+    volumes:
+      - bluemoon_deploy_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.resident
+    env_file:
+      - path: ./local-data/bootstrap-accounts.env
+        format: raw
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/bluemoon?allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: bluemoon
+      SPRING_PROFILES_ACTIVE: apartments
+      SPRING_FLYWAY_CONNECT_RETRIES: "60"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/api/auth/csrf"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.resident-frontend
+    environment:
+      API_HOST: backend
+      API_PORT: "8080"
+      LISTEN_HOST: 0.0.0.0
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:15175:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  bluemoon_deploy_data:

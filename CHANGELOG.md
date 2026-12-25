@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+- Thêm cấu hình Compose đọc file tài khoản bàn giao để chạy MySQL, backend và frontend.
+
+- Thêm tùy chọn khởi tạo bốn tài khoản và hộ cư dân mẫu cho lần triển khai đầu, với thông tin đăng nhập qua môi trường.
+
 ## 2026-12-25 — Gỡ module xác nhận thanh toán
 
 - Xóa menu/màn hình quản lý duyệt thanh toán, luồng cư dân gửi ảnh cho khoản bắt buộc và đóng góp, API và CSS tương ứng.
